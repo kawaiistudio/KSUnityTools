@@ -168,6 +168,6 @@ namespace KawaiiStudio
     /// package.json (the release checks it).</summary>
     internal static class KawaiiStudioLinkVersion
     {
-        public const string Current = "3.20.0";
+        public const string Current = "3.20.1";
     }
 }
