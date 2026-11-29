@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Security.Cryptography;
+using UnityEditor;
 using UnityEngine;
 
 namespace KawaiiStudio.VRC.AntiRip
@@ -40,6 +42,7 @@ namespace KawaiiStudio.VRC.AntiRip
         const string EntryTypeName = "KawaiiStudio.VRC.AntiRip.KSAntiRipModuleEntry";
 
         static Type _entry;
+        static string _loadedHash;
         static readonly Dictionary<string, MethodInfo> Methods = new Dictionary<string, MethodInfo>(StringComparer.Ordinal);
 
         /// <summary>A protection module is loaded in this session. The postprocess shells ask before delegating:
@@ -56,7 +59,23 @@ namespace KawaiiStudio.VRC.AntiRip
         public static bool Ensure(out string error)
         {
             error = "";
-            if (_entry != null) return true;
+            if (_entry != null)
+            {
+                if (_loadedHash != null)
+                {
+                    KSAntiRipClient.ModuleReply current = KSAntiRipClient.Module();
+                    if (current.ok && current.bytes != null && current.bytes.Length > 0 && ModuleHash(current.bytes) != _loadedHash)
+                    {
+                        EditorUtility.RequestScriptReload();
+                        error = "Kawaii Studio updated its protection module (" +
+                                (ModuleVersion.Length > 0 ? ModuleVersion : "old") + " -> " +
+                                (!string.IsNullOrEmpty(current.version) ? current.version : "new") +
+                                "). Unity is reloading scripts now — try the upload again once the reload finishes.";
+                        return false;
+                    }
+                }
+                return true;
+            }
 
             // Already in this editor: the module loaded for an earlier upload in this session, or -- on the bench --
             // the apply code is compiled into the project instead of being delivered. In a shipped package the apply
@@ -93,6 +112,7 @@ namespace KawaiiStudio.VRC.AntiRip
                     return false;
                 }
                 ModuleVersion = reply.version ?? "";
+                _loadedHash = ModuleHash(reply.bytes);
                 Methods.Clear();
                 Debug.Log("[KS ANTI-RIP] protection loaded from Kawaii Studio" +
                           (ModuleVersion.Length > 0 ? " (" + ModuleVersion + ")" : "") + ", in memory for this session");
@@ -121,6 +141,14 @@ namespace KawaiiStudio.VRC.AntiRip
                 }
             }
             return null;
+        }
+
+        static string ModuleHash(byte[] bytes)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                return Convert.ToBase64String(sha.ComputeHash(bytes));
+            }
         }
 
         // ── the reflection surface: five entry points, nothing else ─────────────────────────────────

@@ -2,6 +2,10 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.20.1]
+
+- **KS Anti-Rip auto-reload on app update.** When Kawaii Studio updates its protection module while Unity is already open, KS Unity Tools now detects the module hash change and triggers `EditorUtility.RequestScriptReload()` automatically instead of reusing the cached session module.
+
 ## [3.20.0]
 
 **One package: the Kawaii Studio Link is part of KS Unity Tools again.** Since 3.6.0 the Link was a second package
