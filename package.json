@@ -1,7 +1,7 @@
 {
   "name": "com.kawaiistudio.ksunitytools",
   "displayName": "KS Unity Tools",
-  "version": "3.20.1",
+  "version": "3.21.0",
   "unity": "2019.4",
   "description": "Kawaii Studio editor toolset for Unity, one package: Kawaii Studio Link (Send to Unity, Test in Kawaii Studio and the app's AI on your open project), PC to Quest Converter (a Quest version of an avatar in one click), Texture Asset To PNG, Menu Colorizer, Prefab Optimizer, Video Animator, Controller To Anim, GLB to FBX, Exporter, KS Anti-Rip (driven from the Kawaii Studio app), NSFW Detector, Tail-to-PhysBones, Contact Scanner, Constraint Tool and custom shaders. Avatar and world projects (the avatar tools turn on with the avatars SDK). Installs its shaders, materials and output folders into Assets/Kawaii Studio.",
   "author": {

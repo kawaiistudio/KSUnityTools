@@ -2,6 +2,20 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.21.0]
+
+**A new look, the Kawaii Studio app's.** Every KS Unity Tools window now wears the same dark violet style as the app:
+a deep violet background, panels lit from the top with a thin violet rim (the soft rounded corners stay), lilac section
+titles, and coloured buttons drawn like the app's (a dark tint with a coloured outline). Nothing moves: same windows, same
+buttons, same places.
+
+- **A little life in the windows.** A soft light follows the mouse, a few sparkles drift down behind the content, the logo
+  glows gently and two lights travel along the bottom of the banner. A window only animates while the mouse is over it or
+  it has focus (at most 30 repaints a second, one window at a time), so an idle editor costs nothing. Turn it off in
+  `Kawaii Studio > Settings > Animated Effects`: the windows then look exactly the same, only still.
+- The Kawaii Studio Link window takes the same colours and panels.
+- The light editor skin is unchanged.
+
 ## [3.20.1]
 
 - **KS Anti-Rip auto-reload on app update.** When Kawaii Studio updates its protection module while Unity is already open, KS Unity Tools now detects the module hash change and triggers `EditorUtility.RequestScriptReload()` automatically instead of reusing the cached session module.

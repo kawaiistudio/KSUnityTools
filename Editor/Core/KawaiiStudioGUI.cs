@@ -56,29 +56,29 @@ namespace KawaiiStudio
         //  so they can follow the editor skin; read access is unchanged for
         //  every existing caller.
         // ─────────────────────────────────────────────────────────────────
-        public static Color BaseBackground => Pro ? Hex(0x17141E) : Hex(0xF2F0F6);
-        public static Color BaseBackgroundTop => Pro ? Hex(0x1E1928) : Hex(0xFAF8FD);
-        public static Color BaseBackgroundBottom => Pro ? Hex(0x121016) : Hex(0xE9E6F0);
+        public static Color BaseBackground => Pro ? Hex(0x140A22) : Hex(0xF2F0F6);
+        public static Color BaseBackgroundTop => Pro ? Hex(0x1C0D2E) : Hex(0xFAF8FD);
+        public static Color BaseBackgroundBottom => Pro ? Hex(0x08050D) : Hex(0xE9E6F0);
 
         /// <summary>Raised container surface (cards, sections).</summary>
-        public static Color BoxBackground => Pro ? Hex(0x241E2F) : Hex(0xFFFFFF);
+        public static Color BoxBackground => Pro ? Hex(0x1E1132) : Hex(0xFFFFFF);
 
         /// <summary>Recessed surface (inputs, logs, wells).</summary>
-        public static Color FieldBackground => Pro ? Hex(0x141119) : Hex(0xF4F2F8);
+        public static Color FieldBackground => Pro ? Hex(0x120A1F) : Hex(0xF4F2F8);
 
-        public static Color BorderColor => Pro ? new Color(1f, 1f, 1f, 0.09f) : new Color(0f, 0f, 0f, 0.11f);
-        public static Color BorderStrong => Pro ? new Color(1f, 1f, 1f, 0.16f) : new Color(0f, 0f, 0f, 0.18f);
+        public static Color BorderColor => Pro ? Hex(0x7533B8, 0.45f) : new Color(0f, 0f, 0f, 0.11f);
+        public static Color BorderStrong => Pro ? Hex(0x8A45D6, 0.70f) : new Color(0f, 0f, 0f, 0.18f);
 
         // Light skin needs darker, more saturated values to hold contrast on white.
-        public static Color AccentColor => Pro ? Hex(0xA855F7) : Hex(0x7C3AED);
+        public static Color AccentColor => Pro ? Hex(0xA84DF5) : Hex(0x7C3AED);
         public static Color AccentSoft => Pro ? Hex(0xC79BFB) : Hex(0x9061F9);
-        public static Color SuccessColor => Pro ? Hex(0x34D399) : Hex(0x059669);
-        public static Color WarningColor => Pro ? Hex(0xFBBF24) : Hex(0xB45309);
-        public static Color ErrorColor => Pro ? Hex(0xF87171) : Hex(0xDC2626);
+        public static Color SuccessColor => Pro ? Hex(0x5CEBB3) : Hex(0x059669);
+        public static Color WarningColor => Pro ? Hex(0xFF9E3D) : Hex(0xB45309);
+        public static Color ErrorColor => Pro ? Hex(0xE03D5C) : Hex(0xDC2626);
 
-        public static Color TextColor => Pro ? Hex(0xEDE9F5) : Hex(0x1E1A26);
-        public static Color SubTextColor => Pro ? Hex(0x9C93AE) : Hex(0x6B6478);
-        public static Color MutedTextColor => Pro ? Hex(0x6F6880) : Hex(0x938C9F);
+        public static Color TextColor => Pro ? Hex(0xF4EEFF) : Hex(0x1E1A26);
+        public static Color SubTextColor => Pro ? Hex(0xD6BFF5) : Hex(0x6B6478);
+        public static Color MutedTextColor => Pro ? Hex(0xA894C8) : Hex(0x938C9F);
 
         /// <summary>Readable foreground on top of the accent colour.</summary>
         public static Color OnAccent => Color.white;
@@ -88,10 +88,10 @@ namespace KawaiiStudio
         // accent (header tint + rail + button), so a window reads as a set of distinct,
         // labelled panels rather than one flat purple wall. Tuned vivid for the dark skin
         // and pulled a little darker on the light skin so they hold contrast on white.
-        public static Color AccentPink   => Pro ? Hex(0xE85DA1) : Hex(0xC93A80);
-        public static Color AccentCyan   => Pro ? Hex(0x5FD0EE) : Hex(0x1C93B8);
-        public static Color AccentGreen  => Pro ? Hex(0x39C46B) : Hex(0x0E9E52);
-        public static Color AccentOrange => Pro ? Hex(0xF6A93B) : Hex(0xC9720C);
+        public static Color AccentPink   => Pro ? Hex(0xEB52E0) : Hex(0xC93A80);
+        public static Color AccentCyan   => Pro ? Hex(0x52D1FA) : Hex(0x1C93B8);
+        public static Color AccentGreen  => Pro ? Hex(0x5CEBB3) : Hex(0x0E9E52);
+        public static Color AccentOrange => Pro ? Hex(0xFF9E3D) : Hex(0xC9720C);
         public static Color AccentBlue   => Pro ? Hex(0x5B8DEF) : Hex(0x2C5FD0);
         public static Color AccentPurple => AccentColor;
 
@@ -288,6 +288,9 @@ namespace KawaiiStudio
 
             // Faint accent hairline along the top edge for depth.
             EditorGUI.DrawRect(new Rect(full.x, full.y, full.width, 1f), Fade(AccentColor, 0.35f));
+
+            // the living layer: cursor light and drifting sparkles (Kawaii Studio > Settings > Animated Effects)
+            KawaiiStudioEffects.DrawBackground(full);
         }
 
         /// <summary>
@@ -322,17 +325,31 @@ namespace KawaiiStudio
                     Color shade = Pro ? new Color(0.05f, 0.04f, 0.07f) : new Color(0.10f, 0.09f, 0.13f);
                     GUI.DrawTexture(inner, GetHorizontalGradient(Fade(shade, 0.92f), Fade(shade, 0f)),
                         ScaleMode.StretchToFill, true);
+                    if (Pro)
+                    {
+                        // the living layer on the artwork too: a hairline and the travelling lights on the lower edge
+                        EditorGUI.DrawRect(new Rect(inner.x + RadiusLg, inner.yMax - 1f, inner.width - RadiusLg * 2f, 1f), Hex(0xA84DF5, 0.55f));
+                        KawaiiStudioEffects.DrawBannerEdge(inner, RadiusLg);
+                    }
                 }
                 else
                 {
                     Rect inner = new Rect(banner.x + 1f, banner.y + 1f, banner.width - 2f, banner.height - 2f);
-                    GUI.DrawTexture(inner,
-                        GetHorizontalGradient(Fade(AccentColor, Pro ? 0.30f : 0.16f), Fade(AccentColor, 0f)),
-                        ScaleMode.StretchToFill, true);
+                    if (Pro)
+                    {
+                        // a purple -> near-black band, drawn with the card's own rounded corners
+                        GUI.DrawTexture(inner, GetBannerBand(), ScaleMode.StretchToFill, true, 0f, Color.white, 0f, RadiusLg - 1f);
+                        EditorGUI.DrawRect(new Rect(inner.x + RadiusLg, inner.yMax - 1f, inner.width - RadiusLg * 2f, 1f), Hex(0xA84DF5, 0.55f));
+                        KawaiiStudioEffects.DrawBannerEdge(inner, RadiusLg);
+                    }
+                    else
+                        GUI.DrawTexture(inner,
+                            GetHorizontalGradient(Fade(AccentColor, 0.16f), Fade(AccentColor, 0f)),
+                            ScaleMode.StretchToFill, true);
                 }
 
                 // Accent rail down the leading edge.
-                EditorGUI.DrawRect(new Rect(banner.x, banner.y + RadiusLg, 3f, banner.height - RadiusLg * 2f), AccentColor);
+                EditorGUI.DrawRect(new Rect(banner.x, banner.y + RadiusLg, Pro ? 4f : 3f, banner.height - RadiusLg * 2f), AccentColor);
             }
 
             const float LogoSize = 76f;
@@ -341,6 +358,7 @@ namespace KawaiiStudio
             if (logo != null)
             {
                 Rect logoRect = new Rect(banner.x + Space5, banner.y + (BannerHeight - LogoSize) * 0.5f, LogoSize, LogoSize);
+                KawaiiStudioEffects.DrawLogoGlow(logoRect);
                 GUI.DrawTexture(logoRect, logo, ScaleMode.ScaleToFit);
                 textX = logoRect.xMax + Space4;
             }
@@ -380,7 +398,13 @@ namespace KawaiiStudio
         private static void DrawSectionCore(string title, Color accent, Texture2D icon, Action content)
         {
             Initialize();
-            EditorGUILayout.BeginVertical(SectionStyle);
+            Rect panel = EditorGUILayout.BeginVertical(Pro ? SectionPanelStyle : SectionStyle);
+            if (Pro && Event.current != null && Event.current.type == EventType.Repaint && panel.height > 2f)
+            {
+                // a translucent violet panel lit from the top, with a hairline rim (rounded)
+                GUI.DrawTexture(panel, GetVerticalGradient(Hex(0x2A1648, 0.86f), Hex(0x120B20, 0.92f)), ScaleMode.StretchToFill, true, 0f, Color.white, 0f, RadiusLg);
+                GUI.DrawTexture(panel, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, BorderColor, 1f, RadiusLg);
+            }
 
             if (!string.IsNullOrEmpty(title))
             {
@@ -413,6 +437,39 @@ namespace KawaiiStudio
             GUILayout.Space(Space1);
         }
 
+        private static GUIStyle _sectionPanel;
+        /// <summary>The section's padding and margins without a background: the panel is painted by DrawSectionCore.</summary>
+        private static GUIStyle SectionPanelStyle
+        {
+            get
+            {
+                if (_sectionPanel == null || _sectionPanel.padding.left != SectionStyle.padding.left)
+                {
+                    _sectionPanel = new GUIStyle(SectionStyle);
+                    _sectionPanel.normal.background = null;
+                }
+                return _sectionPanel;
+            }
+        }
+
+        /// <summary>The banner's band: purple on the leading edge, near black on the trailing one.</summary>
+        private static Texture2D GetBannerBand()
+        {
+            return Cached("band|v1", () =>
+            {
+                const int w = 128;
+                var t = new Texture2D(w, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                Color c0 = Hex(0x611A9E, 0.95f), c1 = Hex(0x240A3D, 0.95f), c2 = Hex(0x0D0814, 0.95f);
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    t.SetPixel(x, 0, u < 0.42f ? Color.Lerp(c0, c1, u / 0.42f) : Color.Lerp(c1, c2, (u - 0.42f) / 0.58f));
+                }
+                t.Apply(false, false);
+                return t;
+            });
+        }
+
         private static GUIStyle _sectionHeader;
         private static GUIStyle SectionHeaderStyle
         {
@@ -423,9 +480,9 @@ namespace KawaiiStudio
                     _sectionHeader = new GUIStyle(EditorStyles.boldLabel)
                     {
                         fontSize = 12,
-                        normal = { textColor = TextColor }
+                        normal = { textColor = Pro ? Hex(0xEBD6FF) : TextColor }
                     };
-                _sectionHeader.normal.textColor = TextColor;
+                _sectionHeader.normal.textColor = Pro ? Hex(0xEBD6FF) : TextColor;
                 return _sectionHeader;
             }
         }
@@ -578,6 +635,13 @@ namespace KawaiiStudio
                 cached != null && cached.normal.background != null)
                 return cached;
 
+            if (Pro && text == OnAccent && fill.a > 0.9f && border.a <= 0f)
+            {
+                // the Kawaii Studio app's own buttons: a dark tint of the colour, a coloured rim, a light coloured label
+                text = Lighten(fill, 0.35f);
+                border = Fade(fill, 0.85f);
+                fill = Color.Lerp(Hex(0x120A1F), fill, 0.22f);
+            }
             int bt = border.a > 0f ? 1 : 0;
             var style = new GUIStyle(ButtonStyle);
             style.normal.background = GetRoundedTexture(fill, border, RadiusMd, bt);
