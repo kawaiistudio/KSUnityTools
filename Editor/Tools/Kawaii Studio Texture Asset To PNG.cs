@@ -201,6 +201,8 @@ namespace KawaiiStudio
             var converted = new HashSet<string>();
             var pending = new List<Pending>();
             var planned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);   // images not written yet
+            var forcedNormal = new HashSet<string>();                                // packed normal maps rebuilt by the decoder
+            var prints = new Dictionary<string, Color32[]>();                         // guid -> how the GPU saw the exact asset
 
             try
             {
@@ -211,6 +213,11 @@ namespace KawaiiStudio
                     EditorUtility.DisplayProgressBar("Texture Asset To PNG", t.Name, (float)i / todo.Count);
                     string assetAbs = KawaiiStudioPaths.ToAbsolute(t.AssetPath);
                     bool useEditable = !forceDecode && t.EditableImage != null && File.Exists(t.EditableImage) && File.Exists(t.EditableMeta);
+                    // an UNCOMPRESSED normal map's ripped image still holds Unity's packed layout (x in alpha, r = 1):
+                    // imported as a normal map it gets packed a second time (alpha 127 -> 254, the distortion it drives
+                    // jumps in blocks; OKAY VAMPIRE 2026-12-09, 4 textures). Decode the exact asset and rebuild the normal.
+                    bool packedNormal = useEditable && IsUncompressed(t.Format) && NormalTypeLine.IsMatch(File.ReadAllText(t.EditableMeta));
+                    if (packedNormal) { useEditable = false; forcedNormal.Add(t.Guid); }
                     if (!useEditable && t.Cube) { result.Skipped.Add($"{t.AssetPath}: a cubemap needs its copy in Editable Textures"); continue; }
                     if (manifest.items.Any(c => c.guid == t.Guid && File.Exists(c.backupAsset)))
                     {
@@ -230,7 +237,7 @@ namespace KawaiiStudio
                     }
                     else
                     {
-                        bool normal = refs.NormalSlots.Contains(t.Guid);
+                        bool normal = refs.NormalSlots.Contains(t.Guid) || forcedNormal.Contains(t.Guid);
                         string err;
                         image = Decode(t, normal, out ext, out err);
                         if (image == null) { result.Errors.Add($"{t.AssetPath}: {err}"); continue; }
@@ -248,6 +255,8 @@ namespace KawaiiStudio
                     planned.Add(imageAbs);
                     string parked = UniquePark(Path.Combine(parkDir, RelToAssets(assetAbs)));
 
+                    var print = Fingerprint(AssetDatabase.LoadAssetAtPath<Texture>(t.AssetPath));
+                    if (print != null) prints[t.Guid] = print;
                     Directory.CreateDirectory(Path.GetDirectoryName(parked));
                     File.Move(assetAbs, parked);
                     File.Move(assetAbs + ".meta", parked + ".meta");
@@ -308,7 +317,7 @@ namespace KawaiiStudio
             AssetDatabase.Refresh();
             foreach (var kv in decoded)
             {
-                try { ApplyImporter(kv.Key, kv.Value, refs.NormalSlots.Contains(kv.Value.Guid)); }
+                try { ApplyImporter(kv.Key, kv.Value, refs.NormalSlots.Contains(kv.Value.Guid) || forcedNormal.Contains(kv.Value.Guid)); }
                 catch (Exception e) { result.Errors.Add($"{kv.Key}: import settings not set ({e.Message})"); }
             }
             foreach (string g in converted)
@@ -318,7 +327,79 @@ namespace KawaiiStudio
                 if (!string.Equals(now, c.imagePath, StringComparison.OrdinalIgnoreCase))
                     result.Errors.Add($"{c.imagePath}: Unity resolves its GUID to '{now}'");
             }
+
+            // every image is checked against the exact asset it replaces, as the GPU reads both: one that does not match
+            // goes straight back to exact, so a conversion never leaves a texture that looks different
+            var mismatched = new List<string>();
+            foreach (string g in converted)
+            {
+                Color32[] before;
+                if (!prints.TryGetValue(g, out before)) continue;
+                var c = manifest.items.First(x => x.guid == g);
+                string why = Mismatch(before, Fingerprint(AssetDatabase.LoadAssetAtPath<Texture>(c.imagePath)));
+                if (why == null) continue;
+                mismatched.Add(g);
+                result.Done.RemoveAll(d => d.StartsWith(c.assetPath + " -> ", StringComparison.Ordinal));
+                result.Errors.Add($"{c.assetPath}: its image does not match the exact asset ({why}), kept exact");
+            }
+            if (mismatched.Count > 0)
+            {
+                var back = BackToExact(mismatched);
+                foreach (string e in back.Errors) result.Errors.Add("back to exact: " + e);
+            }
             return result;
+        }
+
+        private static readonly Regex NormalTypeLine = new Regex(@"^  textureType: 1\s*$", RegexOptions.Multiline);
+
+        /// <summary>The texture as the GPU reads it, at 128 x 128 (linear, so sRGB and linear textures compare alike).</summary>
+        private static Color32[] Fingerprint(Texture tex)
+        {
+            if (tex == null) return null;
+            const int s = 128;
+            var rt = RenderTexture.GetTemporary(s, s, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            var prev = RenderTexture.active;
+            Texture2D read = null;
+            try
+            {
+                Graphics.Blit(tex, rt);
+                RenderTexture.active = rt;
+                read = new Texture2D(s, s, TextureFormat.RGBA32, false, true);
+                read.ReadPixels(new Rect(0, 0, s, s), 0, 0, false);
+                read.Apply(false, false);
+                return read.GetPixels32();
+            }
+            catch { return null; }
+            finally
+            {
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                if (read != null) Object.DestroyImmediate(read);
+            }
+        }
+
+        /// <summary>Null when the two match: PSNR 30 dB or more and no channel's average moved by more than 6/255.
+        /// Measured on OKAY VAMPIRE: faithful conversions 45-99 dB; the double-packed normal maps 12 dB (alpha 127 -> 254).</summary>
+        private static string Mismatch(Color32[] a, Color32[] b)
+        {
+            if (b == null || b.Length != a.Length) return "the image could not be read";
+            double se = 0; var ma = new double[4]; var mb = new double[4];
+            for (int i = 0; i < a.Length; i++)
+            {
+                int dr = a[i].r - b[i].r, dg = a[i].g - b[i].g, db = a[i].b - b[i].b, da = a[i].a - b[i].a;
+                se += dr * dr + dg * dg + db * db + da * da;
+                ma[0] += a[i].r; ma[1] += a[i].g; ma[2] += a[i].b; ma[3] += a[i].a;
+                mb[0] += b[i].r; mb[1] += b[i].g; mb[2] += b[i].b; mb[3] += b[i].a;
+            }
+            double mse = se / (a.Length * 4.0);
+            double psnr = mse <= 0 ? 99 : 10 * Math.Log10(255.0 * 255.0 / mse);
+            string[] ch = { "red", "green", "blue", "alpha" };
+            for (int k = 0; k < 4; k++)
+            {
+                double d = (mb[k] - ma[k]) / a.Length;
+                if (Math.Abs(d) > 6) return $"{ch[k]} average {ma[k] / a.Length:F0} -> {mb[k] / a.Length:F0}, {psnr:F1} dB";
+            }
+            return psnr < 30 ? $"{psnr:F1} dB" : null;
         }
 
         private sealed class Pending

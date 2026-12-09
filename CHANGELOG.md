@@ -2,6 +2,19 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.21.1]
+
+**Texture Asset To PNG: an uncompressed normal map no longer comes out broken, and no conversion can leave a texture that
+looks different.** An UNCOMPRESSED normal map (RGBA32) stored by a rip still holds Unity's packed layout in its Editable
+Textures image (the X in alpha, red at 1). Imported as a normal map it was packed a second time: its alpha went from 127 to
+254, and the distortion it drives jumped in blocks across the screen (measured on a real avatar: 4 distortion maps at 12 dB
+from their exact asset). Such a texture is now decoded from its exact asset and its normal rebuilt, which matches.
+- **Every conversion is checked.** Before a native texture is parked, the tool reads it as the GPU does (128 x 128); after
+  the image is imported it reads the image the same way and compares. An image under 30 dB, or with a channel whose average
+  moved by more than 6/255, goes straight back to exact and the result names it with the numbers ("its image does not match
+  the exact asset (24.5 dB), kept exact"). Faithful conversions measure 45 to 99 dB; a crunched texture re-crunched from
+  its ripped image can land at 24 dB and now stays exact.
+
 ## [3.21.0]
 
 **A new look, the Kawaii Studio app's.** Every KS Unity Tools window now wears the same dark violet style as the app:
