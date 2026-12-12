@@ -427,3 +427,5 @@ in `QuestConverter/Engine` (LICENSE.txt, NOTICE.txt).
 [GitHub](https://github.com/kawaiistudio) · [Ko-fi](https://ko-fi.com/vrchatarchive) · [VRChat Group](https://vrchat.com/home/group/grp_7bf987ee-2f4a-4eae-b9b5-c060b97250ab) · [Discord](https://discord.gg/xAeJrSAgqG) · [Telegram](https://t.me/kawaiistudio)
 
 </div>
+
+Willi
