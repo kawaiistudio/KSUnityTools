@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 ![Kawaii Studio Banner](References/banner.png)
 
@@ -7,8 +7,8 @@
 ### Professional VRChat Avatar & Content Creation Suite
 
 [![Version](https://img.shields.io/github/v/release/kawaiistudio/KSUnityTools?style=for-the-badge&color=7c3aed&label=version)](https://github.com/kawaiistudio/KSUnityTools/releases/latest)
-![Unity](https://img.shields.io/badge/Unity-2019.4+-ff4757?style=for-the-badge)
-![VRChat](https://img.shields.io/badge/VRChat-SDK_3.0+-00ff41?style=for-the-badge)
+![Unity](https://img.shields.io/badge/Unity-2022.3_(2019.4+)-ff4757?style=for-the-badge)
+![VRChat](https://img.shields.io/badge/VRChat-SDK_3-00ff41?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-7c3aed?style=for-the-badge)
 
 **A complete toolkit for optimizing, converting, securing and exporting VRChat avatars — all from within Unity.**
@@ -18,11 +18,13 @@
 [![Add to VCC](https://img.shields.io/badge/ADD%20TO-VRCHAT%20CREATOR%20COMPANION-00ff41?style=for-the-badge&labelColor=1a1a2e)](https://kawaiistudio.github.io/KSUnityTools/add.html)
 [![Download unitypackage](https://img.shields.io/badge/OR%20DOWNLOAD-.UNITYPACKAGE-7c3aed?style=for-the-badge&labelColor=1a1a2e)](https://github.com/kawaiistudio/KSUnityTools/releases/latest/download/KSUnityTools.unitypackage)
 
-[Features](#-features) · [Install](#-installation) · [Usage](#-usage) · [Security](#-security) · [Contributing](#-contributing)
+[Features](#features) · [Install](#installation) · [Usage](#usage) · [Requirements](#requirements) · [Changelog](#changelog) · [Contributing](#contributing)
 
 </div>
 
 ## Features
+
+<sub>The window images below are drawn from each tool's interface code as it is in v3.21.1, with a sample avatar.</sub>
 
 ---
 
@@ -35,7 +37,7 @@
 - 7 languages: English, Français, Deutsch, Español, Русский, 中文, 日本語
 
 <div align="center">
-<img src="screenshots/studio-manager.png" alt="Studio Manager" width="700"/>
+<img src="screenshots/studio-manager.webp" alt="Studio Manager" width="620"/>
 </div>
 
 ---
@@ -49,6 +51,10 @@
 - **Part of KS Unity Tools** (one package again since 3.20; from 3.6 to 3.19 it was a second package, `com.kawaiistudio.link`, which KS Unity Tools 3.20 removes from a project by itself). Avatar **and world projects** install KS Unity Tools; in a world project the avatar tools stay off. The Kawaii Studio app installs the right one into the Unity projects it makes (GET UNITY PROJECT), and such a project links itself on its first open
 - Local only: the link uses the app's bridge on `127.0.0.1` with a pairing secret only programs on your PC can read, so a web page can never drive it. The server still decides what your account can open
 
+<div align="center">
+<img src="screenshots/kawaii-studio-link.webp" alt="Kawaii Studio Link" width="620"/>
+</div>
+
 ---
 
 ### PC to Quest Converter `NEW in 3.19`
@@ -60,6 +66,10 @@
 - Engine: [VRCQuestTools](https://github.com/kurotu/VRCQuestTools) by kurotu (MIT), carried under Kawaii Studio names so it never collides with an installed VRCQuestTools, plus our fixes (old lilToon, masked emission, colours under other names, Kawaii Studio shaders)
 - Needs Unity 2022.3 + VRChat Avatars SDK 3.9 or newer (switched off anywhere else)
 
+<div align="center">
+<img src="screenshots/pc-to-quest.webp" alt="PC to Quest Converter" width="620"/>
+</div>
+
 ---
 
 ### Texture Asset To PNG `NEW in 3.7`
@@ -69,6 +79,10 @@
 - **Materials stay linked**: same GUID, nothing to reassign
 - **Back to exact** restores the original `.asset`. Nothing is deleted: everything that moves goes to `Assets/Kawaii Studio/Backups~`
 - Right-click a texture: **Kawaii Studio > Convert Texture Asset to PNG** / **Texture Back to Exact**
+
+<div align="center">
+<img src="screenshots/texture-asset-to-png.webp" alt="Texture Asset To PNG" width="620"/>
+</div>
 
 ---
 
@@ -81,6 +95,10 @@
 - Only button names are written (TextMeshPro rich text) — parameters, icons and sub-menu links are never touched
 - One Ctrl+Z undoes everything; **Remove all colours** brings back the plain names
 - Right-click any Expressions Menu asset → **Kawaii Studio → Colorize VRChat Menu**
+
+<div align="center">
+<img src="screenshots/menu-colorizer.webp" alt="Menu Colorizer" width="620"/>
+</div>
 
 ---
 
@@ -95,7 +113,7 @@
 - Never overwrites your avatar: lighter meshes are new files used by a copy named "… (Optimized)"; texture / sound import settings (project-wide) are saved first and can be restored
 
 <div align="center">
-<img src="screenshots/prefab-optimizer.png" alt="Prefab Optimizer" width="700"/>
+<img src="screenshots/prefab-optimizer.webp" alt="Prefab Optimizer" width="620"/>
 </div>
 
 ---
@@ -111,7 +129,7 @@
 - Organized per-video output folders
 
 <div align="center">
-<img src="screenshots/video-animator.png" alt="Video Animator" width="700"/>
+<img src="screenshots/video-animator.webp" alt="Video Animator" width="620"/>
 </div>
 
 ---
@@ -125,7 +143,7 @@
 - Live Blender output streaming in the console
 
 <div align="center">
-<img src="screenshots/glb-fbx-converter.png" alt="GLB to FBX Converter" width="700"/>
+<img src="screenshots/glb-to-fbx.webp" alt="GLB to FBX Converter" width="620"/>
 </div>
 
 ---
@@ -140,7 +158,7 @@
 - [Demo video](https://youtu.be/H9snke59njA)
 
 <div align="center">
-<img src="screenshots/nsfw-detector.png" alt="NSFW Detector" width="700"/>
+<img src="screenshots/nsfw-detector.webp" alt="NSFW Detector" width="620"/>
 </div>
 
 ---
@@ -170,7 +188,22 @@ modified client can still read the avatar, and no client-side protection avoids 
 a great deal; it is not a wall.
 
 <div align="center">
-<img src="screenshots/ks-obfuscator.png" alt="KS Anti-Rip" width="700"/>
+<img src="screenshots/ks-anti-rip.webp" alt="KS Anti-Rip" width="620"/>
+</div>
+
+---
+
+### Controller To Anim
+> Bake a chain of an animator controller layer's states into one safe animation clip.
+
+- Pick an Animator Controller and one layer: the tool lists its states, their motions, speeds and transitions
+- **Auto-fill from default path** builds the clip order from the layer's own transitions, or add states by hand
+- Suggested durations come from each transition's exit time; the bake sample rate is yours to set
+- Made for dance and motion controllers built from animation clips. It does not rebuild full controller logic (FX systems, Any State logic, Blend Trees, parameter-driven speed)
+- Writes a new `.anim` under `Assets/Kawaii Studio/Animations/Controller To Anim`; the controller, the avatar and the original clips are never modified
+
+<div align="center">
+<img src="screenshots/controller-to-anim.webp" alt="Controller To Anim" width="620"/>
 </div>
 
 ---
@@ -184,7 +217,7 @@ a great deal; it is not a wall.
 - Loop blending & PhysBone parameter tuning (Pull, Spring, Stiffness, Gravity, Immobile)
 
 <div align="center">
-<img src="screenshots/tail-to-physbones.png" alt="Tail Animator to PhysBones" width="700"/>
+<img src="screenshots/tail-to-physbones.webp" alt="Tail Animator to PhysBones" width="620"/>
 </div>
 
 ---
@@ -197,7 +230,7 @@ a great deal; it is not a wall.
 - Post-export folder reveal
 
 <div align="center">
-<img src="screenshots/kawaii-exporter.png" alt="Kawaii Exporter" width="700"/>
+<img src="screenshots/kawaii-exporter.webp" alt="Kawaii Exporter" width="620"/>
 </div>
 
 ---
@@ -209,6 +242,10 @@ a great deal; it is not a wall.
 - VRC SDK variants: VRCParentConstraint, VRCRotationConstraint, etc.
 - Smart bone mapping: path-based → name-based fallback
 
+<div align="center">
+<img src="screenshots/constraint-tool.webp" alt="Ultimate Constraint Tool" width="620"/>
+</div>
+
 ---
 
 ### Contact Scanner
@@ -216,6 +253,10 @@ a great deal; it is not a wall.
 
 - Click-to-select and focus in hierarchy
 - Quick overview of all contact points
+
+<div align="center">
+<img src="screenshots/contact-scanner.webp" alt="Contact Scanner" width="620"/>
+</div>
 
 ---
 
@@ -234,7 +275,7 @@ Every shader ships with a Kawaii Studio inspector (banner, coloured sections, co
 
 ## Security
 
-Every release is scanned on VirusTotal before publishing.
+The scans below are of earlier releases (v2.0 and v1.x). The package is plain C# source and shaders: you can read every file it installs.
 
 ### v2.0 — ✅ 0/72 Clean
 
@@ -339,22 +380,30 @@ can be moved aside in one click — nothing is deleted.
 
 ## Usage
 
-| Tool | Menu Path |
+Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when the VRChat SDK is in the project):
+
+| Tool | Menu path |
 |------|-----------|
 | Studio Manager | `Kawaii Studio > Studio Manager` |
-| Prefab Optimizer | `Kawaii Studio > Universal Tools > Prefab Optimizer` |
-| Video Animator | `Kawaii Studio > Universal Tools > Video Animator` |
-| GLB to FBX | `Kawaii Studio > Universal Tools > GLB to FBX` |
-| Exporter | `Kawaii Studio > Universal Tools > Exporter` |
-| Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` |
+| Kawaii Studio Link | `Kawaii Studio > Kawaii Studio Link` |
+| Prefab Optimizer | `Kawaii Studio > Prefab Optimizer` |
+| Video Animator | `Kawaii Studio > Video Animator` |
+| GLB to FBX Converter | `Kawaii Studio > GLB to FBX Converter` |
+| Contact Scanner | `Kawaii Studio > Contact Scanner Window` |
+| Ultimate Constraint Tool | `Kawaii Studio > ✨ Ultimate Constraint Tool` |
+| Controller To Anim | `Kawaii Studio > Universal Tools > Controller To Anim` |
+| Kawaii Exporter | `Kawaii Studio > Universal Tools > Kawaii Exporter` |
+| Tail to PhysBones | `Kawaii Studio > Universal Tools > Tail to PhysBones Converter` |
+| Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
+| PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
+| Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
-| Tail → PhysBones | `Kawaii Studio > VRC > Tail Animator to PhysBones` |
-| Constraint Tool | `Kawaii Studio > VRC > Ultimate Constraint Tool` |
-| Contact Scanner | `Kawaii Studio > Contact Scanner Window` |
+| Test in Kawaii Studio | `Kawaii Studio > Test in Kawaii Studio` (or right-click a GameObject) |
+| Workspace | `Kawaii Studio > Workspace > Install or Repair / Open Folder / Scan and Repair Project` |
 
 ### Quick Start — Prefab Optimizer
-1. Open `Kawaii Studio > Universal Tools > Prefab Optimizer`
+1. Open `Kawaii Studio > Prefab Optimizer`
 2. Drag your avatar into the **TARGET PREFAB** slot
 3. Click **SCAN PREFAB**
 4. Adjust texture/mesh/audio settings
@@ -366,8 +415,16 @@ can be moved aside in one click — nothing is deleted.
 
 ## Requirements
 
-| Component | Minimum |
+| Component | Version |
 |-----------|---------|
+| Unity | **2022.3** (the VRChat version). The general tools also run on 2019.4 and newer |
+| VRChat SDK | Avatars SDK 3 for the VRChat tools; **3.9 or newer** for the PC to Quest Converter |
+| Kawaii Studio app | For Kawaii Studio Link, Test in Kawaii Studio and KS Anti-Rip |
+| Blender | 2.8 or newer *(GLB to FBX only)* |
+| FFMPEG | Any recent version *(Video Animator only)* |
+| OS | Windows (the app-linked tools); the others also on macOS and Linux |
+
+-----------|---------|
 | Unity | 2019.4+ |
 | VRChat SDK | 3.0+ |
 | Blender | 2.8+ *(GLB Converter only)* |
@@ -378,22 +435,8 @@ can be moved aside in one click — nothing is deleted.
 
 ## Changelog
 
-### v2.0 *(Current)*
-- Video Animator with texture atlas generation
-- Studio Manager hub (workspace state + quick launch; updates come through VCC)
-- Audio compression optimizer (Vorbis/ADPCM + quality + sample rate)
-- Prefab Optimizer: progress bar, cached GUIStyles, alpha-aware format detection, fixed log scroll
-- UI consistency pass across all tools
-- Enhanced VRAM tracking
-
-### v1.1
-- Post-optimization size estimates
-- Purple/red/green theme
-- Runtime VRAM calculations
-- UI layout fixes
-
-### v1.0
-- Initial release: Texture optimizer, GLB to FBX converter, mesh compression, logging
+The current version is **3.21.1**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+[Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---
 
@@ -427,5 +470,3 @@ in `QuestConverter/Engine` (LICENSE.txt, NOTICE.txt).
 [GitHub](https://github.com/kawaiistudio) · [Ko-fi](https://ko-fi.com/vrchatarchive) · [VRChat Group](https://vrchat.com/home/group/grp_7bf987ee-2f4a-4eae-b9b5-c060b97250ab) · [Discord](https://discord.gg/xAeJrSAgqG) · [Telegram](https://t.me/kawaiistudio)
 
 </div>
-
-Willi
