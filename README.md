@@ -86,6 +86,15 @@
 
 ---
 
+### Missing Script Remover `NEW in 3.22`
+> A missing script stops an avatar upload. This removes them.
+
+- **At upload, by itself**: the copy VRChat uploads is cleaned. Your scene and prefabs do not change. It can be turned off in the window
+- **In the project, when you ask**: scan the open scenes and every prefab, see the list, remove them in one click. The scene and prefab files are copied to `Assets/Kawaii Studio/Backups~` first
+- A script is also missing while its package is not installed (VRCFury, Modular Avatar, Dynamic Bone...). Install the package before you remove anything
+
+---
+
 ### Menu Colorizer `NEW in 3.2`
 > Colourful VRChat Expressions Menus in one click: gradients, rainbow text, bold and size, with a live preview of the radial menu.
 
@@ -395,6 +404,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | Kawaii Exporter | `Kawaii Studio > Universal Tools > Kawaii Exporter` |
 | Tail to PhysBones | `Kawaii Studio > Universal Tools > Tail to PhysBones Converter` |
 | Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
+| Missing Script Remover | `Kawaii Studio > Universal Tools > Missing Script Remover` |
 | PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
@@ -435,7 +445,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.21.1**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.22.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

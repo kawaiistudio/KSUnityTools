@@ -2,6 +2,19 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.22.0]
+
+**Missing Script Remover: a missing script no longer stops an avatar upload.** The VRChat SDK saves the avatar as a prefab
+before it uploads it, and Unity refuses to save a prefab that holds a missing script.
+- **At upload, by itself.** The copy the SDK builds is cleaned before anything else runs on it (VRCFury and Modular Avatar
+  included). The scene and the prefabs are not touched, and an avatar without a missing script is left exactly as it was.
+  The window turns it off.
+- **In the project, on request.** New window `Kawaii Studio > Universal Tools > Missing Script Remover` (also in the Studio
+  Manager): it lists every missing script of the open scenes and of the project's prefabs, and removes them in one click.
+  A prefab inside another prefab is cleaned first. The scene and prefab files are copied to
+  `Assets/Kawaii Studio/Backups~/Missing Script Remover` before they change, and the scene is left for you to save.
+- Nothing is removed from the project by itself: a script is also missing while its package is not installed.
+
 ## [3.21.1]
 
 **Texture Asset To PNG: an uncompressed normal map no longer comes out broken, and no conversion can leave a texture that

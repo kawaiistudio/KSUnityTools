@@ -45,6 +45,8 @@ namespace KawaiiStudio
                 "Kawaii Studio/Universal Tools/Controller To Anim"),
             new Tool("Texture Asset To PNG", "Make the exact .asset textures of a repaired project editable, and back",
                 "Kawaii Studio/Universal Tools/Texture Asset To PNG"),
+            new Tool("Missing Script Remover", "Remove the missing scripts that stop an avatar upload",
+                "Kawaii Studio/Universal Tools/Missing Script Remover"),
             new Tool("GLB to FBX Converter", "Convert .glb models to .fbx through Blender",
                 "Kawaii Studio/GLB to FBX Converter"),
             new Tool("Kawaii Exporter", "Export a prefab and its dependencies to a .unitypackage",
