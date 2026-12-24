@@ -150,6 +150,13 @@ namespace KawaiiStudio.VRC.TouchFolds
             _block.SetVectorArray("_VRChatContact_Data_" + name, d);
         }
 
+        /// <summary>A finger that points at the skin there: 0 just touches it, 1 is as far in as the skin can follow.</summary>
+        internal Finger Press(Vector3 point, Vector3 normal, float press, KSTouchFolds settings)
+        {
+            float into = Mathf.Clamp(settings.depth * 0.03f * _measured.Size, 0.012f, 0.031f);      // no further than its middle, or a hand would be crossed
+            return new Finger { Position = point + normal * (0.009f + 0.022f - Mathf.Clamp01(press) * into), Axis = normal };
+        }
+
         /// <summary>Where a ray meets the avatar as it stands now.</summary>
         internal bool Raycast(Ray ray, out Vector3 point, out Vector3 normal)
         {
@@ -181,7 +188,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                     if (dist <= 0f || dist >= best) continue;
                     best = dist;
                     point = ray.origin + ray.direction * dist;
-                    normal = toLocal.inverse.MultiplyVector(Vector3.Cross(ab, ac)).normalized;
+                    normal = KSTouchShape.Unit(toLocal.transpose.MultiplyVector(Vector3.Cross(ab, ac)));
                 }
             }
             return best < float.MaxValue;

@@ -319,18 +319,19 @@ namespace KawaiiStudio.VRC.TouchFolds
 
             // where the colour comes out
             string colour = null;
+            int floats = 0;
             var outs = f.Parameters.Where(p => p.Out).ToList();
             bool isVoid = f.Return == "void";
-            if (!isVoid && new KSHlsl.Field { Type = f.Return }.Floats >= 3) colour = "ksc.rgb";
+            if (!isVoid && new KSHlsl.Field { Type = f.Return }.Floats >= 3) { colour = "ksc.rgb"; floats = new KSHlsl.Field { Type = f.Return }.Floats; }
             else if (!isVoid)
             {
                 var c = Common(views.Select(v => Flatten(new[] { new KSHlsl.Field { Type = f.Return, Name = "ksc" } }, v.FragCode))).FirstOrDefault(IsColour);
-                if (c.path != null) colour = c.path + ".rgb";
+                if (c.path != null) { colour = c.path + ".rgb"; floats = c.field.Floats; }
             }
             else
             {
                 var c = Common(views.Select(v => Flatten(v.Frag.Parameters.Where(p => p.Out), v.FragCode))).FirstOrDefault(IsColour);
-                if (c.path != null) colour = c.path + ".rgb";
+                if (c.path != null) { colour = c.path + ".rgb"; floats = c.field.Floats; }
             }
             if (colour == null) throw new InvalidOperationException("it does not return a colour");
 
@@ -340,7 +341,8 @@ namespace KawaiiStudio.VRC.TouchFolds
             if (f.Semantic.Length > 0) sb.Append(" : ").Append(f.Semantic);
             sb.Append("\n{\n");
             string call = (isVoid ? "    " : "    " + f.Return + " ksc = ") + a.Frag + "(" + Args(f) + ");\n";
-            string light = add ? "0.0" : "1.0";
+            // where the colour already carries its own alpha, the light must too: under a sheer layer it would show twice
+            string light = add ? "0.0" : floats >= 4 ? "lerp(1.0, saturate(" + colour.Substring(0, colour.Length - 4) + ".a), _KSTF_Premul)" : "1.0";
             if (interpolated)
             {
                 var lines = NormalLines(members);
@@ -471,6 +473,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                     foreach (var stage in pixel ? new[] { ShaderType.Vertex, ShaderType.Fragment } : new[] { ShaderType.Vertex })
                     {
                         var c = Timed("compile " + stage, () => p.CompileVariant(stage, view.Keywords, Platform, Target));
+                        if (!c.Success && Hiccup(c.Messages)) c = p.CompileVariant(stage, view.Keywords, Platform, Target);
                         if (c.Success) continue;
                         if (!pass.Data.CompileVariant(stage, view.Keywords, Platform, Target).Success) continue;      // it never worked
                         return FirstMessage(c.Messages) ?? "it does not compile (" + string.Join(" ", view.Keywords) + ")";
@@ -479,6 +482,11 @@ namespace KawaiiStudio.VRC.TouchFolds
             }
             finally { if (test != null) UnityEngine.Object.DestroyImmediate(test, true); }
         }
+
+        /// <summary>Unity's compiler is a program of its own, which now and then stops and is started again: that says nothing
+        /// about the shader.</summary>
+        private static bool Hiccup(ShaderMessage[] messages) =>
+            messages != null && messages.Any(m => m.message != null && m.message.IndexOf("communicating with the shader compiler", StringComparison.OrdinalIgnoreCase) >= 0);
 
         private static string FirstMessage(ShaderMessage[] messages)
         {
@@ -497,6 +505,9 @@ namespace KawaiiStudio.VRC.TouchFolds
         [HideInInspector] _KSTF_Finger ("""", Float) = 0.009
         [HideInInspector] _KSTF_Palm ("""", Float) = 0.035
         [HideInInspector] _KSTF_RestScale ("""", Float) = 1
+        [HideInInspector] _KSTF_Thick ("""", Float) = 0.08
+        [HideInInspector] _KSTF_Lift ("""", Float) = 0
+        [HideInInspector] _KSTF_Premul ("""", Float) = 0
         [HideInInspector] _KSTF_Glow ("""", Vector) = (0, 0, 0, 0)
         [HideInInspector] _KSTF_Tint ("""", Color) = (1, 1, 1, 0)
         [HideInInspector] _KSTF_GlowSize ("""", Float) = 1
@@ -594,6 +605,11 @@ namespace KawaiiStudio.VRC.TouchFolds
                 Timed("import", () => { AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); return 0; });
                 patch.Patched = AssetDatabase.LoadAssetAtPath<Shader>(path);
                 if (patch.Patched == null) throw new InvalidOperationException("Unity could not import the copy");
+                if (Hiccup(ShaderUtil.GetShaderMessages(patch.Patched)))
+                {
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+                    patch.Patched = AssetDatabase.LoadAssetAtPath<Shader>(path);
+                }
                 string message = FirstMessage(ShaderUtil.GetShaderMessages(patch.Patched));
                 var differences = message != null ? new List<string> { message } : Timed("compare", () => KSShaderLab.Compare(info, passes, patch.Patched));
                 if (differences.Count > 0)

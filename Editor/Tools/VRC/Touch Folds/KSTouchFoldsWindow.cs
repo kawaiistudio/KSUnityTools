@@ -148,7 +148,8 @@ namespace KawaiiStudio.VRC.TouchFolds
                 if (s.body == null) { KawaiiStudioGUI.Banner("Pick the mesh of the body.", KawaiiStudioGUI.MessageKind.Warning); return; }
                 Header(false);
                 foreach (var x in s.surfaces) if (x.renderer == s.body) Row(x, false);
-                _otherMeshes = EditorGUILayout.Foldout(_otherMeshes, "Other meshes that can be pressed too");
+                int others = s.surfaces.Count(x => x.renderer != null && x.renderer != s.body && x.touch);
+                _otherMeshes = EditorGUILayout.Foldout(_otherMeshes, "Other meshes that can be pressed too" + (others > 0 ? "   (" + others + " on)" : ""));
                 if (_otherMeshes) foreach (var x in s.surfaces) if (x.renderer != null && x.renderer != s.body) Row(x, false);
                 Below(s);
             });
@@ -425,13 +426,13 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         private void OnScene(SceneView view)
         {
-            if (_preview == null || _preview.Copy == null) return;
+            if (_preview == null || _preview.Copy == null || _avatar == null || _avatar.GetComponent<KSTouchFolds>() == null) return;
             var e = Event.current;
             if (e.type == EventType.MouseMove || (e.type == EventType.MouseDrag && e.button == 0 && !e.alt))
             {
                 _preview.Fingers.Clear();
                 if (_preview.Raycast(HandleUtility.GUIPointToWorldRay(e.mousePosition), out var point, out var normal))
-                    _preview.Fingers.Add(new KSTouchPreview.Finger { Position = point + normal * (0.009f - _press * 0.018f), Axis = normal });
+                    _preview.Fingers.Add(_preview.Press(point, normal, _press, _avatar.GetComponent<KSTouchFolds>()));
                 _preview.Send();
                 view.Repaint();
             }
@@ -453,6 +454,9 @@ namespace KawaiiStudio.VRC.TouchFolds
             ("outfit", KSTouchFolds.Fabric.Cotton), ("top", KSTouchFolds.Fabric.Cotton), ("costume", KSTouchFolds.Fabric.Cotton), ("glove", KSTouchFolds.Fabric.Cotton)
         };
         private static readonly string[] Never = { "eye", "hair", "lash", "brow", "teeth", "tooth", "tongue", "mouth", "ear", "horn", "tail", "wing", "glass", "particle", "shadow", "outline", "nail", "claw" };
+        // what is hard neither folds nor gives way, on whatever it is sewn
+        private static readonly string[] Hard = { "metal", "gold", "silver", "steel", "iron", "chrome", "brass", "copper", "gem", "jewel", "diamond", "crystal", "pearl", "bead", "stone",
+            "chain", "buckle", "zipper", "zip", "button", "stud", "spike", "ring", "earring", "necklace", "bracelet", "pendant", "brooch", "bell", "armor", "armour" };
 
         internal static void Fill(KSTouchFolds s, bool guess)
         {
@@ -471,13 +475,20 @@ namespace KawaiiStudio.VRC.TouchFolds
                 }
             }
             foreach (var x in s.surfaces) x.material = x.renderer.sharedMaterials[x.slot];
-            if (guess) SetBody(s, GuessBody(s));
+            if (!guess) return;
+            SetBody(s, GuessBody(s));
+            // the face is often a mesh of its own
+            foreach (var x in s.surfaces)
+                if (x.renderer is SkinnedMeshRenderer && x.renderer != s.body && !x.folds && x.material != null && IsMoreSkin(Words(x.material.name)) && !IsNever(Words(x.renderer.name))) x.touch = true;
         }
 
         private static List<string> Words(string name) =>
             System.Text.RegularExpressions.Regex.Split(name.ToLowerInvariant(), @"[^a-z]+").Where(w => w.Length > 1).ToList();
         private static bool IsSkin(List<string> words) => words.Any(w => Skin.Any(k => w == k || (k.Length > 3 && w.Contains(k))));
-        private static bool IsNever(List<string> words) => words.Any(w => Never.Any(n => w == n || w == n + "s" || w.StartsWith(n + "s") || (n.Length > 3 && w.Contains(n))));
+        private static bool IsNever(List<string> words) => IsHard(words) || words.Any(w => Never.Any(n => w == n || w == n + "s" || w.StartsWith(n + "s") || (n.Length > 3 && w.Contains(n))));
+        private static bool IsHard(List<string> words) => words.Any(w => Hard.Any(n => w == n || w == n + "s" || (n.Length > 4 && w.Contains(n))));
+        // the skin of another mesh than the body: its own name must say so
+        private static bool IsMoreSkin(List<string> words) => !IsNever(words) && words.Any(w => w == "head" || new[] { "skin", "face", "body" }.Any(k => w.StartsWith(k) || w.EndsWith(k)));
 
         /// <summary>The mesh of the body, and its skin materials on: those with a skin's name, or all but the eyes, hair and
         /// clothes when none has one.</summary>
@@ -488,19 +499,29 @@ namespace KawaiiStudio.VRC.TouchFolds
             var own = s.surfaces.Where(x => body != null && x.renderer == body && x.material != null).ToList();
             var free = own.Where(x => !x.folds && !IsNever(Words(x.material.name))).ToList();
             var skin = free.Where(x => IsSkin(Words(x.material.name))).ToList();
-            foreach (var x in skin.Count > 0 ? skin : free.Count > 0 ? free : own) x.touch = true;
+            var on = skin.Count > 0 ? skin : free.Count > 0 ? free : own;
+            foreach (var x in on) x.touch = true;
+            // stockings drawn on the skin's own faces, tattoos, wet skin: they must go in with it, or they float above
+            var rest = own.Where(x => !x.touch && !IsNever(Words(x.material.name))).ToList();
+            if (rest.Count > 0 && body is SkinnedMeshRenderer smr && smr.sharedMesh != null)
+                foreach (int slot in KSTouchShape.On(smr.sharedMesh, on.Select(x => x.slot).ToList(), rest.Select(x => x.slot).ToList()))
+                    rest.First(x => x.slot == slot).touch = true;
         }
 
         internal static Renderer GuessBody(KSTouchFolds s)
         {
+            var skeleton = KSTouchBuilder.ReadSkeleton(s.gameObject);
             Renderer best = null;
             float top = 0f;
             foreach (var g in s.surfaces.Where(x => x.renderer is SkinnedMeshRenderer smr && smr.sharedMesh != null).GroupBy(x => x.renderer))
             {
                 var words = Words(g.Key.name);
-                float score = 1f + (words.Contains("body") ? 6f : IsSkin(words) ? 3f : 0f) + g.Count(x => x.material != null && IsSkin(Words(x.material.name))) * 2f;
+                float score = 1f + (words.Contains("body") ? 6f : IsSkin(words) ? 3f : 0f) + g.Count(x => x.material != null && IsSkin(Words(x.material.name)) && !IsNever(Words(x.material.name))) * 2f;
+                // a mesh called Body is often only the face: the one that has the arms, the legs and the chest is the body
+                if (!g.All(x => x.folds)) score += 8f * KSTouchShape.Coverage((SkinnedMeshRenderer)g.Key, skeleton);
                 if (IsNever(words)) score *= 0.2f;
                 if (g.All(x => x.folds)) score *= 0.2f;
+                if (s.gameObject.activeInHierarchy && !(g.Key.enabled && g.Key.gameObject.activeInHierarchy)) score *= 0.5f;
                 score += Mathf.Min(((SkinnedMeshRenderer)g.Key).sharedMesh.vertexCount / 100000f, 0.9f);
                 if (score > top) { top = score; best = g.Key; }
             }

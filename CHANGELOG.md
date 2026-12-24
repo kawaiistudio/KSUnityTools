@@ -11,8 +11,11 @@ a copy of the shader, at upload, on the copy VRChat builds. The scene, the prefa
   leaves, and lights up softly. Depth, width, elasticity (soft flesh, or skin stretched like a sheet), rise around the
   finger, light and tint, four presets, and which parts can be pressed, by whom. It uses VRChat's Material Contacts, so it
   needs the avatars SDK 3.10.6 or newer.
+- **It fits the body.** The skin is found by itself, the face too when it is a mesh of its own. A hand or an ear gives way less
+  than a back, and only on the side that is pressed. Stockings or wet skin drawn on the skin's own faces go in with it. Lashes and
+  eyes follow without lighting up.
 - **Clothes Folds.** Clothes crease at the knees, hips, waist, elbows and shoulders when they bend, and are smooth again when
-  they straighten. Cotton, tights, latex, leather or your own settings, per material, with an optional mask. It follows the pose
+  they straighten. Metal, gems and chains are left alone. Cotton, tights, latex, leather or your own settings, per material, with an optional mask. It follows the pose
   for everyone who sees the avatar: no animation, no parameter, no normal map to paint.
 - **Live preview.** A temporary copy stands in for the avatar: press it with the mouse in the Scene view, bend it with
   sliders, and switch each effect off to compare.

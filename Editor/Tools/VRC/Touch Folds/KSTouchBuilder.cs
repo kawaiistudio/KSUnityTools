@@ -43,12 +43,14 @@ namespace KawaiiStudio.VRC.TouchFolds
             public Matrix4x4 ToAvatar;                // world -> avatar space, metres: the root's scale stays in the numbers
             public Transform Hips, Chest, Head;
             public readonly Transform[] ArmUpper = new Transform[2], ArmLower = new Transform[2], Hand = new Transform[2];
-            public readonly Transform[] LegUpper = new Transform[2], LegLower = new Transform[2], Foot = new Transform[2];
+            public readonly Transform[] LegUpper = new Transform[2], LegLower = new Transform[2], Foot = new Transform[2], Eye = new Transform[2];
             public readonly Joint[] Joints = Enumerable.Range(0, 9).Select(_ => new Joint()).ToArray();
             public readonly Dictionary<Transform, (Region region, int side)> Regions = new Dictionary<Transform, (Region, int)>();
             public bool Humanoid;
             public float Height = 1.5f;
 
+            /// <summary>1 for someone 1.6 m tall: what the lengths given for a body are multiplied by.</summary>
+            public float Size => Mathf.Clamp(Height / 1.6f, 0.1f, 3f);
             public Vector3 At(Transform t) => ToAvatar.MultiplyPoint3x4(t.position);
         }
 
@@ -70,6 +72,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 s.LegUpper[i] = B(i == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
                 s.LegLower[i] = B(i == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
                 s.Foot[i] = B(i == 0 ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                s.Eye[i] = B(i == 0 ? HumanBodyBones.LeftEye : HumanBodyBones.RightEye);
             }
             s.Humanoid = s.Hips != null && s.Chest != null && s.Head != null &&
                          s.ArmUpper.Concat(s.ArmLower).Concat(s.Hand).Concat(s.LegUpper).Concat(s.LegLower).Concat(s.Foot).All(t => t != null);
@@ -134,7 +137,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         internal sealed class Skin
         {
             public Mesh Source;
-            public Vector3[] Rest;
+            public Vector3[] Rest, Normals;
             public (float hand, float forearm, float[] region)[] Weights;       // region: index by (int)Region * 2 + side
         }
 
@@ -156,7 +159,9 @@ namespace KawaiiStudio.VRC.TouchFolds
         internal static Skin ReadSkin(Renderer renderer, Mesh mesh, Skeleton sk)
         {
             var v = mesh.vertices;
-            var skin = new Skin { Source = mesh, Rest = new Vector3[v.Length], Weights = new (float, float, float[])[v.Length] };
+            var skin = new Skin { Source = mesh, Rest = new Vector3[v.Length], Normals = new Vector3[v.Length], Weights = new (float, float, float[])[v.Length] };
+            var normals = mesh.normals;
+            if (normals.Length != v.Length) normals = new Vector3[v.Length];
             int regions = Enum.GetValues(typeof(Region)).Length * 2;
             var smr = renderer as SkinnedMeshRenderer;
             var bones = smr != null ? smr.bones : new Transform[0];
@@ -168,6 +173,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 for (int i = 0; i < v.Length; i++)
                 {
                     skin.Rest[i] = m.MultiplyPoint3x4(v[i]);
+                    skin.Normals[i] = KSTouchShape.Unit(m.MultiplyVector(normals[i]));
                     var region = new float[regions];
                     region[(int)at.region * 2 + at.side] = 1f;
                     skin.Weights[i] = (0f, 0f, region);
@@ -186,6 +192,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             for (int i = 0, k = 0; i < v.Length; i++)
             {
                 var p = Vector3.zero;
+                var turned = Vector3.zero;
                 float total = 0f;
                 var region = new float[regions];
                 for (int n = 0; n < counts[i]; n++, k++)
@@ -193,9 +200,11 @@ namespace KawaiiStudio.VRC.TouchFolds
                     var w = all[k];
                     if (w.boneIndex >= mats.Length) continue;
                     p += mats[w.boneIndex].MultiplyPoint3x4(v[i]) * w.weight;
+                    turned += mats[w.boneIndex].MultiplyVector(normals[i]) * w.weight;
                     region[of[w.boneIndex]] += w.weight;
                     total += w.weight;
                 }
+                skin.Normals[i] = KSTouchShape.Unit(turned);
                 skin.Rest[i] = total > 0.001f ? p / total : (sk.ToAvatar * renderer.transform.localToWorldMatrix).MultiplyPoint3x4(v[i]);
                 skin.Weights[i] = (region[(int)Region.Hand * 2] + region[(int)Region.Hand * 2 + 1], region[(int)Region.ArmLower * 2] + region[(int)Region.ArmLower * 2 + 1], region);
             }
@@ -249,7 +258,7 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         /// <summary>The 8 numbers of every vertex, written in the channels the mesh had left empty.</summary>
         /// <remarks>On a protected avatar they say nothing about where the vertex is: the shader finds that from the pose.</remarks>
-        internal static void Bake(Mesh copy, Skin skin, Skeleton sk, KSChannels channels, float[] touchMask, bool[] folds, bool isProtected)
+        internal static void Bake(Mesh copy, Skin skin, Skeleton sk, KSChannels channels, float[] touchMask, bool[] folds, float[] thick, bool[] detail, bool isProtected)
         {
             var data = new Dictionary<int, Vector4[]>();
             foreach (int c in channels.Used) data[c] = new Vector4[skin.Rest.Length];
@@ -281,7 +290,9 @@ namespace KawaiiStudio.VRC.TouchFolds
                 d[3] = Pack(touchMask[i], self);
                 d[4] = Pack(J(0 + side), J(2 + side));
                 d[5] = Pack(J(4 + side), J(6 + side));
-                d[6] = Pack(J(8), 0f);
+                // near the hands a protected mesh says no more than the bones already do
+                d[6] = Pack(J(8), isProtected ? Mathf.Lerp(1f, 0.28f, skin.Weights[i].hand) : thick[i]);
+                if (detail[i]) d[7] += 0.25f;
                 for (int k = 0; k < 8; k++) data[channels.Channel[k]][i][channels.Component[k]] = d[k];
             }
             foreach (var kv in data) copy.SetUVs(kv.Key, kv.Value);
@@ -353,6 +364,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             MeasureJoints(sk, skins.Values.Select(s => s.skin));
 
             // 2. the meshes
+            var layers = new Dictionary<Part, int>();
             foreach (var kv in skins)
             {
                 var (skin, copy, channels) = kv.Value;
@@ -369,7 +381,11 @@ namespace KawaiiStudio.VRC.TouchFolds
                     }
                     if (pixels != null) UnityEngine.Object.DestroyImmediate(pixels);
                 }
-                Bake(copy, skin, sk, channels, mask, folds, isProtected);
+                bool touched = done.Any(x => x.part.Renderer == kv.Key && x.part.Surface.touch);
+                var thick = touched && !isProtected ? KSTouchShape.Thickness(skin, copy, sk.Size) : Enumerable.Repeat(1f, mask.Length).ToArray();
+                var detail = touched ? KSTouchShape.EyeDetails(skin, copy, sk) : new bool[mask.Length];
+                foreach (var l in KSTouchShape.Layers(skin, copy, done.Where(x => x.part.Renderer == kv.Key && x.part.Surface.touch).Select(x => x.part).ToList(), sk.Size)) layers[l.Key] = l.Value;
+                Bake(copy, skin, sk, channels, mask, folds, thick, detail, isProtected);
                 keep(copy);
                 report.Made.Add(copy);
                 if (kv.Key is SkinnedMeshRenderer smr) smr.sharedMesh = copy; else kv.Key.GetComponent<MeshFilter>().sharedMesh = copy;
@@ -384,11 +400,13 @@ namespace KawaiiStudio.VRC.TouchFolds
                 {
                     var source = mats[part.Slot];
                     var surface = part.Surface;
-                    string look = surface.touch + "|" + (surface.folds ? JsonUtility.ToJson(surface.Look) : "");
+                    layers.TryGetValue(part, out int layer);
+                    string look = surface.touch + "|" + layer + "|" + (surface.folds ? JsonUtility.ToJson(surface.Look) : "");
                     if (!made.TryGetValue((source, patch, look), out var m))      // the same material on two meshes stays one
                     {
                         m = made[(source, patch, look)] = NewMaterial(source, patch.Patched);
                         SetValues(m, settings, surface, sk);
+                        m.SetFloat("_KSTF_Lift", layer * 0.03f);
                         keep(m);
                         report.Made.Add(m);
                     }
@@ -441,9 +459,12 @@ namespace KawaiiStudio.VRC.TouchFolds
             return m;
         }
 
+        private static UnityEngine.Rendering.BlendMode Blend(Material m, string name) =>
+            m.HasProperty(name) ? (UnityEngine.Rendering.BlendMode)Mathf.RoundToInt(m.GetFloat(name)) : UnityEngine.Rendering.BlendMode.Zero;
+
         internal static void SetValues(Material m, KSTouchFolds s, KSTouchFolds.Surface surface, Skeleton sk)
         {
-            float size = Mathf.Clamp(sk.Height / 1.6f, 0.1f, 3f);
+            float size = sk.Size;
             m.SetFloat("_KSTF_Touch", surface.touch ? 1f : 0f);
             m.SetFloat("_KSTF_Depth", s.depth * 0.01f * size);
             m.SetFloat("_KSTF_Radius", s.softness * 0.01f * size);
@@ -452,6 +473,8 @@ namespace KawaiiStudio.VRC.TouchFolds
             m.SetFloat("_KSTF_Finger", 0.009f);
             m.SetFloat("_KSTF_Palm", 0.035f);
             m.SetFloat("_KSTF_RestScale", 1f);
+            m.SetFloat("_KSTF_Thick", KSTouchShape.Range * size);
+            m.SetFloat("_KSTF_Premul", Blend(m, "_SrcBlend") == UnityEngine.Rendering.BlendMode.One && Blend(m, "_DstBlend") == UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha ? 1f : 0f);
             m.SetVector("_KSTF_Glow", s.glow.linear * s.glowStrength);
             var tint = s.tint; tint.a = s.tintStrength;
             m.SetColor("_KSTF_Tint", tint);

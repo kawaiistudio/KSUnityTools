@@ -27,7 +27,7 @@ KSTF_CONTACT(KSFoldUpper)
 
 uniform float _KSTF_Touch, _KSTF_Depth, _KSTF_Radius, _KSTF_Bulge, _KSTF_Elastic, _KSTF_Finger, _KSTF_Palm, _KSTF_RestScale;
 uniform float4 _KSTF_Glow, _KSTF_Tint;
-uniform float _KSTF_GlowSize;
+uniform float _KSTF_GlowSize, _KSTF_Thick, _KSTF_Lift, _KSTF_Premul;
 uniform float _KSTF_Fold, _KSTF_FoldDensity, _KSTF_FoldWidth, _KSTF_FoldSpread, _KSTF_FoldBreak, _KSTF_FoldShade;
 // joints: xyz = pivot, w = limb radius; xyz = direction of the child limb. Avatar space, rest pose, metres.
 // 0 shoulder L  1 shoulder R  2 elbow L  3 elbow R  4 hip L  5 hip R  6 knee L  7 knee R  8 spine
@@ -59,9 +59,10 @@ struct KsTouch { float depth; float3 grad; float3 pull; float glow; };
     [loop] for (int ksi = 0; ksi < ksn; ksi++) { \
         float4 ksd = _VRChatContact_Data_##name[ksi]; \
         float ksmine = (asint(ksd.x) == asint(ksself)) ? selfMask : 1.0; \
-        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * ksmine, scale, t); } }
+        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * ksmine, thick, scale, t); } }
 
-void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float scale, inout KsTouch t)
+// thick: how much of the body there is under this point, 0..1 of _KSTF_Thick; 1 is a lot
+void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float thick, float scale, inout KsTouch t)
 {
     // the shape's centre and axis come with the contact; its size does not, so the two hand shapes are told by their tag
     bool palm = (tags & 1u) != 0u;
@@ -79,10 +80,19 @@ void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float sca
     float pen = r - h;                      // how deep its skin is under the surface
     if (pen <= 0.0) return;
     float dm = max(_KSTF_Depth * scale, 1e-5);
-    float through = 1.0 - smoothstep(r + dm * 1.5, r + dm * 4.0, pen);     // the other side of a thin limb does not answer
+    // The two sides of a hand or an ear are close: only the one the finger's middle is nearer to answers, and it never goes
+    // in as far as the other one.
+    float most = 8.0 * max(dm, 0.008 * scale);
+    float T = min(thick * _KSTF_Thick * scale + smoothstep(0.85, 1.0, thick) * most, most);
+    float middle = dot(C - P, N);
+    float through = 1.0 - smoothstep(T * 0.12, T * 0.55, -middle);
+    dm = min(dm, T * 0.45);
+    // a finger pointing at the skin crosses it: what counts then is how far its tip is
+    float across = saturate(pen / r);
+    float tip = lerp(pen, max(pen, r - middle + hl * abs(dot(ax, N))), across * across);
     float under = max(-h, 0.0);              // round a limb, the finger is further behind the surface: that is further away too
     float s = (dot(lat, lat) + under * under) / (R * R);
-    float A = dm * (1.0 - exp(-pen / dm));
+    float A = dm * (1.0 - exp(-tip / dm));
     // soft flesh only gives way under the finger and rises next to it; elastic skin is stretched like a sheet: it comes along
     // from much further, without rising
     float q = 1.0 / (1.0 + s), wide = max(q * q - 0.01, 0.0), near = exp(-s);
@@ -101,7 +111,7 @@ void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float sca
 }
 
 // Everything that touches the avatar, against one point of its surface as it is without the touch.
-KsTouch ksTouchAt(float3 P, float3 N, float mask, float selfMask)
+KsTouch ksTouchAt(float3 P, float3 N, float mask, float selfMask, float thick)
 {
     KsTouch t; t.depth = 0.0; t.grad = 0.0; t.pull = 0.0; t.glow = 0.0;
     [branch] if (mask > 0.001)
@@ -266,7 +276,7 @@ struct KsFold { float3 grad; float shade; float amount; };
 void ksFoldVertex(float3 first, float4 belong, float3 P, out float4 amounts, out float spine, out float3 rest)
 {
     amounts = 0.0; spine = 0.0; rest = belong.w > 0.5 ? 0.0 : first;
-    if (_KSTF_Fold <= 0.0 || dot(belong.xyz, 1.0) <= 0.0) return;
+    if (_KSTF_Fold <= 0.0 || belong.x + belong.y + floor(belong.z) <= 0.0) return;
     KsBones b = ksReadBones();
     float shoulder, elbow, hip, knee, sp, unused;
     ksUnpack2(belong.x, shoulder, elbow);
@@ -370,24 +380,28 @@ float3 ksFoldNormal(float3 N, float3 worldPos, float3 rest, float3 grad)
 // ------------------------------------------------------------------------------------------------ what the wrappers call
 
 // a: world position before the touch, touch mask. b: rest position, spine. c: fold amounts. n: world normal before the touch,
-// self mask.
+// 1 to 8 long for a thin part to a thick one; self mask, or 3 for lashes and eyes, which follow the skin without its light.
 struct KsVary { float4 a; float4 b; float4 c; float4 n; };
 
 // The vertex goes in; its normal is only turned when no pixel of ours will do it better (bendHere).
 KsVary ksVertex(inout float3 osPos, inout float3 osNormal, float4 d0, float4 d1, bool bendHere)
 {
     KsVary o;
-    float mask, selfMask;
+    float mask, selfMask, spine, thick;
     ksUnpack2(d0.w, mask, selfMask);
+    ksUnpack2(d1.z, spine, thick);
     mask *= saturate(_KSTF_Touch);
     float3 P = mul(unity_ObjectToWorld, float4(osPos, 1.0)).xyz;
     float3 N = ksSafeNorm(mul(osNormal, (float3x3)unity_WorldToObject));
     o.a = float4(P, mask);
-    o.n = float4(N, selfMask);
-    KsTouch t = ksTouchAt(P, N, mask, selfMask);
+    o.n = float4(N * (1.0 + 7.0 * thick), frac(d1.w) > 0.1 ? 3.0 : selfMask);
+    KsTouch t = ksTouchAt(P, N, mask, selfMask, thick);
     if (t.depth != 0.0)
     {
-        osPos = mul(unity_WorldToObject, float4(P - N * t.depth + t.pull, 1.0)).xyz;
+        // precise: a second layer on the same faces must land on the very same spot, and _KSTF_Lift keeps it just above
+        precise float3 ksTo = P - N * (t.depth - abs(t.depth) * _KSTF_Lift) + t.pull;
+        precise float3 ksOs = mul(unity_WorldToObject, float4(ksTo, 1.0)).xyz;
+        osPos = ksOs;
         if (bendHere) osNormal = ksSafeNorm(mul(ksSafeNorm(N + t.grad), (float3x3)unity_ObjectToWorld));
     }
     ksFoldVertex(d0.xyz, d1, P, o.c, o.b.w, o.b.xyz);
@@ -404,9 +418,9 @@ void ksPixel(KsVary v)
     float3 N = ksSafeNorm(v.n.xyz);
     ksDelta = ksF.amount > 0.0 ? ksFoldNormal(N, v.a.xyz, v.b.xyz, ksF.grad) : 0.0;
     // per pixel, so the dent and its light are round on a mesh that has few polygons there
-    KsTouch t = ksTouchAt(v.a.xyz, N, v.a.w, v.n.w);
+    KsTouch t = ksTouchAt(v.a.xyz, N, v.a.w, min(v.n.w, 1.0), saturate((length(v.n.xyz) - 1.0) / 7.0));
     ksDelta += t.grad;
-    ksGlow = t.glow;
+    ksGlow = t.glow * (1.0 - saturate(v.n.w * 0.5 - 0.5));
     ksDent = saturate(t.depth / max(_KSTF_Depth, 1e-4));
 }
 
