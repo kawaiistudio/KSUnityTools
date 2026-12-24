@@ -101,6 +101,7 @@
 - **Pick the avatar, then its body**: the skin goes in where a hand presses it, comes back when the hand leaves, and lights up softly
 - **Depth, width, elasticity, rise around the finger**, light and tint, with four presets: Firm, Natural, Soft, Stretchy
 - Choose the parts that can be pressed (head, torso, arms, legs), and by whom: other players, your own hands, or both
+- Hands stay almost hard, like real ones; a slider makes them softer. Your own hands never press themselves
 - Works with **Poiyomi (locked or not), lilToon, Standard** and other avatar shaders. The effect goes into the copy VRChat uploads: your materials and shaders do not change
 - PC only. Needs the VRChat avatars SDK 3.10.6 or newer (Material Contacts)
 

@@ -91,6 +91,8 @@ namespace KawaiiStudio.VRC.TouchFolds
         public bool others = true;
         [Tooltip("Your own hands too. They never dent themselves.")]
         public bool self = true;
+        [Tooltip("How soft the hands themselves are, compared with the rest of the skin: they are mostly bones.")]
+        [Range(0f, 1f)] public float hands = 0.1f;
 
         [Header("Where it can be touched")]
         public bool torso = true;

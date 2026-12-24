@@ -22,6 +22,10 @@ KSTF_CONTACT(KSTouchArmL)
 KSTF_CONTACT(KSTouchArmR)
 KSTF_CONTACT(KSTouchLegL)
 KSTF_CONTACT(KSTouchLegR)
+// The avatar's own two hands, each in its own contact: a hand never answers itself, and that must not depend on the player
+// number, which the receiver may read before the player has one.
+KSTF_CONTACT(KSTouchOwnL)
+KSTF_CONTACT(KSTouchOwnR)
 KSTF_CONTACT(KSFoldLower)
 KSTF_CONTACT(KSFoldUpper)
 
@@ -52,14 +56,12 @@ float3 ksSafeNorm(float3 v) { return v * rsqrt(max(dot(v, v), 1e-12)); }
 // pull: how far stretched skin is drawn towards the finger, along the surface
 struct KsTouch { float depth; float3 grad; float3 pull; float glow; };
 
-// One contact receiver: the senders near it, against one vertex.
-#define KSTF_TOUCH_ZONE(name) { \
+// One contact receiver: the senders near it, against one vertex. amount: how much this vertex answers them.
+#define KSTF_TOUCH_ZONE(name, amount) { \
     int ksn = min(asint(_VRChatContact_Data_##name[KSTF_SELF].y), 8); \
-    float ksself = _VRChatContact_Data_##name[KSTF_SELF].x; \
     [loop] for (int ksi = 0; ksi < ksn; ksi++) { \
         float4 ksd = _VRChatContact_Data_##name[ksi]; \
-        float ksmine = (asint(ksd.x) == asint(ksself)) ? selfMask : 1.0; \
-        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * ksmine, thick, scale, t); } }
+        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * (amount), thick, scale, t); } }
 
 // thick: how much of the body there is under this point, 0..1 of _KSTF_Thick; 1 is a lot
 void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float thick, float scale, inout KsTouch t)
@@ -110,22 +112,25 @@ void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float thi
     t.glow = max(t.glow, g);
 }
 
-// Everything that touches the avatar, against one point of its surface as it is without the touch.
-KsTouch ksTouchAt(float3 P, float3 N, float mask, float selfMask, float thick)
+// Everything that touches the avatar, against one point of its surface as it is without the touch. own: how much this point
+// answers the avatar's own left and right hands, 0 for the hand itself.
+KsTouch ksTouchAt(float3 P, float3 N, float mask, float2 own, float thick)
 {
     KsTouch t; t.depth = 0.0; t.grad = 0.0; t.pull = 0.0; t.glow = 0.0;
     [branch] if (mask > 0.001)
     {
         // the avatar may be scaled in game: the receiver is one of its bones, so its size says by how much
         float scale;
-#define KSTF_ZONE(name) [branch] if (asint(_VRChatContact_Data_##name[KSTF_SELF].y) > 0) { \
-            scale = length(_VRChatContact_Transforms_##name[KSTF_SELF]._m00_m10_m20) / max(_KSTF_RestScale, 1e-6); KSTF_TOUCH_ZONE(name) }
-        KSTF_ZONE(KSTouchTorso)
-        KSTF_ZONE(KSTouchHead)
-        KSTF_ZONE(KSTouchArmL)
-        KSTF_ZONE(KSTouchArmR)
-        KSTF_ZONE(KSTouchLegL)
-        KSTF_ZONE(KSTouchLegR)
+#define KSTF_ZONE(name, amount) [branch] if (asint(_VRChatContact_Data_##name[KSTF_SELF].y) > 0) { \
+            scale = length(_VRChatContact_Transforms_##name[KSTF_SELF]._m00_m10_m20) / max(_KSTF_RestScale, 1e-6); KSTF_TOUCH_ZONE(name, amount) }
+        KSTF_ZONE(KSTouchTorso, 1.0)
+        KSTF_ZONE(KSTouchHead, 1.0)
+        KSTF_ZONE(KSTouchArmL, 1.0)
+        KSTF_ZONE(KSTouchArmR, 1.0)
+        KSTF_ZONE(KSTouchLegL, 1.0)
+        KSTF_ZONE(KSTouchLegR, 1.0)
+        KSTF_ZONE(KSTouchOwnL, own.x)
+        KSTF_ZONE(KSTouchOwnR, own.y)
     }
     return t;
 }
@@ -380,8 +385,11 @@ float3 ksFoldNormal(float3 N, float3 worldPos, float3 rest, float3 grad)
 // ------------------------------------------------------------------------------------------------ what the wrappers call
 
 // a: world position before the touch, touch mask. b: rest position, spine. c: fold amounts. n: world normal before the touch,
-// 1 to 8 long for a thin part to a thick one; self mask, or 3 for lashes and eyes, which follow the skin without its light.
+// 1 to 8 long for a thin part to a thick one; how much it ignores its own hand, below 0 for the left one and above for the
+// right one, or 3 for lashes and eyes, which follow the skin without its light.
 struct KsVary { float4 a; float4 b; float4 c; float4 n; };
+
+float2 ksOwn(float k) { return k > 1.01 ? float2(1.0, 1.0) : 1.0 - saturate(float2(-k, k)); }
 
 // The vertex goes in; its normal is only turned when no pixel of ours will do it better (bendHere).
 KsVary ksVertex(inout float3 osPos, inout float3 osNormal, float4 d0, float4 d1, bool bendHere)
@@ -394,12 +402,15 @@ KsVary ksVertex(inout float3 osPos, inout float3 osNormal, float4 d0, float4 d1,
     float3 P = mul(unity_ObjectToWorld, float4(osPos, 1.0)).xyz;
     float3 N = ksSafeNorm(mul(osNormal, (float3x3)unity_WorldToObject));
     o.a = float4(P, mask);
-    o.n = float4(N * (1.0 + 7.0 * thick), frac(d1.w) > 0.1 ? 3.0 : selfMask);
-    KsTouch t = ksTouchAt(P, N, mask, selfMask, thick);
+    bool right = d1.w >= 1.0 ? d1.w >= 2.0 : d0.x > 0.0;
+    float ignore = right ? 1.0 - selfMask : selfMask - 1.0;
+    o.n = float4(N * (1.0 + 7.0 * thick), frac(d1.w) > 0.1 ? 3.0 : ignore);
+    KsTouch t = ksTouchAt(P, N, mask, ksOwn(ignore), thick);
     if (t.depth != 0.0)
     {
-        // precise: a second layer on the same faces must land on the very same spot, and _KSTF_Lift keeps it just above
-        precise float3 ksTo = P - N * (t.depth - abs(t.depth) * _KSTF_Lift) + t.pull;
+        // precise: a second layer on the same faces must land on the very same spot, and _KSTF_Lift keeps it just above, as
+        // much where the skin hardly gives way
+        precise float3 ksTo = P - N * (t.depth - abs(t.depth) * (_KSTF_Lift / max(mask, 0.1))) + t.pull;
         precise float3 ksOs = mul(unity_WorldToObject, float4(ksTo, 1.0)).xyz;
         osPos = ksOs;
         if (bendHere) osNormal = ksSafeNorm(mul(ksSafeNorm(N + t.grad), (float3x3)unity_ObjectToWorld));
@@ -418,7 +429,7 @@ void ksPixel(KsVary v)
     float3 N = ksSafeNorm(v.n.xyz);
     ksDelta = ksF.amount > 0.0 ? ksFoldNormal(N, v.a.xyz, v.b.xyz, ksF.grad) : 0.0;
     // per pixel, so the dent and its light are round on a mesh that has few polygons there
-    KsTouch t = ksTouchAt(v.a.xyz, N, v.a.w, min(v.n.w, 1.0), saturate((length(v.n.xyz) - 1.0) / 7.0));
+    KsTouch t = ksTouchAt(v.a.xyz, N, v.a.w, ksOwn(v.n.w), saturate((length(v.n.xyz) - 1.0) / 7.0));
     ksDelta += t.grad;
     ksGlow = t.glow * (1.0 - saturate(v.n.w * 0.5 - 0.5));
     ksDent = saturate(t.depth / max(_KSTF_Depth, 1e-4));
@@ -461,7 +472,6 @@ KsVary ksUnpack(KsTfExtra x) { KsVary v; v.a = x.a; v.b = x.b; v.c = x.c; v.n = 
 #define KSTF_GLOW_ZONE(name) { \
     int ksn = min(asint(_VRChatContact_Data_##name[KSTF_SELF].y), 8); \
     [loop] for (int ksi = 0; ksi < ksn; ksi++) { \
-        if (asint(_VRChatContact_Data_##name[ksi].x) == asint(_VRChatContact_Data_##name[KSTF_SELF].x)) continue; \
         float ksr = (asuint(_VRChatContact_Data_##name[ksi].y) & 1u) != 0u ? _KSTF_Palm : _KSTF_Finger; \
         float ksl = (asuint(_VRChatContact_Data_##name[ksi].y) & 1u) != 0u ? 0.035 : 0.022; \
         float4x4 ksm = _VRChatContact_Transforms_##name[ksi]; \

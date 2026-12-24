@@ -12,7 +12,8 @@ a copy of the shader, at upload, on the copy VRChat builds. The scene, the prefa
   finger, light and tint, four presets, and which parts can be pressed, by whom. It uses VRChat's Material Contacts, so it
   needs the avatars SDK 3.10.6 or newer.
 - **It fits the body.** The skin is found by itself, the face too when it is a mesh of its own. A hand or an ear gives way less
-  than a back, and only on the side that is pressed. Stockings or wet skin drawn on the skin's own faces go in with it. Lashes and
+  than a back, and only on the side that is pressed. Hands stay almost hard, with a slider to make them softer. Your own hands
+  can press you, but never themselves. Stockings or wet skin drawn on the skin's own faces go in with it. Lashes and
   eyes follow without lighting up.
 - **Clothes Folds.** Clothes crease at the knees, hips, waist, elbows and shoulders when they bend, and are smooth again when
   they straighten. Metal, gems and chains are left alone. Cotton, tights, latex, leather or your own settings, per material, with an optional mask. It follows the pose

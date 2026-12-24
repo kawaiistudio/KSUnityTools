@@ -249,6 +249,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             {
                 s.others = KawaiiStudioGUI.DrawToggle("Other players can press it", s.others);
                 s.self = KawaiiStudioGUI.DrawToggle("Your own hands too", s.self);
+                s.hands = EditorGUILayout.Slider(new GUIContent("Softness of the hands", "A hand is mostly bones. 0: it never gives way, 1: it is as soft as the rest"), s.hands, 0f, 1f);
                 GUILayout.Space(4);
                 EditorGUILayout.BeginHorizontal();
                 s.head = GUILayout.Toggle(s.head, "Head", EditorStyles.miniButtonLeft);
@@ -374,12 +375,14 @@ namespace KawaiiStudio.VRC.TouchFolds
         }
 
         private string _shape;
-        private static string Shape(KSTouchFolds s) => s.skin + "|" + s.clothes + "|" + s.head + s.torso + s.arms + s.legs + string.Join(";", s.surfaces.Select(x =>
+        private static string Shape(KSTouchFolds s) => s.skin + "|" + s.clothes + "|" + s.head + s.torso + s.arms + s.legs + s.hands.ToString("F2") + string.Join(";", s.surfaces.Select(x =>
             (x.renderer != null ? x.renderer.GetInstanceID() : 0) + "," + x.slot + "," + x.touch + "," + x.folds + "," + x.fabric + "," + (x.mask != null ? x.mask.GetInstanceID() : 0)));
 
         private void Restart()
         {
             if (this == null || _preview == null || _avatar == null) return;
+            // a slider is still held: once is enough, when it is let go
+            if (GUIUtility.hotControl != 0) { EditorApplication.delayCall += Restart; return; }
             var s = _avatar.GetComponent<KSTouchFolds>();
             StopPreview();
             if (s != null) StartPreview(s);

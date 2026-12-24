@@ -256,9 +256,20 @@ namespace KawaiiStudio.VRC.TouchFolds
             }
         }
 
+        /// <summary>How much this point gives way: not at all where the settings say no, and hardly on a hand, which is mostly bones.</summary>
+        private static float Softness(float[] w, float hand, KSTouchFolds s)
+        {
+            float off = 0f;
+            if (!s.torso) off += W(w, Region.Torso) + W(w, Region.Hips) + W(w, Region.Chest);
+            if (!s.head) off += W(w, Region.Head);
+            if (!s.arms) off += W(w, Region.ArmUpper) + W(w, Region.ArmLower) + W(w, Region.Hand);
+            if (!s.legs) off += W(w, Region.LegUpper) + W(w, Region.LegLower);
+            return Mathf.Clamp01(1f - off) * Mathf.Lerp(1f, s.hands, Mathf.Clamp01(hand));
+        }
+
         /// <summary>The 8 numbers of every vertex, written in the channels the mesh had left empty.</summary>
         /// <remarks>On a protected avatar they say nothing about where the vertex is: the shader finds that from the pose.</remarks>
-        internal static void Bake(Mesh copy, Skin skin, Skeleton sk, KSChannels channels, float[] touchMask, bool[] folds, float[] thick, bool[] detail, bool isProtected)
+        internal static void Bake(Mesh copy, Skin skin, Skeleton sk, KSChannels channels, float[] touchMask, bool[] folds, float[] thick, bool[] detail, bool isProtected, KSTouchFolds s)
         {
             var data = new Dictionary<int, Vector4[]>();
             foreach (int c in channels.Used) data[c] = new Vector4[skin.Rest.Length];
@@ -287,7 +298,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                     d[2] = Pack2k(W(w, Region.LegUpper), W(w, Region.LegLower));
                     d[7] = 1f + side;
                 }
-                d[3] = Pack(touchMask[i], self);
+                d[3] = Pack(touchMask[i] * (sk.Humanoid ? Softness(w, skin.Weights[i].hand, s) : 1f), self);
                 d[4] = Pack(J(0 + side), J(2 + side));
                 d[5] = Pack(J(4 + side), J(6 + side));
                 // near the hands a protected mesh says no more than the bones already do
@@ -385,7 +396,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 var thick = touched && !isProtected ? KSTouchShape.Thickness(skin, copy, sk.Size) : Enumerable.Repeat(1f, mask.Length).ToArray();
                 var detail = touched ? KSTouchShape.EyeDetails(skin, copy, sk) : new bool[mask.Length];
                 foreach (var l in KSTouchShape.Layers(skin, copy, done.Where(x => x.part.Renderer == kv.Key && x.part.Surface.touch).Select(x => x.part).ToList(), sk.Size)) layers[l.Key] = l.Value;
-                Bake(copy, skin, sk, channels, mask, folds, thick, detail, isProtected);
+                Bake(copy, skin, sk, channels, mask, folds, thick, detail, isProtected, settings);
                 keep(copy);
                 report.Made.Add(copy);
                 if (kv.Key is SkinnedMeshRenderer smr) smr.sharedMesh = copy; else kv.Key.GetComponent<MeshFilter>().sharedMesh = copy;
@@ -548,7 +559,25 @@ namespace KawaiiStudio.VRC.TouchFolds
             var touched = parts.Where(p => p.Surface.touch).Select(p => p.Renderer).Distinct().ToList();
             var folded = parts.Where(p => p.Surface.folds && sk.Humanoid).Select(p => p.Renderer).Distinct().ToList();
 
-            if (s.depth > 0f || s.glowStrength > 0f || s.tintStrength > 0f)
+            bool shows = s.depth > 0f || s.glowStrength > 0f || s.tintStrength > 0f;
+            // Her own hands have contacts of their own, one each: the shader knows a hand by them, and they take no room from
+            // the hands of others (a contact only tells the 8 nearest).
+            if (shows && s.self && sk.Humanoid)
+                for (int side = 0; side < 2; side++)
+                {
+                    var chest = sk.At(sk.Chest); var shoulder = sk.At(sk.ArmUpper[side]); var elbow = sk.At(sk.ArmLower[side]); var hand = sk.At(sk.Hand[side]);
+                    float reach = (shoulder - chest).magnitude + (elbow - shoulder).magnitude + (hand - elbow).magnitude + sk.Height * 0.12f;
+                    for (int i = 0; i < touched.Count; i += VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS)
+                    {
+                        var c = Receiver(Anchor(sk.Chest, sk.Root, "KS Touch"), side == 0 ? "KSTouchOwnL" : "KSTouchOwnR", touched.Skip(i).Take(VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS));
+                        c.radius = Mathf.Min(reach, 2.9f);
+                        c.collisionTags = side == 0 ? new List<string> { "HandL", "FingerL" } : new List<string> { "HandR", "FingerR" };
+                        c.allowOthers = false;
+                        c.allowSelf = true;
+                        report.Contacts++;
+                    }
+                }
+            if (shows && (s.others || !sk.Humanoid))
                 foreach (var (name, bone, centre, radius) in Zones(sk, s))
                 {
                     // a mesh that has nothing there does not need the contact: each one can only serve four meshes
@@ -560,7 +589,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                         c.radius = Mathf.Min(radius, 2.9f);
                         c.collisionTags = new List<string> { TouchTag, FingerTag };
                         c.allowOthers = s.others;
-                        c.allowSelf = s.self;
+                        c.allowSelf = s.self && !sk.Humanoid;
                         report.Contacts++;
                     }
                 }
