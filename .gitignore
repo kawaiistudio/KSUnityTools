@@ -23,3 +23,6 @@ Thumbs.db
 # KS Quest Converter: its code finds its shaders, textures and translations by GUID, so its .meta files are tracked
 !QuestConverter.meta
 !QuestConverter/**/*.meta
+# Runtime: components avatars and scenes carry. A project finds a component by the GUID of its script: without the .meta,
+# every update through the Creator Companion gave a new one and left a missing script. Same GUIDs as the .unitypackage.
+!Runtime/*.cs.meta
