@@ -19,8 +19,8 @@ a copy of the shader, at upload, on the copy VRChat builds. The scene, the prefa
 - **Checked before it is used.** Every pass of the copied shader is compiled first. One that cannot take the whole effect gets
   what it can (a geometry or tessellation pass has the touch without the folds), and "Check my shaders" says which.
 - **With KS Anti-Rip.** On a protected avatar nothing about its shape is stored for the folds: the shader finds it from the pose.
-  Poiyomi keeps all its textures closed. lilToon keeps its main texture, normal map and matcaps closed, but not its emission,
-  2nd and 3rd layer, alpha mask and outline mask textures: the tool says so for each material it concerns.
+  Poiyomi keeps all its textures closed. So does lilToon with a Kawaii Studio app that knows these copies; an older app leaves
+  most textures of such a lilToon material readable, and the tool says so for each material it concerns.
 - PC only: Quest and phones only take VRChat's own shaders, so that version is uploaded without the effects.
 
 **Fixed: components keep their script when the package is updated.** The `.meta` files of `Runtime` are now part of the package, with

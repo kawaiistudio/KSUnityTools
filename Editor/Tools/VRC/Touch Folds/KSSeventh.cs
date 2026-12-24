@@ -25,11 +25,15 @@ namespace KawaiiStudio.VRC.TouchFolds
         private static readonly Regex Position = new Regex(@":\s*POSITION\b", RegexOptions.IgnoreCase);
 
         /// <summary>
-        /// What the upload says about a shader KS Anti-Rip has a way of its own for: a changed copy goes through its general way,
-        /// which closes the mesh and the main textures, but not those lilToon reads through macros of its own.
+        /// What the upload says about a lilToon material. KS Anti-Rip reads lilToon in a way of its own; one that does not know
+        /// these copies yet takes them for any other shader, and that way leaves most of lilToon's textures as they are.
         /// </summary>
-        internal static string Cost(UnityEngine.Shader shader) => AssetDatabase.GetAssetPath(shader).IndexOf("liltoon", StringComparison.OrdinalIgnoreCase) < 0 ? null :
-            "KS Anti-Rip still closes the mesh, the main texture, the normal map and the matcaps, but no longer the emission, 2nd and 3rd layer, alpha mask and outline mask textures. Switch the effect off on this material to keep those closed too";
+        internal static string Cost(UnityEngine.Shader shader) => AssetDatabase.GetAssetPath(shader).IndexOf("liltoon", StringComparison.OrdinalIgnoreCase) < 0 || !OlderAntiRip() ? null :
+            "this version of the Kawaii Studio app closes its mesh, but leaves most of its textures readable while the effect is on, the main one included. Update the app, or switch the effect off on this material";
+
+        /// <summary>Whether the KS Anti-Rip loaded in this editor (none before the first upload) is from before it knew these copies.</summary>
+        private static bool OlderAntiRip() => AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType("KawaiiStudio.VRC.AntiRip.KSAntiRipLilToon", false)).Any(t => t != null && t.GetMethod("IsTouchCopy") == null);
 
         /// <summary>The same code without the eighth channel among its vertex inputs. The caller checks that it compiles.</summary>
         internal static string Free(string code)

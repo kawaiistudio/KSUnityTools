@@ -141,6 +141,8 @@ namespace KawaiiStudio.VRC.TouchFolds
                 Clean();
                 KawaiiStudioPaths.EnsureFolder(BuildFolder);
                 string path = null;
+                // KS Anti-Rip fetches its protection right after this step: here already, so the report can say what it will close
+                if (noted.Protected) AntiRip.KSAntiRipModuleLoader.Ensure(out _);
                 var report = KSTouchBuilder.Apply(avatar, settings, parts, o =>
                 {
                     // the SDK saves the copy as a prefab: what is not in a file would be lost there
