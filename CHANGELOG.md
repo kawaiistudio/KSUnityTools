@@ -2,6 +2,31 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.23.0]
+
+**Skin Touch and Clothes Folds: two effects for the shaders your avatar already uses.** Both windows are in
+`Kawaii Studio > VRC`. They work with Poiyomi (locked or not), lilToon, Standard and other avatar shaders: the effect is added to
+a copy of the shader, at upload, on the copy VRChat builds. The scene, the prefabs, the materials and the shaders do not change.
+- **Skin Touch.** Pick the avatar, then its body: the skin goes in where a hand presses it, comes back when the hand
+  leaves, and lights up softly. Depth, width, elasticity (soft flesh, or skin stretched like a sheet), rise around the
+  finger, light and tint, four presets, and which parts can be pressed, by whom. It uses VRChat's Material Contacts, so it
+  needs the avatars SDK 3.10.6 or newer.
+- **Clothes Folds.** Clothes crease at the knees, hips, waist, elbows and shoulders when they bend, and are smooth again when
+  they straighten. Cotton, tights, latex, leather or your own settings, per material, with an optional mask. It follows the pose
+  for everyone who sees the avatar: no animation, no parameter, no normal map to paint.
+- **Live preview.** A temporary copy stands in for the avatar: press it with the mouse in the Scene view, bend it with
+  sliders, and switch each effect off to compare.
+- **Checked before it is used.** Every pass of the copied shader is compiled first. One that cannot take the whole effect gets
+  what it can (a geometry or tessellation pass has the touch without the folds), and "Check my shaders" says which.
+- **With KS Anti-Rip.** On a protected avatar nothing about its shape is stored for the folds: the shader finds it from the pose.
+  Poiyomi keeps all its textures closed. lilToon keeps its main texture, normal map and matcaps closed, but not its emission,
+  2nd and 3rd layer, alpha mask and outline mask textures: the tool says so for each material it concerns.
+- PC only: Quest and phones only take VRChat's own shaders, so that version is uploaded without the effects.
+
+**Fixed: components keep their script when the package is updated.** The `.meta` files of `Runtime` are now part of the package, with
+the same identifiers as in the `.unitypackage`. Without them each installation gave the scripts new identifiers, and a component
+already on an avatar could become a missing script.
+
 ## [3.22.0]
 
 **Missing Script Remover: a missing script no longer stops an avatar upload.** The VRChat SDK saves the avatar as a prefab

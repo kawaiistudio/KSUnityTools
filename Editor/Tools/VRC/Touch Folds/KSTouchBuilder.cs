@@ -1,0 +1,596 @@
+#if UNITY_2022_1_OR_NEWER
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using VRC.SDK3.Dynamics.Contact.Components;
+
+namespace KawaiiStudio.VRC.TouchFolds
+{
+    /// <summary>What was done to an avatar, for the window, the console and the tests.</summary>
+    internal sealed class KSTouchReport
+    {
+        public readonly List<KSPatch> Shaders = new List<KSPatch>();
+        public readonly List<string> Warnings = new List<string>();
+        public int Contacts, Surfaces;
+        public KSTouchBuilder.Skeleton Skeleton;
+        public bool Folds;
+        public readonly List<UnityEngine.Object> Made = new List<UnityEngine.Object>();
+    }
+
+    /// <summary>
+    /// Puts Touch and Folds in an avatar: the throwaway copy the VRChat SDK uploads, or the copy the preview shows. The
+    /// avatar in your scene, its meshes, its materials and its shaders are only read.
+    /// </summary>
+    internal static class KSTouchBuilder
+    {
+        // ------------------------------------------------------------------ the skeleton
+
+        internal enum Region { None, Torso, Hips, Chest, Head, ArmUpper, ArmLower, Hand, LegUpper, LegLower }
+
+        internal sealed class Joint
+        {
+            public Vector3 Pivot;                    // avatar space, rest pose
+            public Vector3 Axis = Vector3.down;      // towards the end of the limb that bends
+            public float Radius = 0.05f, Length = 0.3f;
+            public bool Valid;
+        }
+
+        internal sealed class Skeleton
+        {
+            public Transform Root;
+            public Matrix4x4 ToAvatar;                // world -> avatar space, metres: the root's scale stays in the numbers
+            public Transform Hips, Chest, Head;
+            public readonly Transform[] ArmUpper = new Transform[2], ArmLower = new Transform[2], Hand = new Transform[2];
+            public readonly Transform[] LegUpper = new Transform[2], LegLower = new Transform[2], Foot = new Transform[2];
+            public readonly Joint[] Joints = Enumerable.Range(0, 9).Select(_ => new Joint()).ToArray();
+            public readonly Dictionary<Transform, (Region region, int side)> Regions = new Dictionary<Transform, (Region, int)>();
+            public bool Humanoid;
+            public float Height = 1.5f;
+
+            public Vector3 At(Transform t) => ToAvatar.MultiplyPoint3x4(t.position);
+        }
+
+        internal static Skeleton ReadSkeleton(GameObject avatar)
+        {
+            var s = new Skeleton { Root = avatar.transform };
+            s.ToAvatar = Matrix4x4.TRS(avatar.transform.position, avatar.transform.rotation, Vector3.one).inverse;
+            var animator = avatar.GetComponent<Animator>();
+            if (animator == null || animator.avatar == null || !animator.isHuman) return s;
+            Transform B(HumanBodyBones b) => animator.GetBoneTransform(b);
+            s.Hips = B(HumanBodyBones.Hips);
+            s.Chest = B(HumanBodyBones.UpperChest) ?? B(HumanBodyBones.Chest) ?? B(HumanBodyBones.Spine);
+            s.Head = B(HumanBodyBones.Head);
+            for (int i = 0; i < 2; i++)
+            {
+                s.ArmUpper[i] = B(i == 0 ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+                s.ArmLower[i] = B(i == 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+                s.Hand[i] = B(i == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                s.LegUpper[i] = B(i == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg);
+                s.LegLower[i] = B(i == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg);
+                s.Foot[i] = B(i == 0 ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+            }
+            s.Humanoid = s.Hips != null && s.Chest != null && s.Head != null &&
+                         s.ArmUpper.Concat(s.ArmLower).Concat(s.Hand).Concat(s.LegUpper).Concat(s.LegLower).Concat(s.Foot).All(t => t != null);
+            if (!s.Humanoid) return s;
+            s.Height = Mathf.Max(0.05f, s.At(s.Head).y - Mathf.Min(s.At(s.Foot[0]).y, s.At(s.Foot[1]).y)) * 1.12f;
+
+            // every bone belongs to the nearest of these above it: twist bones, extra bones and accessories follow their limb
+            var marks = new Dictionary<Transform, (Region, int)>
+            {
+                [s.Hips] = (Region.Hips, 0), [s.Head] = (Region.Head, 0)
+            };
+            foreach (var b in new[] { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest })
+                if (B(b) != null) marks[B(b)] = (b == HumanBodyBones.Spine ? Region.Torso : Region.Chest, 0);
+            for (int i = 0; i < 2; i++)
+            {
+                marks[s.ArmUpper[i]] = (Region.ArmUpper, i); marks[s.ArmLower[i]] = (Region.ArmLower, i); marks[s.Hand[i]] = (Region.Hand, i);
+                marks[s.LegUpper[i]] = (Region.LegUpper, i); marks[s.LegLower[i]] = (Region.LegLower, i);
+            }
+            foreach (var t in avatar.GetComponentsInChildren<Transform>(true))
+            {
+                var region = (Region.None, 0);
+                for (var p = t; p != null && p != avatar.transform; p = p.parent) if (marks.TryGetValue(p, out var r)) { region = r; break; }
+                s.Regions[t] = region;
+            }
+
+            void Set(int j, Transform pivot, Vector3 end)
+            {
+                var joint = s.Joints[j];
+                joint.Pivot = s.At(pivot);
+                var d = end - joint.Pivot;
+                joint.Length = Mathf.Max(d.magnitude, 0.01f);
+                joint.Axis = d / joint.Length;
+                joint.Radius = joint.Length * 0.18f;
+                joint.Valid = true;
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Set(0 + i, s.ArmUpper[i], s.At(s.ArmLower[i]));
+                Set(2 + i, s.ArmLower[i], s.At(s.Hand[i]));
+                Set(4 + i, s.LegUpper[i], s.At(s.LegLower[i]));
+                Set(6 + i, s.LegLower[i], s.At(s.Foot[i]));
+            }
+            var spine = B(HumanBodyBones.Spine) ?? s.Chest;
+            Set(8, spine, s.At(s.Chest) + Vector3.up * 0.01f);
+            // the waist: between the hips and the chest, whatever the bones in between are
+            s.Joints[8].Pivot = Vector3.Lerp(s.At(s.Hips), s.At(s.Chest), 0.45f);
+            s.Joints[8].Axis = (s.At(s.Chest) - s.At(s.Hips)).normalized;
+            s.Joints[8].Length = (s.At(s.Chest) - s.At(s.Hips)).magnitude;
+            s.Joints[8].Radius = s.Height * 0.075f;
+            return s;
+        }
+
+        // ------------------------------------------------------------------ the meshes
+
+        internal sealed class Part
+        {
+            public KSTouchFolds.Surface Surface;
+            public Renderer Renderer;
+            public int Slot;
+        }
+
+        internal sealed class Skin
+        {
+            public Mesh Source;
+            public Vector3[] Rest;
+            public (float hand, float forearm, float[] region)[] Weights;       // region: index by (int)Region * 2 + side
+        }
+
+        private static Mesh MeshOf(Renderer r) =>
+            r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
+
+        internal static Mesh Readable(Mesh mesh)
+        {
+            var copy = UnityEngine.Object.Instantiate(mesh);
+            copy.name = mesh.name;
+            MeshUtility.SetMeshCompression(copy, ModelImporterMeshCompression.Off);      // it would round the numbers added below
+            if (copy.isReadable) return copy;
+            var so = new SerializedObject(copy);
+            so.FindProperty("m_IsReadable").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return copy;
+        }
+
+        internal static Skin ReadSkin(Renderer renderer, Mesh mesh, Skeleton sk)
+        {
+            var v = mesh.vertices;
+            var skin = new Skin { Source = mesh, Rest = new Vector3[v.Length], Weights = new (float, float, float[])[v.Length] };
+            int regions = Enum.GetValues(typeof(Region)).Length * 2;
+            var smr = renderer as SkinnedMeshRenderer;
+            var bones = smr != null ? smr.bones : new Transform[0];
+            var binds = mesh.bindposes;
+            if (smr == null || bones.Length == 0 || binds.Length == 0 || mesh.boneWeights.Length == 0)
+            {
+                var m = sk.ToAvatar * renderer.transform.localToWorldMatrix;
+                sk.Regions.TryGetValue(renderer.transform, out var at);
+                for (int i = 0; i < v.Length; i++)
+                {
+                    skin.Rest[i] = m.MultiplyPoint3x4(v[i]);
+                    var region = new float[regions];
+                    region[(int)at.region * 2 + at.side] = 1f;
+                    skin.Weights[i] = (0f, 0f, region);
+                }
+                return skin;
+            }
+            var mats = new Matrix4x4[bones.Length];
+            var of = new int[bones.Length];
+            for (int b = 0; b < bones.Length; b++)
+            {
+                mats[b] = bones[b] != null && b < binds.Length ? sk.ToAvatar * bones[b].localToWorldMatrix * binds[b] : sk.ToAvatar * renderer.transform.localToWorldMatrix;
+                of[b] = bones[b] != null && sk.Regions.TryGetValue(bones[b], out var r) ? (int)r.region * 2 + r.side : 0;
+            }
+            var counts = mesh.GetBonesPerVertex();
+            var all = mesh.GetAllBoneWeights();
+            for (int i = 0, k = 0; i < v.Length; i++)
+            {
+                var p = Vector3.zero;
+                float total = 0f;
+                var region = new float[regions];
+                for (int n = 0; n < counts[i]; n++, k++)
+                {
+                    var w = all[k];
+                    if (w.boneIndex >= mats.Length) continue;
+                    p += mats[w.boneIndex].MultiplyPoint3x4(v[i]) * w.weight;
+                    region[of[w.boneIndex]] += w.weight;
+                    total += w.weight;
+                }
+                skin.Rest[i] = total > 0.001f ? p / total : (sk.ToAvatar * renderer.transform.localToWorldMatrix).MultiplyPoint3x4(v[i]);
+                skin.Weights[i] = (region[(int)Region.Hand * 2] + region[(int)Region.Hand * 2 + 1], region[(int)Region.ArmLower * 2] + region[(int)Region.ArmLower * 2 + 1], region);
+            }
+            return skin;
+        }
+
+        private static float W(float[] w, Region r, int side) => w[(int)r * 2 + side];
+        private static float W(float[] w, Region r) => w[(int)r * 2] + w[(int)r * 2 + 1];
+        private static float Smooth(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3f - 2f * x); }
+        private static float Pack(float a, float b) => Mathf.Floor(Mathf.Clamp01(a) * 255f) + Mathf.Clamp01(b) * 0.99f;
+
+        private static float Pack2k(float a, float b) => Mathf.Floor(Mathf.Clamp01(a) * 1023f) + Mathf.Clamp01(b) * 0.99f;
+
+        // how thick the limb is where it bends: measured on the body and its clothes, never guessed from the bones alone
+        internal static void MeasureJoints(Skeleton sk, IEnumerable<Skin> skins)
+        {
+            if (!sk.Humanoid) return;
+            var list = skins.ToList();
+            for (int j = 0; j < 9; j++)
+            {
+                var joint = sk.Joints[j];
+                var found = new List<float>();
+                foreach (var skin in list)
+                    for (int i = 0; i < skin.Rest.Length; i++)
+                    {
+                        if (Belong(j, skin.Weights[i].region) < 0.5f) continue;
+                        var r = skin.Rest[i] - joint.Pivot;
+                        float s = Vector3.Dot(r, joint.Axis);
+                        if (Mathf.Abs(s) > joint.Length * 0.22f) continue;
+                        float d = (r - joint.Axis * s).magnitude;
+                        if (d < joint.Length * (j == 8 ? 2f : 0.8f)) found.Add(d);
+                    }
+                if (found.Count < 12) continue;
+                found.Sort();
+                joint.Radius = Mathf.Clamp(found[(int)(found.Count * 0.6f)], joint.Length * 0.05f, joint.Length * (j == 8 ? 1.2f : 0.45f));
+            }
+        }
+
+        private static float Belong(int joint, float[] w)
+        {
+            int side = joint & 1;
+            switch (joint >> 1)
+            {
+                case 0: return W(w, Region.ArmUpper, side) + W(w, Region.Chest) + W(w, Region.Torso);
+                case 1: return W(w, Region.ArmUpper, side) + W(w, Region.ArmLower, side);
+                case 2: return W(w, Region.LegUpper, side) + W(w, Region.Hips) + W(w, Region.Torso);
+                case 3: return W(w, Region.LegUpper, side) + W(w, Region.LegLower, side);
+                default: return W(w, Region.Hips) + W(w, Region.Torso) + W(w, Region.Chest);
+            }
+        }
+
+        /// <summary>The 8 numbers of every vertex, written in the channels the mesh had left empty.</summary>
+        /// <remarks>On a protected avatar they say nothing about where the vertex is: the shader finds that from the pose.</remarks>
+        internal static void Bake(Mesh copy, Skin skin, Skeleton sk, KSChannels channels, float[] touchMask, bool[] folds, bool isProtected)
+        {
+            var data = new Dictionary<int, Vector4[]>();
+            foreach (int c in channels.Used) data[c] = new Vector4[skin.Rest.Length];
+            var d = new float[8];
+            for (int i = 0; i < skin.Rest.Length; i++)
+            {
+                var p = skin.Rest[i];
+                var w = skin.Weights[i].region;
+                int side = p.x > 0f ? 1 : 0;
+                float self = 1f;
+                if (sk.Humanoid && skin.Weights[i].hand + skin.Weights[i].forearm > 0.01f)
+                {
+                    int arm = W(w, Region.Hand, 1) + W(w, Region.ArmLower, 1) > W(w, Region.Hand, 0) + W(w, Region.ArmLower, 0) ? 1 : 0;
+                    float up = Vector3.Dot(sk.At(sk.Hand[arm]) - p, sk.Joints[2 + arm].Axis);          // how far above the wrist
+                    self = Mathf.Min(1f - skin.Weights[i].hand, Smooth(0.015f, 0.08f, up / sk.Height));
+                }
+                // no distance here, it would help to find the shape back: near its own hands, a protected arm does not answer them
+                if (isProtected) self = 1f - Mathf.Clamp01(skin.Weights[i].hand + skin.Weights[i].forearm);
+                float J(int j) => folds[i] && sk.Joints[j].Valid ? Mathf.Clamp01(Belong(j, w)) * touchMask[i] : 0f;
+                d[0] = p.x; d[1] = p.y; d[2] = p.z; d[7] = 0f;
+                if (isProtected)
+                {
+                    float torso = W(w, Region.Torso) * 0.5f;
+                    d[0] = Pack2k(W(w, Region.Hips) + W(w, Region.None) + torso, W(w, Region.Chest) + W(w, Region.Head) + torso);
+                    d[1] = Pack2k(W(w, Region.ArmUpper), W(w, Region.ArmLower) + W(w, Region.Hand));
+                    d[2] = Pack2k(W(w, Region.LegUpper), W(w, Region.LegLower));
+                    d[7] = 1f + side;
+                }
+                d[3] = Pack(touchMask[i], self);
+                d[4] = Pack(J(0 + side), J(2 + side));
+                d[5] = Pack(J(4 + side), J(6 + side));
+                d[6] = Pack(J(8), 0f);
+                for (int k = 0; k < 8; k++) data[channels.Channel[k]][i][channels.Component[k]] = d[k];
+            }
+            foreach (var kv in data) copy.SetUVs(kv.Key, kv.Value);
+        }
+
+        // ------------------------------------------------------------------ everything
+
+        internal const string TouchTag = "Hand", FingerTag = "Finger";
+
+        private sealed class Zone { public string Name; public Transform Bone; public Vector3 Centre; public float Radius; }
+
+        /// <summary>
+        /// Applies the settings to <paramref name="avatar"/>, whose surfaces are <paramref name="parts"/>. <paramref name="keep"/>
+        /// is called for each new mesh and material, to save it.
+        /// </summary>
+        internal static KSTouchReport Apply(GameObject avatar, KSTouchFolds settings, List<Part> parts, Action<UnityEngine.Object> keep, bool isProtected = false)
+        {
+            var report = new KSTouchReport();
+            var sk = report.Skeleton = ReadSkeleton(avatar);
+            if (!sk.Humanoid) report.Warnings.Add("This avatar has no humanoid rig: it can be touched, but its clothes do not fold.");
+            parts = parts.Where(p => p.Renderer != null && MeshOf(p.Renderer) != null && p.Slot < p.Renderer.sharedMaterials.Length &&
+                                     p.Renderer.sharedMaterials[p.Slot] != null && (p.Surface.touch || (p.Surface.folds && sk.Humanoid))).ToList();
+
+            // 1. the shaders, one patched copy for each shader and each set of free channels
+            KSShaderPatcher.ClearCache();
+            var groups = parts.GroupBy(p => p.Renderer).ToList();
+            var keywords = parts.Select(p => p.Renderer.sharedMaterials[p.Slot]).GroupBy(m => m.shader)
+                .ToDictionary(g => g.Key, g => g.Select(m => m.shaderKeywords).ToList());
+            var inputs = new Dictionary<Shader, Dictionary<int, string>>();
+            var patches = new Dictionary<(Shader, string), KSPatch>();
+            var skins = new Dictionary<Renderer, (Skin skin, Mesh copy, KSChannels channels)>();
+            var done = new List<(Part part, KSPatch patch)>();
+            foreach (var g in groups)
+            {
+                var mesh = MeshOf(g.Key);
+                var maps = new List<Dictionary<int, string>>();
+                foreach (var shader in g.Select(p => p.Renderer.sharedMaterials[p.Slot].shader).Distinct())
+                {
+                    if (!inputs.TryGetValue(shader, out var map))
+                    {
+                        try { map = KSShaderPatcher.Inputs(shader, keywords[shader]); }
+                        catch (Exception) { map = new Dictionary<int, string>(); }        // Patch says why
+                        inputs[shader] = map;
+                    }
+                    maps.Add(map);
+                }
+                var channels = KSChannels.Pick(mesh, maps, isProtected);
+                if (channels == null) { report.Warnings.Add($"{g.Key.name}: its mesh has no free UV channel, so it is left as it is."); continue; }
+                bool any = false;
+                foreach (var part in g)
+                {
+                    var shader = part.Renderer.sharedMaterials[part.Slot].shader;
+                    if (!patches.TryGetValue((shader, channels.Key), out var patch))
+                    {
+                        patch = patches[(shader, channels.Key)] = KSShaderPatcher.Patch(shader, keywords[shader], channels);
+                        report.Shaders.Add(patch);
+                        string cost = isProtected && patch.Patched != null ? KSSeventh.Cost(shader) : null;
+                        if (cost != null) report.Warnings.Add($"{shader.name}: {cost}.");
+                    }
+                    if (patch.Patched == null) { report.Warnings.Add($"{g.Key.name} ({shader.name}): left as it is, {patch.Problem}."); continue; }
+                    done.Add((part, patch));
+                    any = true;
+                }
+                if (!any) continue;
+                var copy = Readable(mesh);
+                skins[g.Key] = (ReadSkin(g.Key, copy, sk), copy, channels);
+            }
+            if (done.Count == 0) return report;
+            MeasureJoints(sk, skins.Values.Select(s => s.skin));
+
+            // 2. the meshes
+            foreach (var kv in skins)
+            {
+                var (skin, copy, channels) = kv.Value;
+                var mask = new float[skin.Rest.Length];
+                var folds = new bool[skin.Rest.Length];
+                var uv = copy.uv;
+                foreach (var (part, _) in done.Where(x => x.part.Renderer == kv.Key))
+                {
+                    var pixels = part.Surface.mask != null && uv.Length == mask.Length ? ReadMask(part.Surface.mask) : null;
+                    foreach (int i in copy.GetIndices(Mathf.Min(part.Slot, copy.subMeshCount - 1)))
+                    {
+                        mask[i] = pixels == null ? 1f : pixels.GetPixelBilinear(uv[i].x, uv[i].y).r;
+                        folds[i] |= part.Surface.folds && sk.Humanoid;
+                    }
+                    if (pixels != null) UnityEngine.Object.DestroyImmediate(pixels);
+                }
+                Bake(copy, skin, sk, channels, mask, folds, isProtected);
+                keep(copy);
+                report.Made.Add(copy);
+                if (kv.Key is SkinnedMeshRenderer smr) smr.sharedMesh = copy; else kv.Key.GetComponent<MeshFilter>().sharedMesh = copy;
+            }
+
+            // 3. the materials
+            var made = new Dictionary<(Material, KSPatch, string), Material>();
+            foreach (var g in done.GroupBy(d => d.part.Renderer))
+            {
+                var mats = g.Key.sharedMaterials;
+                foreach (var (part, patch) in g)
+                {
+                    var source = mats[part.Slot];
+                    var surface = part.Surface;
+                    string look = surface.touch + "|" + (surface.folds ? JsonUtility.ToJson(surface.Look) : "");
+                    if (!made.TryGetValue((source, patch, look), out var m))      // the same material on two meshes stays one
+                    {
+                        m = made[(source, patch, look)] = NewMaterial(source, patch.Patched);
+                        SetValues(m, settings, surface, sk);
+                        keep(m);
+                        report.Made.Add(m);
+                    }
+                    mats[part.Slot] = m;
+                    report.Surfaces++;
+                    report.Folds |= part.Surface.folds && sk.Humanoid;
+                }
+                g.Key.sharedMaterials = mats;
+            }
+
+            // 4. the contacts
+#if KS_HAS_MATERIAL_CONTACTS
+            AddContacts(avatar, settings, sk, done.Select(d => d.part).ToList(), skins.ToDictionary(k => k.Key, k => k.Value.skin), report);
+#else
+            report.Warnings.Add("This project's VRChat SDK is older than 3.10.6: nothing moves until it is updated.");
+#endif
+            return report;
+        }
+
+        private static Texture2D ReadMask(Texture2D source)
+        {
+            var rt = RenderTexture.GetTemporary(512, 512, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+            var before = RenderTexture.active;
+            Graphics.Blit(source, rt);
+            RenderTexture.active = rt;
+            var t = new Texture2D(512, 512, TextureFormat.RGBA32, false, true) { wrapMode = TextureWrapMode.Repeat, hideFlags = HideFlags.HideAndDontSave };
+            t.ReadPixels(new Rect(0, 0, 512, 512), 0, 0);
+            t.Apply();
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(rt);
+            return t;
+        }
+
+        internal static Material NewMaterial(Material original, Shader patched)
+        {
+            var m = new Material(original) { name = original.name };
+            int queue = new SerializedObject(original).FindProperty("m_CustomRenderQueue").intValue;
+            var words = original.shaderKeywords;
+            m.shader = patched;
+            m.shaderKeywords = words;
+            m.renderQueue = queue;
+            m.enableInstancing = original.enableInstancing;
+            m.globalIlluminationFlags = original.globalIlluminationFlags;
+            // passes switched off on the original (outlines, shadows...) stay off
+            foreach (string mode in new[] { "Always", "ForwardBase", "ForwardAdd", "ShadowCaster", "Vertex", "VertexLM", "Meta" })
+                m.SetShaderPassEnabled(mode, original.GetShaderPassEnabled(mode));
+            // VRChat reads this when someone does not see your shaders
+            string fallback = original.GetTag("VRCFallback", false, "");
+            if (fallback.Length > 0) m.SetOverrideTag("VRCFallback", fallback);
+            return m;
+        }
+
+        internal static void SetValues(Material m, KSTouchFolds s, KSTouchFolds.Surface surface, Skeleton sk)
+        {
+            float size = Mathf.Clamp(sk.Height / 1.6f, 0.1f, 3f);
+            m.SetFloat("_KSTF_Touch", surface.touch ? 1f : 0f);
+            m.SetFloat("_KSTF_Depth", s.depth * 0.01f * size);
+            m.SetFloat("_KSTF_Radius", s.softness * 0.01f * size);
+            m.SetFloat("_KSTF_Bulge", s.bulge);
+            m.SetFloat("_KSTF_Elastic", s.elasticity);
+            m.SetFloat("_KSTF_Finger", 0.009f);
+            m.SetFloat("_KSTF_Palm", 0.035f);
+            m.SetFloat("_KSTF_RestScale", 1f);
+            m.SetVector("_KSTF_Glow", s.glow.linear * s.glowStrength);
+            var tint = s.tint; tint.a = s.tintStrength;
+            m.SetColor("_KSTF_Tint", tint);
+            m.SetFloat("_KSTF_GlowSize", s.glowSize);
+            var look = surface.Look;
+            m.SetFloat("_KSTF_Fold", surface.folds && sk.Humanoid ? look.strength * s.foldStrength : 0f);
+            m.SetFloat("_KSTF_FoldDensity", look.density);
+            m.SetFloat("_KSTF_FoldWidth", look.width);
+            m.SetFloat("_KSTF_FoldSpread", look.spread);
+            m.SetFloat("_KSTF_FoldBreak", look.broken);
+            m.SetFloat("_KSTF_FoldShade", look.shade);
+            if (sk.Humanoid) { m.SetVector("_KSTF_PH", sk.At(sk.Hips)); m.SetVector("_KSTF_PC", sk.At(sk.Chest)); }
+            for (int j = 0; j < 9; j++)
+            {
+                var joint = sk.Joints[j];
+                m.SetVector("_KSTF_P" + j, new Vector4(joint.Pivot.x, joint.Pivot.y, joint.Pivot.z, Mathf.Max(joint.Radius, 1e-3f)));
+                m.SetVector("_KSTF_A" + j, joint.Axis);
+            }
+        }
+
+        // ------------------------------------------------------------------ contacts
+
+        internal static readonly string[] LowerTags = { "KSFoldLegUL", "KSFoldLegUR", "KSFoldLegLL", "KSFoldLegLR" };
+        internal static readonly string[] UpperTags = { "KSFoldArmUL", "KSFoldArmUR", "KSFoldArmLL", "KSFoldArmLR" };
+
+        /// <summary>A child of a bone that stands like the avatar in its rest pose, one metre being one metre.</summary>
+        internal static Transform Anchor(Transform bone, Transform root, string name)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(bone, false);
+            t.rotation = root.rotation;
+            var l = t.lossyScale;
+            t.localScale = new Vector3(1f / Safe(l.x), 1f / Safe(l.y), 1f / Safe(l.z));
+            return t;
+        }
+
+        private static float Safe(float v) => Mathf.Abs(v) < 1e-6f ? 1f : v;
+
+        internal static List<(string name, Transform bone, Vector3 centre, float radius)> Zones(Skeleton sk, KSTouchFolds s)
+        {
+            var zones = new List<(string, Transform, Vector3, float)>();
+            if (!sk.Humanoid)
+            {
+                zones.Add(("KSTouchTorso", sk.Root, new Vector3(0f, sk.Height * 0.5f, 0f), Mathf.Min(sk.Height, 2.9f)));
+                return zones;
+            }
+            void Limb(string name, Transform middle, Vector3 a, Vector3 b, Vector3 c, float margin)
+            {
+                var m = sk.At(middle);
+                zones.Add((name, middle, m, Mathf.Max((a - m).magnitude, (c - m).magnitude) + margin));
+            }
+            float h = sk.Height;
+            if (s.torso)
+            {
+                var a = sk.At(sk.Hips); var b = sk.At(sk.Chest);
+                zones.Add(("KSTouchTorso", sk.Chest, Vector3.Lerp(a, b, 0.6f), (b - a).magnitude * 0.6f + h * 0.17f));
+            }
+            if (s.head) zones.Add(("KSTouchHead", sk.Head, sk.At(sk.Head) + Vector3.up * h * 0.06f, h * 0.17f));
+            for (int i = 0; i < 2; i++)
+            {
+                string side = i == 0 ? "L" : "R";
+                if (s.arms) Limb("KSTouchArm" + side, sk.ArmLower[i], sk.At(sk.ArmUpper[i]), default, sk.At(sk.Hand[i]), h * 0.09f);
+                if (s.legs) Limb("KSTouchLeg" + side, sk.LegLower[i], sk.At(sk.LegUpper[i]), default, sk.At(sk.Foot[i]), h * 0.09f);
+            }
+            return zones;
+        }
+
+#if KS_HAS_MATERIAL_CONTACTS
+        private static void AddContacts(GameObject avatar, KSTouchFolds s, Skeleton sk, List<Part> parts, Dictionary<Renderer, Skin> skins, KSTouchReport report)
+        {
+            var touched = parts.Where(p => p.Surface.touch).Select(p => p.Renderer).Distinct().ToList();
+            var folded = parts.Where(p => p.Surface.folds && sk.Humanoid).Select(p => p.Renderer).Distinct().ToList();
+
+            if (s.depth > 0f || s.glowStrength > 0f || s.tintStrength > 0f)
+                foreach (var (name, bone, centre, radius) in Zones(sk, s))
+                {
+                    // a mesh that has nothing there does not need the contact: each one can only serve four meshes
+                    var near = touched.Where(r => Near(skins[r], centre, radius * 0.85f)).ToList();
+                    for (int i = 0; i < near.Count; i += VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS)
+                    {
+                        var c = Receiver(Anchor(bone, sk.Root, "KS Touch"), name, near.Skip(i).Take(VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS));
+                        c.transform.position = sk.ToAvatar.inverse.MultiplyPoint3x4(centre);
+                        c.radius = Mathf.Min(radius, 2.9f);
+                        c.collisionTags = new List<string> { TouchTag, FingerTag };
+                        c.allowOthers = s.others;
+                        c.allowSelf = s.self;
+                        report.Contacts++;
+                    }
+                }
+
+            if (folded.Count == 0) return;
+            void Bones(string name, Transform root, float reach, string[] tags, Transform[] upper, Transform[] lower)
+            {
+                for (int i = 0; i < folded.Count; i += VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS)
+                {
+                    var c = Receiver(Anchor(root, sk.Root, "KS Folds"), name, folded.Skip(i).Take(VRCContactReceiver.SHADER_MAX_UPDATED_RENDERERS));
+                    c.radius = Mathf.Min(reach, 2.9f);
+                    c.collisionTags = tags.ToList();
+                    c.allowOthers = false;
+                    c.allowSelf = true;
+                    report.Contacts++;
+                }
+                for (int i = 0; i < 4; i++)
+                {
+                    var t = Anchor(i < 2 ? upper[i] : lower[i - 2], sk.Root, "KS Fold Bone");
+                    var c = t.gameObject.AddComponent<VRCContactSender>();
+                    c.shapeType = global::VRC.Dynamics.ContactBase.ShapeType.Sphere;
+                    c.radius = 0.02f;
+                    c.collisionTags = new List<string> { tags[i] };
+                    report.Contacts++;
+                }
+            }
+            float leg = sk.Joints[4].Length, arm = sk.Joints[0].Length;
+            Bones("KSFoldLower", sk.Hips, (leg + sk.Height * 0.1f) * 1.4f, LowerTags, sk.LegUpper, sk.LegLower);
+            Bones("KSFoldUpper", sk.Chest, (arm + sk.Height * 0.15f) * 1.4f, UpperTags, sk.ArmUpper, sk.ArmLower);
+        }
+
+        private static bool Near(Skin skin, Vector3 centre, float radius)
+        {
+            float r2 = radius * radius;
+            int found = 0;
+            foreach (var p in skin.Rest) if ((p - centre).sqrMagnitude < r2 && ++found >= 3) return true;
+            return false;
+        }
+
+        private static VRCContactReceiver Receiver(Transform at, string name, IEnumerable<Renderer> renderers)
+        {
+            var c = at.gameObject.AddComponent<VRCContactReceiver>();
+            c.shapeType = global::VRC.Dynamics.ContactBase.ShapeType.Sphere;
+            c.receiverType = global::VRC.Dynamics.ContactReceiver.ReceiverType.Constant;
+            c.parameter = "";
+            c.localOnly = false;
+            c.writeToMaterials = true;
+            c.writeToMaterialsContactTags = true;
+            c.separateShaderParameter = name;
+            c.shaderTargetRenderers = renderers.ToArray();
+            return c;
+        }
+#endif
+    }
+}
+#endif

@@ -95,6 +95,27 @@
 
 ---
 
+### Skin Touch `NEW in 3.23`
+> Press the skin and it gives way, on the shader the avatar already uses.
+
+- **Pick the avatar, then its body**: the skin goes in where a hand presses it, comes back when the hand leaves, and lights up softly
+- **Depth, width, elasticity, rise around the finger**, light and tint, with four presets: Firm, Natural, Soft, Stretchy
+- Choose the parts that can be pressed (head, torso, arms, legs), and by whom: other players, your own hands, or both
+- Works with **Poiyomi (locked or not), lilToon, Standard** and other avatar shaders. The effect goes into the copy VRChat uploads: your materials and shaders do not change
+- PC only. Needs the VRChat avatars SDK 3.10.6 or newer (Material Contacts)
+
+---
+
+### Clothes Folds `NEW in 3.23`
+> Clothes that crease where the body bends, and smooth out when it straightens.
+
+- Folds at the **knees, hips, waist, elbows and shoulders**, drawn from the pose: no animation, no synced parameter, no normal map to paint
+- **Cotton, tights, latex, leather** or your own settings, for each material, with an optional mask
+- **Live preview** for both tools: press the avatar with the mouse, bend it with sliders, switch the effect off to compare
+- Same shaders, same rules as Skin Touch. A pass with a geometry or tessellation stage (fur, for example) has the touch but not the folds
+
+---
+
 ### Menu Colorizer `NEW in 3.2`
 > Colourful VRChat Expressions Menus in one click: gradients, rainbow text, bold and size, with a live preview of the radial menu.
 
@@ -406,6 +427,8 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
 | Missing Script Remover | `Kawaii Studio > Universal Tools > Missing Script Remover` |
 | PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
+| Skin Touch | `Kawaii Studio > VRC > Skin Touch` |
+| Clothes Folds | `Kawaii Studio > VRC > Clothes Folds` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
@@ -445,7 +468,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.22.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.23.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---
