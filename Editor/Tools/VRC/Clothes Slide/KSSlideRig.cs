@@ -19,6 +19,12 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal readonly Dictionary<Transform, (Region region, int side)> Regions;
         /// <summary>The clothes' own bones on a forearm, a hand or a shin: what they carry keeps them, and so keeps swinging.</summary>
         internal readonly HashSet<Transform> Own = new HashSet<Transform>();
+        /// <summary>
+        /// The clothes' bones that are not under the limb they go with, parents first. In game something carries them there: the
+        /// avatar maker's PhysBones for a sleeve hung from the shoulder, Modular Avatar or VRCFury for an outfit that is still to be
+        /// joined. Outside Play mode nothing does.
+        /// </summary>
+        internal readonly List<(Transform bone, Transform limb)> Followers = new List<(Transform, Transform)>();
 
         private static readonly ConditionalWeakTable<KSTouchBuilder.Skeleton, KSSlideRig> Known = new ConditionalWeakTable<KSTouchBuilder.Skeleton, KSSlideRig>();
         internal static KSSlideRig Of(KSTouchBuilder.Skeleton sk) => Known.GetValue(sk, x => new KSSlideRig(x));
@@ -58,6 +64,14 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     sleeves.Add(t);
                 }
             }
+            foreach (var t in sk.Root.GetComponentsInChildren<Transform>(true))
+            {
+                if (guests.TryGetValue(t, out var same)) { Followers.Add((t, same)); continue; }
+                if (!sleeves.Contains(t)) continue;
+                var (region, side) = Regions[t];
+                if (sleeves.Contains(t.parent) && (Regions[t.parent].region == Region.ArmUpper) == (region == Region.ArmUpper)) continue;
+                Followers.Add((t, region == Region.ArmUpper ? sk.ArmUpper[side] : sk.ArmLower[side]));
+            }
             bool Far(Transform t) => Regions.TryGetValue(t, out var r) && (r.region == Region.ArmLower || r.region == Region.Hand || r.region == Region.LegLower);
             foreach (var t in sleeves) if (Far(t)) Own.Add(t);
             var body = new HashSet<Transform>(new[] { sk.Hips, sk.Chest, sk.Head }.Concat(sk.ArmUpper).Concat(sk.ArmLower).Concat(sk.Hand).Concat(sk.LegUpper).Concat(sk.LegLower).Concat(sk.Foot));
@@ -68,6 +82,24 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 var swings = root.GetComponentsInChildren<Transform>(true);
                 if (swings.Any(body.Contains)) continue;
                 foreach (var t in swings) if (bone.ignoreTransforms == null || !bone.ignoreTransforms.Any(x => x != null && t.IsChildOf(x))) Own.Add(t);
+            }
+        }
+
+        /// <summary>Puts them there while a preview bends the avatar. Made before it is bent, used after each new pose.</summary>
+        internal sealed class Carrier
+        {
+            private readonly List<(Transform bone, Transform limb, Vector3 at, Quaternion turn)> _all = new List<(Transform, Transform, Vector3, Quaternion)>();
+
+            internal Carrier(KSTouchBuilder.Skeleton sk)
+            {
+                if (!sk.Humanoid) return;
+                foreach (var (bone, limb) in Of(sk).Followers)
+                    _all.Add((bone, limb, limb.InverseTransformPoint(bone.position), Quaternion.Inverse(limb.rotation) * bone.rotation));
+            }
+
+            internal void Apply()
+            {
+                foreach (var x in _all) if (x.bone != null && x.limb != null) x.bone.SetPositionAndRotation(x.limb.TransformPoint(x.at), x.limb.rotation * x.turn);
             }
         }
 

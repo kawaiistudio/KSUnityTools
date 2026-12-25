@@ -23,7 +23,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             if (avatar == null) return true;
             Notes.Remove(avatar.GetInstanceID());
-            var c = avatar.GetComponent<KSClothesSlide>();
+            var c = KSSlideAuto.Of(avatar);
+            KSSlideAuto.Configure(c);
             if (c != null && c.enabledOnUpload && c.garments.Any(g => g != null && g.renderer != null))
                 Notes[avatar.GetInstanceID()] = Note(avatar, c);
             return true;
@@ -88,8 +89,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             if (avatar == null) return true;
             var noted = KSSlideStash.Take(avatar);
-            var left = avatar.GetComponent<KSClothesSlide>();
-            if (left != null) UnityEngine.Object.DestroyImmediate(left);
+            KSSlideAuto.Strip(avatar);
             if (noted == null) return true;
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64 && EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows)
             {
@@ -116,22 +116,22 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return true;
         }
 
-        internal static KSSlideReport Run(GameObject avatar, KSSlideStash.Noted noted)
+        internal static KSSlideReport Run(GameObject avatar, KSSlideStash.Noted noted, string folder = BuildFolder)
         {
             var lost = new List<string>();
             var settings = KSSlideStash.Rebuild(avatar, noted.Json, lost);
             try
             {
-                Clean();
-                KawaiiStudioPaths.EnsureFolder(BuildFolder);
+                if (folder == BuildFolder) Clean();
+                KawaiiStudioPaths.EnsureFolder(folder);
                 string path = null;
                 var report = KSSlideBuilder.Apply(avatar, settings, o =>
                 {
                     // the SDK saves the copy as a prefab: what is not in a file would be lost there
                     if (o == null) return;
-                    if (path == null) { path = AssetDatabase.GenerateUniqueAssetPath(BuildFolder + "/Clothes Slide.asset"); AssetDatabase.CreateAsset(o, path); }
+                    if (path == null) { path = AssetDatabase.GenerateUniqueAssetPath(folder + "/Clothes Slide.asset"); AssetDatabase.CreateAsset(o, path); }
                     else AssetDatabase.AddObjectToAsset(o, path);
-                }, BuildFolder);
+                }, folder);
                 AssetDatabase.SaveAssets();
                 foreach (string l in lost) report.Warnings.Add(Say("\"{0}\" is not on the avatar any more when it is uploaded (another tool moved or merged it): it does not slide.", l));
                 return report;

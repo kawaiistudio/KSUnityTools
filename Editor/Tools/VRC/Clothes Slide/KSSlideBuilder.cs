@@ -43,11 +43,18 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
         internal sealed class Side
         {
-            public string Key, Parameter;
+            public string Key, Parameter;       // Parameter: what the handle's PhysBone writes
             public string Garment, Label;       // the menu switch it goes with, and its name there: a pair has one
             public string Switch => "KS_SlideOn_" + Garment;
+            /// <summary>Where the garment was left, 0..1: the slider of the menu, saved by VRChat.</summary>
+            public string Value => "KS_Slide_" + Key;
+            /// <summary>Where the garment is now: with the hand while it is held, else where it was left.</summary>
+            public string At => "KS_SlideAt_" + Key;
+            public bool Stays;                  // it is left where the hand lets go
             public KSSlideGeometry.Plan Plan;
             public VRCPhysBone Handle;
+            public Transform HandleRoot, HandlePlace;               // carried by the limb, then moved along it by the slide
+            public Transform[] HandleMarks;
             public Transform[] Bands;
             public Transform[][] Anchors;       // per band, the places on the bones it follows
             public int[][] Used;                // per band, which of the plan's sources each anchor is
@@ -60,11 +67,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
     /// Puts Clothes Slide on an avatar: the throwaway copy the VRChat SDK uploads. Each garment keeps its renderer and, as long
     /// as nobody pulls it, its exact look. A second copy of its fabric waits in the same mesh and takes over while it is
     /// pulled: blend shapes made by <see cref="KSSlideGeometry"/> carry it down, small bones follow the thigh then the shin. An
-    /// FX layer reads the grabbed handle. The avatar in the scene, its controller, its menu and its parameters are only read.
+    /// FX layer reads the grabbed handle, and what the hand left is a saved parameter, which the menu can also set. The avatar in
+    /// the scene, its controller, its menu and its parameters are only read.
     /// </summary>
     internal static class KSSlideBuilder
     {
         internal const string Folder = "Assets/Kawaii Studio/Generated/Clothes Slide";
+        internal const string All = "KS_SlideOn", Reset = "KS_SlideReset";
         /// <summary>The longest edge of the fabric that slides, metres, for someone 1.6 m tall: enough points to draw soft folds.</summary>
         internal const float Longest = 0.0135f;
 
@@ -139,7 +148,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 var toWorld = sk.ToAvatar.inverse;
                 foreach (var plan in plans)
                 {
-                    var side = new KSSlideReport.Side { Key = of[plan].key, Garment = keys[of[plan].g], Label = of[plan].g.Key, Plan = plan };
+                    var side = new KSSlideReport.Side { Key = of[plan].key, Garment = keys[of[plan].g], Label = of[plan].g.Key, Stays = of[plan].g.staysInPlace, Plan = plan };
                     side.Parameter = "KS_H_" + side.Key;
                     Bands(avatar, side, toWorld);
                     item.Sides.Add(side);
@@ -162,7 +171,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
                 foreach (var side in item.Sides)
                 {
-                    side.Handle = Handle(avatar, item.Renderer.transform, side.Plan, of[side.Plan].g, side.Key, sk);
+                    side.Handle = Handle(avatar, item.Renderer.transform, side, of[side.Plan].g, sk);
                     side.Handle.parameter = side.Parameter;
                     report.Built.Add($"{side.Key}: {side.Plan.Chain.Limb}, {side.Plan.Steps} steps, {side.Plan.Distance * 100f:F0} cm");
                 }
@@ -247,32 +256,48 @@ namespace KawaiiStudio.VRC.ClothesSlide
             r.SetBlendShapeWeight(swap, t >= KSSlideGeometry.Begin ? 100f : 0f);
             for (int k = 1; k <= side.Plan.Steps; k++) r.SetBlendShapeWeight(swap + k, KSSlideGeometry.Weight(t, side.Plan.Steps, k));
             Solve(side, t);
+            PlaceHandle(side, t);
             side.Shown = t;
             // the skin a garment has uncovered is there
             foreach (var bare in side.Skin)
                 bare.Body.SetBlendShapeWeight(bare.Body.sharedMesh.GetBlendShapeIndex(bare.Shape), bare.When.Any(x => x.side.Shown > x.from) ? 0f : bare.Worn);
         }
 
-        /// <summary>What the hand grabs. It lives under the garment, so a garment that is switched off cannot be grabbed, and it
-        /// follows a mark on the limb.</summary>
-        private static VRCPhysBone Handle(GameObject avatar, Transform garment, KSSlideGeometry.Plan plan, KSClothesSlide.Garment g, string key, KSTouchBuilder.Skeleton sk)
+        /// <summary>How much longer than the slide the handle's bone is: a hand can push it all the way back and it still has a length.</summary>
+        private const float Room = 1.25f;
+
+        /// <summary>
+        /// What the hand grabs. It lives under the garment, so a garment that is switched off cannot be grabbed, and it is carried by
+        /// the limb. It goes down with the garment, so the ball is where the fabric was left. Its bone starts the whole slide behind
+        /// the ball: pulled, it stretches; pushed back, it squishes; both in the same measure as the slide.
+        /// </summary>
+        private static VRCPhysBone Handle(GameObject avatar, Transform garment, KSSlideReport.Side side, KSClothesSlide.Garment g, KSTouchBuilder.Skeleton sk)
         {
-            var toWorld = sk.ToAvatar.inverse;
+            var plan = side.Plan;
+            string key = side.Key;
             float size = sk.Size;
-            var mark = KSTouchBuilder.Anchor(plan.HandleBone, avatar.transform, "KS Slide Handle Mark " + key);
-            mark.position = toWorld.MultiplyPoint3x4(plan.HandleRest);
-            var carrier = KSTouchBuilder.Anchor(garment, avatar.transform, "KS Slide Handle Root " + key);
-            carrier.position = mark.position;
+            var start = sk.ToAvatar.inverse.MultiplyPoint3x4(plan.HandlePath[0]);
+            var carrier = side.HandleRoot = KSTouchBuilder.Anchor(garment, avatar.transform, "KS Slide Handle Root " + key);
+            carrier.position = start;
             var follow = carrier.gameObject.AddComponent<VRCParentConstraint>();
-            follow.Sources.Add(new ConstraintSource(mark, 1f, Vector3.zero, Vector3.zero));
+            side.HandleMarks = new[] { plan.Sources[1], plan.Sources[2] }.Select(bone => KSTouchBuilder.Anchor(bone, avatar.transform, "KS Slide Handle Mark " + key)).ToArray();
+            for (int i = 0; i < 2; i++)
+            {
+                side.HandleMarks[i].position = start;
+                follow.Sources.Add(new ConstraintSource(side.HandleMarks[i], i == 0 ? 1f - plan.HandleLower[0] : plan.HandleLower[0], Vector3.zero, Vector3.zero));
+            }
             follow.IsActive = true;
             follow.Locked = true;
+            var place = side.HandlePlace = new GameObject("KS Slide Handle Place " + key).transform;
+            place.SetParent(carrier, false);
+            place.localRotation = Turn(plan, 0);
+            float length = plan.Distance * Room;
             var root = new GameObject("KS Slide Handle " + key).transform;
-            root.SetParent(carrier, false);
-            float length = 0.05f * size;
+            root.SetParent(place, false);
+            root.localPosition = Vector3.back * length;
             var tip = new GameObject("Tip").transform;
             tip.SetParent(root, false);
-            tip.position = toWorld.MultiplyPoint3x4(plan.HandleRest + plan.HandleAlong * length);
+            tip.localPosition = Vector3.forward * length;
 
             var pb = root.gameObject.AddComponent<VRCPhysBone>();
             pb.rootTransform = root;
@@ -280,24 +305,55 @@ namespace KawaiiStudio.VRC.ClothesSlide
             pb.pull = 0.8f; pb.spring = 0f; pb.stiffness = 0.2f; pb.gravity = 0f;
             pb.immobileType = PB.ImmobileType.World; pb.immobile = 1f;
             pb.limitType = PB.LimitType.None;
+            // only the ball at its end is felt, not the whole bone
             pb.radius = 0.04f * size;
+            pb.radiusCurve = new AnimationCurve(new Keyframe(0f, 0f, 0f, 0f), new Keyframe(0.98f, 0f, 0f, 50f), new Keyframe(1f, 1f, 50f, 0f));
             pb.allowCollision = PB.AdvancedBool.False;
             // the filters below only count with "Other": with "True" everyone may
             pb.allowGrabbing = g.others ? PB.AdvancedBool.True : PB.AdvancedBool.Other;
-            pb.allowPosing = !g.staysInPlace ? PB.AdvancedBool.False : pb.allowGrabbing;
+            // where it is left is a parameter: the bone itself always comes back to the ball's place
+            pb.allowPosing = PB.AdvancedBool.False;
             // from the component's own: a filter made empty lets no kind of content in, the wearer's hands included
             var who = pb.grabFilter;
             who.allowSelf = true;
             who.allowOthers = g.others;
-            pb.grabFilter = pb.poseFilter = who;
+            pb.grabFilter = who;
             pb.grabMovement = 1f;
             pb.snapToHand = false;
-            // stretch reaches 1 when the hand has gone the whole way along the limb
-            pb.maxStretch = Mathf.Clamp(plan.Distance / length, 0.5f, 60f);
-            pb.maxSquish = 0f;
+            // each reaches 1 when the hand has gone the whole way along the limb
+            pb.maxStretch = pb.maxSquish = 1f / Room;
             pb.isAnimated = false;
             pb.resetWhenDisabled = true;
             return pb;
+        }
+
+        private static Quaternion Turn(KSSlideGeometry.Plan plan, int k)
+        {
+            var along = plan.HandleAlong[k];
+            return Quaternion.LookRotation(along, Mathf.Abs(along.z) < 0.8f ? Vector3.forward : Vector3.up);
+        }
+
+        /// <summary>Where the ball of a side is at <paramref name="t"/> of the slide, in the scene.</summary>
+        internal static Vector3 Ball(KSSlideReport.Side side, float t)
+        {
+            float shown = side.Shown;
+            PlaceHandle(side, t);
+            var at = side.HandlePlace.position;
+            PlaceHandle(side, shown);
+            return at;
+        }
+
+        /// <summary>The ball of a side at <paramref name="t"/> of the slide, outside the game.</summary>
+        private static void PlaceHandle(KSSlideReport.Side side, float t)
+        {
+            if (side.HandlePlace == null) return;
+            var plan = side.Plan;
+            float x = Mathf.Clamp01(t) * plan.Steps;
+            int k = Mathf.Min((int)x, plan.Steps - 1);
+            float lower = Mathf.Lerp(plan.HandleLower[k], plan.HandleLower[k + 1], x - k);
+            Place(side.HandleRoot, side.HandleMarks, new[] { 1f - lower, lower });
+            side.HandlePlace.localPosition = Vector3.Lerp(plan.HandlePath[k], plan.HandlePath[k + 1], x - k) - plan.HandlePath[0];
+            side.HandlePlace.localRotation = Quaternion.Slerp(Turn(plan, k), Turn(plan, k + 1), x - k);
         }
 
         // ------------------------------------------------------------------ the FX controller
@@ -343,35 +399,46 @@ namespace KawaiiStudio.VRC.ClothesSlide
             bool writeDefaults = WriteDefaults(fx);
             var parameters = addMenu ? CopyParameters(descriptor, keep) : null;
             var menu = addMenu ? SubMenu("Clothes Slide", keep) : null;
-            var page = menu;
             var garments = report.Items.SelectMany(item => item.Sides.GroupBy(side => side.Garment).Select(pair => (item, pair))).ToList();
-            int left = garments.Count;
+            var sides = garments.SelectMany(x => x.pair).ToList();
+            var synced = new HashSet<string>();
+            var controls = new List<VRCExpressionsMenu.Control>();
+            VRCExpressionsMenu.Control.Parameter Named(string name) => new VRCExpressionsMenu.Control.Parameter { name = name };
+            if (menu != null)
+            {
+                AddBool(fx, All, true);
+                AddExpr(parameters, All, VRCExpressionParameters.ValueType.Bool, 1f, true, true);
+                foreach (var (_, pair) in garments) AddExpr(parameters, pair.First().Switch, VRCExpressionParameters.ValueType.Bool, 1f, true, true);
+                // where each side was left, as many as there is room for: the other ones are kept too, but other players do not get them
+                foreach (var side in sides)
+                {
+                    bool room = Cost(parameters) + 8 <= VRCExpressionParameters.MAX_PARAMETER_COST - (sides.Count == synced.Count + 1 ? 0 : 1);
+                    if (AddExpr(parameters, side.Value, VRCExpressionParameters.ValueType.Float, 0f, true, room)) synced.Add(side.Value);
+                }
+                AddExpr(parameters, Reset, VRCExpressionParameters.ValueType.Bool, 0f, false, synced.Count < sides.Count);
+                if (synced.Count < sides.Count)
+                    report.Warnings.Add(Say("Not enough parameter room for {0} of the {1} sliders: they work and are saved, but the other players do not see what the slider does, only what a hand pulls.", sides.Count - synced.Count, sides.Count));
+                controls.Add(new VRCExpressionsMenu.Control { name = Say("RESET"), type = VRCExpressionsMenu.Control.ControlType.Button, parameter = Named(Reset) });
+                controls.Add(new VRCExpressionsMenu.Control { name = Say("Everything on/off"), type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = Named(All) });
+            }
             foreach (var (item, pair) in garments)
             {
-                string on = null;
-                if (menu != null)
-                {
-                    on = pair.First().Switch;
-                    AddBool(fx, on, true);
-                    AddExprBool(parameters, on);
-                    // eight to a page: the last place of a full page leads to the next one
-                    if (page.controls.Count == VRCExpressionsMenu.MAX_CONTROLS - 1 && left > 1)
-                    {
-                        var next = SubMenu("Clothes Slide more", keep);
-                        page.controls.Add(new VRCExpressionsMenu.Control { name = "More", type = VRCExpressionsMenu.Control.ControlType.SubMenu, subMenu = next });
-                        page = next;
-                    }
-                    page.controls.Add(new VRCExpressionsMenu.Control { name = pair.First().Label, type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = on } });
-                    left--;
-                }
                 foreach (var side in pair)
                 {
-                    AddFloat(fx, side.Parameter + "_Stretch");
-                    SideLayer(avatar, fx, item, side, on, writeDefaults);
+                    HoldLayer(avatar, fx, side, menu != null && synced.Contains(side.Value));
+                    SideLayer(avatar, fx, item, side, menu != null ? new[] { side.Switch, All } : new string[0], writeDefaults);
+                    if (menu != null)
+                        controls.Add(new VRCExpressionsMenu.Control { name = MenuName(side, pair.Count() > 1), type = VRCExpressionsMenu.Control.ControlType.RadialPuppet, parameter = Named(""), subParameters = new[] { Named(side.Value) } });
                 }
+                if (menu != null) controls.Add(new VRCExpressionsMenu.Control { name = Say("{0} on/off", pair.First().Label), type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = Named(pair.First().Switch) });
             }
             foreach (var bare in report.Skin) SkinLayer(avatar, fx, bare, menu != null, writeDefaults);
-            if (menu != null) AttachMenu(descriptor, menu, keep, report);
+            if (menu != null)
+            {
+                ResetLayer(fx, sides.Select(x => x.Value).ToList(), synced.Count == sides.Count);
+                Pages(menu, controls, keep);
+                AttachMenu(descriptor, menu, keep, report);
+            }
             if (parameters != null)
             {
                 EditorUtility.SetDirty(parameters);
@@ -380,6 +447,139 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     report.Warnings.Add(Say("The expression parameters now cost {0} of {1} bits: turn the menu of Clothes Slide off.", report.ParameterBits, VRCExpressionParameters.MAX_PARAMETER_COST));
             }
             EditorUtility.SetDirty(fx);
+        }
+
+        internal static string MenuName(KSSlideReport.Side side, bool pair) => !pair ? side.Label : Say(side.Plan.Chain.Side == 0 ? "{0} left" : "{0} right", side.Label);
+
+        /// <summary>Eight to a page: the last place of a full page leads to the next one.</summary>
+        private static void Pages(VRCExpressionsMenu page, List<VRCExpressionsMenu.Control> controls, Action<UnityEngine.Object> keep)
+        {
+            for (int i = 0; i < controls.Count; i++)
+            {
+                if (page.controls.Count == VRCExpressionsMenu.MAX_CONTROLS - 1 && controls.Count - i > 1)
+                {
+                    var next = SubMenu("Clothes Slide more", keep);
+                    page.controls.Add(new VRCExpressionsMenu.Control { name = Say("More"), type = VRCExpressionsMenu.Control.ControlType.SubMenu, subMenu = next });
+                    EditorUtility.SetDirty(page);
+                    page = next;
+                }
+                page.controls.Add(controls[i]);
+            }
+            EditorUtility.SetDirty(page);
+        }
+
+        /// <summary>
+        /// Where the garment of one side is: <see cref="KSSlideReport.Side.At"/>. At rest it is where it was left, and the ball is there.
+        /// Held, it is moved from there by what the handle stretches (pulled) or squishes (pushed back). Let go, the place stays on
+        /// screen while the wearer's own avatar writes it to the saved parameter, and long enough for the others to receive it.
+        /// These states write a parameter and the ball's place, and keep what they do not write: no write defaults, whatever the avatar does.
+        /// </summary>
+        private static void HoldLayer(GameObject avatar, AnimatorController c, KSSlideReport.Side side, bool synced)
+        {
+            string held = side.Parameter + "_IsGrabbed", stretch = side.Parameter + "_Stretch", squish = side.Parameter + "_Squish", name = "KS Hold " + side.Key;
+            AddFloat(c, stretch); AddFloat(c, squish); AddFloat(c, side.Value); AddFloat(c, side.At);
+            AddBool(c, held, false); AddBool(c, "IsLocal", false);
+            var machine = Own(c, new AnimatorStateMachine { name = name });
+            var plan = side.Plan;
+            int K = plan.Steps;
+            var times = Enumerable.Range(0, K + 1).Select(k => k / (float)K).ToArray();
+            var at = EditorCurveBinding.FloatCurve("", typeof(Animator), side.At);
+
+            var rest = new AnimationClip { name = name, frameRate = 60f };
+            AnimationUtility.SetEditorCurve(rest, at, Line(new[] { (0f, 0f), (1f, 1f) }));
+            string place = Path(side.HandlePlace, avatar.transform), root = Path(side.HandleRoot, avatar.transform);
+            var turns = times.Select((t, k) => Turn(plan, k)).ToArray();
+            for (int k = 1; k <= K; k++) if (Quaternion.Dot(turns[k - 1], turns[k]) < 0f) turns[k] = new Quaternion(-turns[k].x, -turns[k].y, -turns[k].z, -turns[k].w);
+            for (int axis = 0; axis < 4; axis++)
+            {
+                int a = axis;
+                if (a < 3) AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalPosition." + "xyz"[a]), Line(times.Select((t, k) => (t, plan.HandlePath[k][a] - plan.HandlePath[0][a]))));
+                AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalRotation." + "xyzw"[a]), Line(times.Select((t, k) => (t, turns[k][a]))));
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                int which = i;
+                AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(root, typeof(VRCParentConstraint), $"Sources.source{i}.Weight"),
+                    Line(times.Select((t, k) => (t, which == 0 ? 1f - plan.HandleLower[k] : plan.HandleLower[k]))));
+            }
+
+            AnimationClip Fixed(string what, float value)
+            {
+                var clip = new AnimationClip { name = name + " " + what, frameRate = 60f };
+                AnimationUtility.SetEditorCurve(clip, at, Line(new[] { (0f, value), (1f, value) }));
+                return Own(c, clip);
+            }
+            // left + stretch - squish, as three trees in one another: each only blends between two values
+            var values = new[] { -1f, 0f, 1f, 2f }.ToDictionary(v => v, v => Fixed("at " + v, v));
+            BlendTree Two(string by, Motion zero, Motion one)
+            {
+                var tree = Own(c, new BlendTree { name = name + " " + by, blendType = BlendTreeType.Simple1D, blendParameter = by, useAutomaticThresholds = false });
+                tree.AddChild(zero, 0f); tree.AddChild(one, 1f);
+                return tree;
+            }
+            Motion Moved(float left) => Two(stretch, Two(squish, values[left], values[left - 1f]), Two(squish, values[left + 1f], values[left]));
+
+            var free = State(c, machine, "left there", Own(c, rest), 1, false);
+            free.timeParameterActive = true;
+            free.timeParameter = side.Value;
+            var hand = State(c, machine, "held", null, 2, false);
+            hand.motion = Two(side.Value, Moved(0f), Moved(1f));
+            // a parameter that no state writes goes back to its default: here it writes what it was, between worn and all the way
+            var let = State(c, machine, "let go", Two(side.At, values[0f], values[1f]), 3, false);
+            machine.defaultState = free;
+            Go(c, free, hand, (AnimatorConditionMode.If, 0f, held));
+            Go(c, hand, let, (AnimatorConditionMode.IfNot, 0f, held));
+            Go(c, let, hand, (AnimatorConditionMode.If, 0f, held));
+            if (side.Stays)
+            {
+                // In the game a driver cannot copy a parameter that an animation writes: it reads 0. The conditions of a transition do
+                // see it, so there is one state for each place, a few millimetres apart, that sets its own number.
+                int places = Mathf.Clamp(Mathf.CeilToInt(plan.Distance / 0.004f), 25, 125);
+                for (int i = 0; i <= places; i++)
+                {
+                    var save = State(c, machine, "saved " + i, let.motion, 4 + i, false);
+                    var write = save.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
+                    write.localOnly = synced;
+                    write.parameters.Add(new global::VRC.SDKBase.VRC_AvatarParameterDriver.Parameter { type = global::VRC.SDKBase.VRC_AvatarParameterDriver.ChangeType.Set, name = side.Value, value = i / (float)places });
+                    // the transitions are tried in this order: the first that is not above it is the nearest
+                    Go(c, let, save, i < places ? (AnimatorConditionMode.Less, (i + 0.5f) / places, side.At) : (AnimatorConditionMode.Greater, (i - 0.6f) / places, side.At));
+                    Go(c, save, hand, (AnimatorConditionMode.If, 0f, held));
+                    After(c, save, free, 0.1f, 0.1f, synced ? Is(c, "IsLocal") : ((AnimatorConditionMode, float, string)?)null);
+                    if (synced) After(c, save, free, 1f, 0.1f, null);
+                }
+            }
+            else After(c, let, free, 0.02f, 0.25f, null);
+            c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
+        }
+
+        /// <summary>"RESET" in the menu: everything back as worn.</summary>
+        private static void ResetLayer(AnimatorController c, List<string> values, bool synced)
+        {
+            const string name = "KS Hold Reset";
+            AddBool(c, Reset, false);
+            var machine = Own(c, new AnimatorStateMachine { name = name });
+            AnimationClip Empty() { var clip = new AnimationClip { name = name, frameRate = 60f }; AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("KS Slide Nothing", typeof(GameObject), "m_IsActive"), Line(new[] { (0f, 1f), (1f / 60f, 1f) })); return Own(c, clip); }
+            var wait = State(c, machine, "wait", Empty(), 1, false);
+            var worn = State(c, machine, "as worn", Empty(), 2, false);
+            machine.defaultState = wait;
+            var write = worn.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
+            write.localOnly = synced;
+            foreach (string value in values) write.parameters.Add(new global::VRC.SDKBase.VRC_AvatarParameterDriver.Parameter { type = global::VRC.SDKBase.VRC_AvatarParameterDriver.ChangeType.Set, name = value, value = 0f });
+            Go(c, wait, worn, (AnimatorConditionMode.If, 0f, Reset));
+            Go(c, worn, wait, (AnimatorConditionMode.IfNot, 0f, Reset));
+            c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
+        }
+
+        // another tool may have made it a number
+        private static (AnimatorConditionMode, float, string) Is(AnimatorController c, string name) =>
+            c.parameters.First(p => p.name == name).type == AnimatorControllerParameterType.Bool ? (AnimatorConditionMode.If, 0f, name) : (AnimatorConditionMode.Greater, c.parameters.First(p => p.name == name).type == AnimatorControllerParameterType.Int ? 0f : 0.5f, name);
+
+        private static void After(AnimatorController c, AnimatorState from, AnimatorState to, float seconds, float blend, (AnimatorConditionMode mode, float value, string parameter)? condition)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = true; t.exitTime = seconds; t.hasFixedDuration = true; t.duration = blend;
+            if (condition.HasValue) t.AddCondition(condition.Value.mode, condition.Value.value, condition.Value.parameter);
+            Own(c, t);
         }
 
         private static AnimationCurve Line(IEnumerable<(float t, float v)> keys)
@@ -394,8 +594,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return curve;
         }
 
-        /// <summary>One second of slide, read by the handle's stretch: the step shapes and what each band follows. With
-        /// <paramref name="still"/>, everything as worn whatever the handle says.</summary>
+        /// <summary>One second of slide, from worn to all the way: the step shapes and what each band follows. With
+        /// <paramref name="still"/>, everything as worn wherever it was left.</summary>
         private static AnimationClip SlideClip(string name, GameObject avatar, KSSlideReport.Item item, KSSlideReport.Side side, bool still)
         {
             var clip = new AnimationClip { name = name, frameRate = 60f };
@@ -422,8 +622,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return clip;
         }
 
-        /// <summary>The layer of one side: its handle's stretch is the time of the slide.</summary>
-        private static void SideLayer(GameObject avatar, AnimatorController c, KSSlideReport.Item item, KSSlideReport.Side side, string onParam, bool writeDefaults)
+        /// <summary>The layer of one side: where the garment is is the time of the slide. Each switch must be on.</summary>
+        private static void SideLayer(GameObject avatar, AnimatorController c, KSSlideReport.Item item, KSSlideReport.Side side, string[] switches, bool writeDefaults)
         {
             string name = "KS Slide " + side.Key;
             string handle = Path(side.Handle.transform, avatar.transform);
@@ -431,19 +631,20 @@ namespace KawaiiStudio.VRC.ClothesSlide
             AnimationClip Clip(bool on)
             {
                 var clip = SlideClip(name + (on ? "" : " off"), avatar, item, side, !on);
-                if (onParam != null)
+                if (switches.Length > 0)
                     AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(handle, typeof(GameObject), "m_IsActive"), Line(new[] { (0f, on ? 1f : 0f), (1f, on ? 1f : 0f) }));
                 return Own(c, clip);
             }
             var slide = State(c, machine, "slide", Clip(true), 1, writeDefaults);
             slide.timeParameterActive = true;
-            slide.timeParameter = side.Parameter + "_Stretch";
+            slide.timeParameter = side.At;
             machine.defaultState = slide;
-            if (onParam != null)
+            if (switches.Length > 0)
             {
+                foreach (string on in switches) AddBool(c, on, true);
                 var off = State(c, machine, "off", Clip(false), 2, writeDefaults);
-                Go(c, slide, off, (AnimatorConditionMode.IfNot, 0f, onParam));
-                Go(c, off, slide, (AnimatorConditionMode.If, 0f, onParam));
+                foreach (string on in switches) Go(c, slide, off, (AnimatorConditionMode.IfNot, 0f, on));
+                Go(c, off, slide, switches.Select(on => (AnimatorConditionMode.If, 0f, on)).ToArray());
             }
             c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
         }
@@ -468,19 +669,17 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var back = new List<List<(AnimatorConditionMode, float, string)>> { new List<(AnimatorConditionMode, float, string)>() };
             foreach (var (_, side, from) in bare.When)
             {
-                string stretch = side.Parameter + "_Stretch", on = menu ? side.Switch : null;
-                var past = (AnimatorConditionMode.Greater, from, stretch);
-                if (on != null) Go(c, covered, bareState, past, (AnimatorConditionMode.If, 0f, on)); else Go(c, covered, bareState, past);
+                var switches = menu ? new[] { side.Switch, All } : new string[0];
+                Go(c, covered, bareState, switches.Select(on => (AnimatorConditionMode.If, 0f, on)).Prepend((AnimatorConditionMode.Greater, from, side.At)).ToArray());
                 // back when none of them is past it any more
-                var options = new List<(AnimatorConditionMode, float, string)> { (AnimatorConditionMode.Less, from, stretch) };
-                if (on != null) options.Add((AnimatorConditionMode.IfNot, 0f, on));
+                var options = switches.Select(on => (AnimatorConditionMode.IfNot, 0f, on)).Prepend((AnimatorConditionMode.Less, from, side.At)).ToList();
                 back = back.SelectMany(x => options.Select(y => x.Contains(y) ? x : x.Append(y).ToList())).ToList();
             }
             foreach (var way in back) Go(c, bareState, covered, way.ToArray());
             c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
         }
 
-        private static AnimatorState State(AnimatorController c, AnimatorStateMachine machine, string name, AnimationClip motion, int row, bool writeDefaults)
+        private static AnimatorState State(AnimatorController c, AnimatorStateMachine machine, string name, Motion motion, int row, bool writeDefaults)
         {
             var state = machine.AddState(name, new Vector3(280f, 80f * row, 0f));
             Own(c, state);
@@ -605,12 +804,15 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return copy;
         }
 
-        private static void AddExprBool(VRCExpressionParameters prms, string name)
+        /// <summary>Whether the other players get it, once it is there.</summary>
+        private static bool AddExpr(VRCExpressionParameters prms, string name, VRCExpressionParameters.ValueType type, float worth, bool saved, bool synced)
         {
             var list = (prms.parameters ?? new VRCExpressionParameters.Parameter[0]).ToList();
-            if (list.Any(p => p.name == name)) return;
-            list.Add(new VRCExpressionParameters.Parameter { name = name, valueType = VRCExpressionParameters.ValueType.Bool, saved = true, networkSynced = true, defaultValue = 1f });
+            var had = list.FirstOrDefault(p => p.name == name);
+            if (had != null) return had.networkSynced;
+            list.Add(new VRCExpressionParameters.Parameter { name = name, valueType = type, saved = saved, networkSynced = synced, defaultValue = worth });
             prms.parameters = list.ToArray();
+            return synced;
         }
 
         internal static int Cost(VRCExpressionParameters p)

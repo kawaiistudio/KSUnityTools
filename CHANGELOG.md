@@ -2,11 +2,26 @@
 
 All notable changes to KS Unity Tools are documented here.
 
-## [3.24.1]
+## [3.25.0]
 
-- **Clothes Slide, Skin Touch and Clothes Folds: no more red lines in the Console** ("Failed getting triangles. Submesh topology is lines
-  or points") on an avatar with a glitter or particle mesh. They were harmless: the slide and the touch were built all the same.
-- **Clothes Slide: the preview no longer shows "No avatar descriptor"** when Kawaii Studio is not in English.
+**Clothes Slide is a prefab now: put it in the avatar, that is all.** Right-click the avatar, `Kawaii Studio > Clothes Slide`, or drag
+`Prefabs/Clothes Slide` from the KS Unity Tools folder.
+- **It sets itself up**, and does it again for clothes added later. Garments you switched off stay off. No copy of the avatar is made:
+  the slide is built when you upload and when you press Play, and the scene does not change. An avatar set up with 3.24 keeps its
+  settings; drop the prefab in it and they move there.
+- **Test it with the mouse in Play mode.** Grab a purple ball in the Game view and pull: these are VRChat's own PhysBones, as in game.
+  The panel has a slider for each arm and leg, the on/off switches, RESET, and lowers the arms or bends the elbows. It works alone or
+  with Gesture Manager.
+- **The position is saved.** The garment stays where the hand leaves it, also after changing world or avatar.
+- **A sub-menu in the avatar:** RESET, everything on/off, then for each garment a slider per arm or leg and a switch. Each slider uses
+  8 bits of synced parameters and each switch 1. When there is no room left, the sliders still work for you and are saved, but the
+  other players only see what a hand pulls.
+- **Preview without Play mode:** drag the balls in the Scene view, move each side alone, or play the pull. Fixed: a sleeve with bones of
+  its own stayed in the air when the arm went down, here and in the Skin Touch preview.
+- The .anim files are still there, under the fine settings.
+
+**Fixed: no more red lines in the Console** ("Failed getting triangles. Submesh topology is lines or points") with Clothes Slide, Skin
+Touch and Clothes Folds on an avatar with a glitter or particle mesh. They were harmless.
 
 ## [3.24.0]
 

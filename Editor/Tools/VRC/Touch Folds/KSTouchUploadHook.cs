@@ -30,6 +30,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         {
             if (avatarGameObject == null) return true;
             Notes.Remove(avatarGameObject.GetInstanceID());
+            ClothesSlide.KSSlideAuto.Configure(ClothesSlide.KSSlideAuto.Of(avatarGameObject));
             var c = avatarGameObject.GetComponent<KSTouchFolds>();
             var note = c != null && (c.skin || c.clothes) ? Note(c) : null;
             var sliding = ClothesSlide.KSSlideFolds.Surfaces(avatarGameObject);
@@ -159,7 +160,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             return true;
         }
 
-        internal static KSTouchReport Run(GameObject avatar, KSTouchStash.Noted noted)
+        internal static KSTouchReport Run(GameObject avatar, KSTouchStash.Noted noted, string folder = BuildFolder)
         {
             var holder = new GameObject("KS Touch settings") { hideFlags = HideFlags.HideAndDontSave };
             try
@@ -168,15 +169,15 @@ namespace KawaiiStudio.VRC.TouchFolds
                 JsonUtility.FromJsonOverwrite(noted.Json, settings);
                 var lost = new List<string>();
                 var parts = KSTouchStash.Find(avatar, noted, lost);
-                Clean();
-                KawaiiStudioPaths.EnsureFolder(BuildFolder);
+                if (folder == BuildFolder) Clean();
+                KawaiiStudioPaths.EnsureFolder(folder);
                 string path = null;
                 // KS Anti-Rip fetches its protection right after this step: here already, so the report can say what it will close
                 if (noted.Protected) AntiRip.KSAntiRipModuleLoader.Ensure(out _);
                 var report = KSTouchBuilder.Apply(avatar, settings, parts, o =>
                 {
                     // the SDK saves the copy as a prefab: what is not in a file would be lost there
-                    if (path == null) { path = AssetDatabase.GenerateUniqueAssetPath(BuildFolder + "/Touch & Folds.asset"); AssetDatabase.CreateAsset(o, path); }
+                    if (path == null) { path = AssetDatabase.GenerateUniqueAssetPath(folder + "/Touch & Folds.asset"); AssetDatabase.CreateAsset(o, path); }
                     else AssetDatabase.AddObjectToAsset(o, path);
                 }, noted.Protected);
                 foreach (var (slid, worn) in noted.Slid)

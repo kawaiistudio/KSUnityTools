@@ -23,7 +23,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             if (!sk.Humanoid) { Add(Say("This avatar has no humanoid rig: Clothes Slide needs one."), KawaiiStudioGUI.MessageKind.Error); return lines; }
             if (s.body == null || s.body.sharedMesh == null) { Add(Say("Pick the body mesh."), KawaiiStudioGUI.MessageKind.Warning); return lines; }
 
-            int built = 0, bones = 0, faces = 0;
+            int built = 0, bones = 0, faces = 0, limbs = 0;
             foreach (var same in s.garments.Where(g => g != null && g.renderer != null).GroupBy(g => g.renderer))
             {
                 var renderer = same.Key;
@@ -43,6 +43,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                             if (chain == null) throw new InvalidOperationException(Say("the limb could not be read from the rig"));
                             var plan = KSSlideGeometry.Slide(worn, s.body, chain, side, g, sk);
                             bones += plan.Bands.Length;
+                            limbs++;
                             string note = Say("{0} {1}: {2} steps, slides {3:F0} cm.", g.Key, side.Suffix, plan.Steps, plan.Distance * 100f);
                             Add(plan.Warnings.Count > 0 ? note + " " + string.Join(" ", plan.Warnings) : note,
                                 plan.Warnings.Count > 0 ? KawaiiStudioGUI.MessageKind.Warning : KawaiiStudioGUI.MessageKind.Success);
@@ -57,9 +58,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             Add(Say("Cost on the uploaded avatar: no new mesh or material, up to {0:F0}k triangles, {1} small bones and as many constraints, and one PhysBone per arm or leg.", faces / 1000f, bones), KawaiiStudioGUI.MessageKind.Info);
 
             var descriptor = avatar.GetComponent<VRCAvatarDescriptor>();
-            int bits = KSSlideBuilder.Cost(descriptor != null ? descriptor.expressionParameters : null) + (s.addMenu ? built : 0);
-            Add(Say("Parameters: {0} of {1} bits. The slide itself costs none; each menu switch costs one.", bits, VRCExpressionParameters.MAX_PARAMETER_COST),
-                bits <= VRCExpressionParameters.MAX_PARAMETER_COST ? KawaiiStudioGUI.MessageKind.Info : KawaiiStudioGUI.MessageKind.Error);
+            int bits = KSSlideBuilder.Cost(descriptor != null ? descriptor.expressionParameters : null) + (s.addMenu ? built + 1 + limbs * 8 : 0);
+            Add(Say("Parameters: {0} of {1} bits. With the menu, each slider costs 8 and each switch 1.", bits, VRCExpressionParameters.MAX_PARAMETER_COST),
+                bits <= VRCExpressionParameters.MAX_PARAMETER_COST ? KawaiiStudioGUI.MessageKind.Info : KawaiiStudioGUI.MessageKind.Warning);
             var mark = avatar.GetComponent<AntiRip.KSAntiRipMark>();
             if (mark != null && mark.enabled_)
                 Add(Say("KS Anti-Rip is on: the two do not work together yet, so this avatar would be uploaded without the slide."), KawaiiStudioGUI.MessageKind.Warning);

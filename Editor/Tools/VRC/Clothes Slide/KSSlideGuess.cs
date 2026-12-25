@@ -39,7 +39,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal static KSTouchFolds.Fabric Fabric(Renderer r) => KSTouchFoldsWindow.FabricOf(new[] { r.name }.Concat(r.sharedMaterials.Where(m => m != null).Select(m => m.name)).ToArray());
 
         /// <summary>Adds every garment that can slide and is not in the settings yet.</summary>
-        internal static void Garments(KSClothesSlide s) { using (var scan = new KSSlideScan(s.gameObject, s.body)) Garments(s, scan); }
+        internal static void Garments(KSClothesSlide s) { using (var scan = new KSSlideScan(KSSlideAuto.Avatar(s), s.body)) Garments(s, scan); }
 
         internal static void Garments(KSClothesSlide s, KSSlideScan scan)
         {

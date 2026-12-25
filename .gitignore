@@ -26,3 +26,5 @@ Thumbs.db
 # Runtime: components avatars and scenes carry. A project finds a component by the GUID of its script: without the .meta,
 # every update through the Creator Companion gave a new one and left a missing script. Same GUIDs as the .unitypackage.
 !Runtime/*.cs.meta
+# Prefabs that people put in their avatar, found by GUID
+!Prefabs/*.prefab.meta

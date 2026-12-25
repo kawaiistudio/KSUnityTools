@@ -6,12 +6,13 @@ using VRC.SDKBase;
 namespace KawaiiStudio.VRC.ClothesSlide
 {
     /// <summary>
-    /// "This avatar's sleeves and stockings can be pushed along the arm or the leg." The settings of Clothes Slide, added to
-    /// the avatar by its window (Kawaii Studio > VRC). It does nothing by itself: at upload, the tool builds the slide on the
-    /// throwaway copy VRChat makes, and this component is stripped from it (<see cref="IEditorOnly"/>).
+    /// "This avatar's sleeves and stockings can be pushed along the arm or the leg." It is on the Clothes Slide prefab: put in an
+    /// avatar, the prefab looks for the garments by itself. Nothing of the avatar is changed. The slide is built when it is
+    /// uploaded, on the throwaway copy VRChat makes, and in Play mode; this component is stripped from both (<see cref="IEditorOnly"/>).
     /// </summary>
     [AddComponentMenu("Kawaii Studio/Clothes Slide")]
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-9000)]
     public sealed class KSClothesSlide : MonoBehaviour, IEditorOnly
     {
         /// <summary>The limb a garment is pushed along. The tool only does arms and legs, and the garment always stays on.</summary>
@@ -35,7 +36,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             [Range(0f, 2f)] public float bunching = 1f;
             [Tooltip("The least room kept between the fabric and the skin as it slides, in millimetres.")]
             [Range(0f, 20f)] public float gap = 3f;
-            [Tooltip("The hand that pulls it can leave it where it is (VRChat's PhysBone posing). Off: it always goes back.")]
+            [Tooltip("It stays where the hand leaves it, and VRChat remembers it. Off: it goes back when the hand lets go.")]
             public bool staysInPlace = true;
             [Tooltip("Other players can pull it too.")]
             public bool others = true;
@@ -57,7 +58,20 @@ namespace KawaiiStudio.VRC.ClothesSlide
         public List<Garment> garments = new List<Garment>();
 
         [Header("Menu")]
-        [Tooltip("A sub-menu is added to the avatar's expression menu: one switch per garment that lets it be pulled or not.")]
+        [Tooltip("A sub-menu is added to the avatar's expression menu: RESET, everything on or off, and a slider and a switch for each garment.")]
         public bool addMenu = true;
+
+        [Header("Play mode")]
+        [Tooltip("The slide is also built when you press Play: grab the garments with the mouse in the Game view.")]
+        public bool inPlayMode = true;
+
+        /// <summary>The meshes that were already looked at: clothes added to the avatar later are new ones.</summary>
+        [HideInInspector] public List<SkinnedMeshRenderer> looked = new List<SkinnedMeshRenderer>();
+
+#if UNITY_EDITOR
+        /// <summary>Play mode has started with this avatar: the editor builds the slide on it.</summary>
+        public static Action<KSClothesSlide> Playing;
+        private void Start() { if (Application.isPlaying) Playing?.Invoke(this); }
+#endif
     }
 }

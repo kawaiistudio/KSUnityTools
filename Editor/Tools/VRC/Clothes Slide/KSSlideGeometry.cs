@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Unity.Collections;
 using UnityEngine;
 using KawaiiStudio.VRC.TouchFolds;
@@ -573,8 +574,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public Band[] Bands;
             public float Joint;                         // how thick the limb is at the knee or the elbow
             public Transform[] Sources;                 // trunk, upper, lower, end
-            public Vector3 HandleRest, HandleAlong;
-            public Transform HandleBone;
+            /// <summary>Where the ball a hand grabs is at each step, as worn and on: its place, the way it is pulled, and how much it is
+            /// already carried by the lower bone of the limb.</summary>
+            public Vector3[] HandlePath, HandleAlong;
+            public float[] HandleLower;
             public readonly List<string> Warnings = new List<string>();
             /// <summary>The body's shapes that take skin away under this garment, and from what part of the slide on that skin shows.</summary>
             public readonly List<(string shape, float from)> Bare = new List<(string, float)>();
@@ -847,6 +850,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 float deep = Vector3.Dot(from, flesh.Normals[near]);
                 return deep < gap && from.magnitude < 0.06f * size ? flesh.Normals[near] * (gap - deep) : Vector3.zero;
             }
+            // looking for the skin takes nearly all the time: every core looks, then the answers are read in order
+            Vector3[] here = new Vector3[n], half = new Vector3[n], onFace = new Vector3[faces.Count], halfFace = new Vector3[faces.Count];
             for (int pass = 0; pass < 2; pass++)
             {
                 var push = new Vector3[K + 1][];
@@ -856,21 +861,35 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 {
                     var p = plan.Positions[k];
                     var q = k < K ? plan.Positions[k + 1] : null;
+                    var move = moves[k];
+                    Parallel.For(0, n, i =>
+                    {
+                        if (move[i] <= 0f || same[i] != i) return;
+                        here[i] = Need(p[i]);
+                        if (q != null) half[i] = Need((p[i] + q[i]) * 0.5f);
+                    });
+                    Parallel.For(0, faces.Count, f =>
+                    {
+                        var (a, b, c) = faces[f];
+                        onFace[f] = Need((p[a] + p[b] + p[c]) / 3f);
+                        if (q != null) halfFace[f] = Need((p[a] + p[b] + p[c] + q[a] + q[b] + q[c]) / 6f);
+                    });
                     for (int i = 0; i < n; i++)
                     {
                         if (moves[k][i] <= 0f || same[i] != i) continue;
-                        var by = Need(p[i]);
+                        var by = here[i];
                         if (by != Vector3.zero) Add(k, i, by);
                         if (q == null) continue;
-                        by = Need((p[i] + q[i]) * 0.5f);
+                        by = half[i];
                         if (by != Vector3.zero) { Add(k, i, by); Add(k + 1, i, by); }
                     }
-                    foreach (var (a, b, c) in faces)
+                    for (int f = 0; f < faces.Count; f++)
                     {
-                        var by = Need((p[a] + p[b] + p[c]) / 3f);
+                        var (a, b, c) = faces[f];
+                        var by = onFace[f];
                         if (by != Vector3.zero) { Add(k, a, by); Add(k, b, by); Add(k, c, by); }
                         if (q == null) continue;
-                        by = Need((p[a] + p[b] + p[c] + q[a] + q[b] + q[c]) / 6f);
+                        by = halfFace[f];
                         if (by != Vector3.zero) { Add(k, a, by); Add(k, b, by); Add(k, c, by); Add(k + 1, a, by); Add(k + 1, b, by); Add(k + 1, c, by); }
                     }
                 }
@@ -1110,13 +1129,21 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 }
             }
 
-            // the handle: at the upper edge, on the outer side of the limb, pointing along it
+            // the handle: at the upper edge, on the outer side of the limb, pointing along it; it goes down with the garment
             int seg = chain.Segment(top);
             var outward = Outward(chain, sk, top);
             float angle = Mathf.Atan2(Vector3.Dot(outward, chain.B[seg]), Vector3.Dot(outward, chain.N[seg]));
-            plan.HandleRest = chain.At(top, angle, profile.At(top, angle) + gapMin + 0.01f * size);
-            plan.HandleAlong = chain.U[seg];
-            plan.HandleBone = chain.Bones[seg];
+            plan.HandlePath = new Vector3[K + 1];
+            plan.HandleAlong = new Vector3[K + 1];
+            plan.HandleLower = new float[K + 1];
+            float bend = Mathf.Max(plan.Joint, 0.04f * size) * 0.5f;
+            for (int k = 0; k <= K; k++)
+            {
+                float s = Mathf.Min(top + 0.05f * size + plan.Distance * k / K, chain.Length);
+                plan.HandlePath[k] = chain.At(s, angle, profile.At(Mathf.Min(s, end), angle) + gapMin + 0.01f * size);
+                plan.HandleLower[k] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(chain.S[1] - bend, chain.S[1] + bend, s));
+                plan.HandleAlong[k] = Vector3.Slerp(chain.U[0], chain.U[1], plan.HandleLower[k]).normalized;
+            }
             return plan;
         }
 

@@ -26,6 +26,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private readonly List<(Transform t, Quaternion rest)> _pose = new List<(Transform, Quaternion)>();
         private readonly List<(string name, Transform anchor, Vector3 centre, float radius)> _zones = new List<(string, Transform, Vector3, float)>();
+        private ClothesSlide.KSSlideRig.Carrier _carrier;      // sleeves with bones of their own go with the arm
         private Transform[] _lower, _upper;
         private Transform _hips, _chest;
         private readonly Dictionary<Renderer, Mesh> _colliders = new Dictionary<Renderer, Mesh>();
@@ -62,6 +63,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 _lower = Skeleton.LegUpper.Concat(Skeleton.LegLower).Select(A).ToArray();
                 _upper = Skeleton.ArmUpper.Concat(Skeleton.ArmLower).Select(A).ToArray();
                 foreach (var t in Copy.GetComponentsInChildren<Transform>(true)) _pose.Add((t, t.localRotation));
+                _carrier = new ClothesSlide.KSSlideRig.Carrier(Skeleton);
             }
             if (hideOriginal) { SceneVisibilityManager.instance.Hide(avatar, true); _hidden = true; }
         }
@@ -100,6 +102,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 var hinge = Vector3.Cross(fore, root.forward);
                 if (hinge.sqrMagnitude > 1e-4f) Skeleton.ArmLower[i].rotation = Quaternion.AngleAxis(elbows * 125f, hinge.normalized) * Skeleton.ArmLower[i].rotation;
             }
+            _carrier.Apply();
         }
 
         private static float Int(int i) => BitConverter.ToSingle(BitConverter.GetBytes(i), 0);

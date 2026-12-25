@@ -23,7 +23,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         private readonly List<UnityEngine.Object> _made = new List<UnityEngine.Object>();
         private readonly List<(Transform t, Quaternion rest)> _pose = new List<(Transform, Quaternion)>();
         private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
-        private float _t;
+        private readonly KSSlideRig.Carrier _carrier;          // sleeves with bones of their own go with the arm
 
         internal KSSlidePreview(GameObject avatar, KSClothesSlide settings, bool hideOriginal = true)
         {
@@ -31,7 +31,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             Copy = UnityEngine.Object.Instantiate(avatar, avatar.transform.parent);
             Copy.name = avatar.name + " (Clothes Slide preview)";
             Copy.transform.SetPositionAndRotation(avatar.transform.position, avatar.transform.rotation);
-            var noted = KSSlideStash.Note(Copy, Copy.GetComponent<KSClothesSlide>());
+            var noted = KSSlideStash.Note(Copy, KSSlideAuto.Of(Copy));
             var lost = new List<string>();
             var inCopy = KSSlideStash.Rebuild(Copy, noted.Json, lost);
             // as in an upload: Clothes Folds first, on what the avatar asks for and on the garments that slide
@@ -41,6 +41,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var folds = sliding.Count > 0 ? KSTouchStash.With(own != null && own.clothes ? KSTouchStash.Note(own) : null, sliding) : null;
             // only what is drawn is needed: no script of the avatar runs on the copy
             foreach (var b in Copy.GetComponentsInChildren<MonoBehaviour>(true).Reverse()) if (b != null) UnityEngine.Object.DestroyImmediate(b);
+            // before anything is built: what the slide puts on the shoulder stays with the shoulder
+            _carrier = new KSSlideRig.Carrier(KSTouchBuilder.ReadSkeleton(Copy));
             inCopy.addMenu = false;
             try
             {
@@ -52,7 +54,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             Report.Warnings.AddRange(_foldWarnings);
             string expected = KSSlideText.Say("No avatar descriptor: the slide meshes are built, but nothing drives them.");
             Report.Warnings.RemoveAll(w => w == expected);
-            foreach (var t in Copy.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
+            foreach (var t in Copy.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.HideAndDontSave;
             // shown even when a menu of the avatar has them off
             foreach (var item in Report.Items)
             {
@@ -98,7 +100,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
         private readonly List<Renderer> _sliding = new List<Renderer>();
 
         /// <summary>0 (as worn) to 1 (all the way).</summary>
-        internal void SetSlide(float t) { _t = Mathf.Clamp01(t); Apply(); }
+        internal void SetSlide(float t) { foreach (var side in Sides) side.Shown = Mathf.Clamp01(t); Apply(); }
+        internal void SetSlide(KSSlideReport.Side side, float t) { side.Shown = Mathf.Clamp01(t); Apply(); }
+        internal IEnumerable<KSSlideReport.Side> Sides => Report.Items.SelectMany(x => x.Sides);
 
         // what the animator and VRChat's constraints do in game, at this point of the slide
         private void Apply()
@@ -106,7 +110,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             foreach (var item in Report.Items)
             {
                 if (item.Renderer == null) continue;
-                foreach (var side in item.Sides) KSSlideBuilder.Show(item, side, _t);
+                foreach (var side in item.Sides) KSSlideBuilder.Show(item, side, side.Shown);
                 if (_hips == null || !item.Folds) continue;
                 item.Renderer.GetPropertyBlock(_block);
                 KSTouchPreview.WriteBones(_block, "KSFoldLower", _hips, _lower, true);
@@ -135,18 +139,58 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 var hinge = Vector3.Cross(fore, root.forward);
                 if (hinge.sqrMagnitude > 1e-4f) Skeleton.ArmLower[i].rotation = Quaternion.AngleAxis(elbows * 125f, hinge.normalized) * Skeleton.ArmLower[i].rotation;
             }
+            _carrier.Apply();
             Apply();
         }
 
-        /// <summary>Draws the handle of each side in the Scene view.</summary>
-        internal void OnScene()
+        /// <summary>The ball of each side in the Scene view: dragged with the mouse, it pulls the garment. Whether one was moved.</summary>
+        internal bool OnScene()
         {
-            foreach (var side in Report.Items.SelectMany(x => x.Sides))
+            var e = Event.current;
+            bool moved = false;
+            foreach (var side in Sides)
             {
-                if (side.Handle == null) continue;
-                Handles.color = new Color(0.66f, 0.3f, 0.96f, 0.9f);
-                Handles.SphereHandleCap(0, side.Handle.transform.position, Quaternion.identity, 0.025f, EventType.Repaint);
+                if (side.HandlePlace == null) continue;
+                int id = GUIUtility.GetControlID("KS Slide Ball".GetHashCode(), FocusType.Passive);
+                var at = KSSlideBuilder.Ball(side, side.Shown);
+                float size = Mathf.Max(0.022f * Skeleton.Size, HandleUtility.GetHandleSize(at) * 0.06f);
+                switch (e.GetTypeForControl(id))
+                {
+                    case EventType.Layout:
+                    case EventType.MouseMove: HandleUtility.AddControl(id, HandleUtility.DistanceToCircle(at, size)); break;
+                    case EventType.MouseDown when HandleUtility.nearestControl == id && e.button == 0 && !e.alt: GUIUtility.hotControl = id; e.Use(); break;
+                    case EventType.MouseUp when GUIUtility.hotControl == id: GUIUtility.hotControl = 0; e.Use(); break;
+                    case EventType.MouseDrag when GUIUtility.hotControl == id:
+                        side.Shown = Nearest(side, e.mousePosition);
+                        moved = true;
+                        e.Use();
+                        break;
+                    case EventType.Repaint:
+                        bool lit = GUIUtility.hotControl == id || (GUIUtility.hotControl == 0 && HandleUtility.nearestControl == id);
+                        Handles.color = new Color(0.66f, 0.3f, 0.96f, lit ? 1f : 0.8f);
+                        Handles.SphereHandleCap(0, at, Quaternion.identity, size * (lit ? 2.4f : 2f), EventType.Repaint);
+                        break;
+                }
             }
+            if (moved) Apply();
+            return moved;
+        }
+
+        // the part of the slide whose ball is the closest to the mouse
+        private static float Nearest(KSSlideReport.Side side, Vector2 mouse)
+        {
+            const int N = 40;
+            float best = 0f, near = float.MaxValue;
+            var from = HandleUtility.WorldToGUIPoint(KSSlideBuilder.Ball(side, 0f));
+            for (int i = 1; i <= N; i++)
+            {
+                var to = HandleUtility.WorldToGUIPoint(KSSlideBuilder.Ball(side, i / (float)N));
+                float along = Mathf.Clamp01(Vector2.Dot(mouse - from, to - from) / Mathf.Max((to - from).sqrMagnitude, 1e-4f));
+                float d = (Vector2.Lerp(from, to, along) - mouse).sqrMagnitude;
+                if (d < near) { near = d; best = (i - 1 + along) / N; }
+                from = to;
+            }
+            return best;
         }
 
         public void Dispose()

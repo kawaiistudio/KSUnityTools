@@ -12,7 +12,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal static List<KSTouchFolds.Surface> Surfaces(GameObject avatar)
         {
             var list = new List<KSTouchFolds.Surface>();
-            var c = avatar.GetComponent<KSClothesSlide>();
+            var c = KSSlideAuto.Of(avatar);
             var mark = avatar.GetComponent<AntiRip.KSAntiRipMark>();
             if (c == null || !c.enabledOnUpload || (mark != null && mark.enabled_)) return list;
             foreach (var g in c.garments)

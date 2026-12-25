@@ -39,12 +39,12 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 copy.name = avatar.name + " (Clothes Slide)";
                 copy.transform.SetPositionAndRotation(avatar.transform.position, avatar.transform.rotation);
                 copy.SetActive(true);
-                var c = copy.GetComponent<KSClothesSlide>();
+                var c = KSSlideAuto.Of(copy);
                 var lost = new List<string>();
                 inCopy = KSSlideStash.Rebuild(copy, KSSlideStash.Note(copy, c).Json, lost);
                 var folds = KSSlideFolds.Surfaces(copy);
                 var had = inCopy.garments.Select(g => g.renderer).Distinct().ToDictionary(r => r, r => r.sharedMesh.vertexCount);
-                UnityEngine.Object.DestroyImmediate(c);
+                KSSlideAuto.Strip(copy);
 
                 var report = KSSlideBuilder.Apply(copy, inCopy, o => AssetDatabase.CreateAsset(o, Free(folder, o.name, ".asset")), folder);
                 if (report.Items.Count == 0) throw new InvalidOperationException(Say("no garment can slide. {0}", string.Join(" ", report.Warnings)));
