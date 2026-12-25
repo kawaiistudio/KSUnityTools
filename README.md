@@ -120,11 +120,13 @@
 ### Clothes Slide `NEW in 3.24`
 > Grab a stocking, a sleeve or a glove by its hem and pull it down the leg or the arm, in VR.
 
+- **Drop your avatar in the window**: it is scanned, and what can slide is painted on it in the Scene view. Click what you want, left and right on their own. Several outfits, single-mesh outfits and Modular Avatar outfits included
+- **It installs itself**: PhysBones, constraints, controller and menu are added to the uploaded copy. Or press one button for a ready copy of the avatar with **one `.anim` file per arm or leg**, to keep, edit or reuse. Your avatar is not changed
 - **Real fabric**: the folds come from a cloth simulation. The fabric bunches in soft rolls under the hand, and the rest of the garment stays smooth and in place until the roll reaches it. Thin, soft or thick
 - **It finds the garments by their shape**, whatever their name, and fits the folds to your own body and clothes: nothing to draw, no blend shape to make
 - The fabric stays outside the skin, stops at the wrist or the ankle, and **follows the knee and the elbow** when they bend. Chains, gems and bows hang over the folds
 - **Wide sleeves**: the narrow part gathers under the frill, the wide cuff keeps its shape and still swings. Skin the avatar hides under the garment comes back when it is uncovered
-- It follows the hand, can be left where you want (PhysBone posing), and goes back when you let go. Other players can pull it too, or not
+- It follows the hand, can be left where you want (press the trigger while you hold it), and goes back when you let go. Other players can pull and place it too, or only you
 - Not pulled, the garment has **exactly the shape it had**. It keeps its renderer and its material slots, so the avatar's own toggles, colours and effects still work
 - One menu switch per garment, added to the uploaded copy only. No synced parameter for the slide itself
 - For sleeves, gloves, socks and stockings: garments stay on, and tops, skirts and trousers are left alone

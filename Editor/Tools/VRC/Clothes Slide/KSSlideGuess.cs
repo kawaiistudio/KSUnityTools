@@ -34,36 +34,17 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return best;
         }
 
-        internal static void Garments(KSClothesSlide s)
+        internal static bool IsNever(string name) => Words(name).Any(w => Never.Contains(w));
+        internal static bool IsStiff(string name) => Words(name).Any(w => Stiff.Contains(w));
+        internal static KSTouchFolds.Fabric Fabric(Renderer r) => KSTouchFoldsWindow.FabricOf(new[] { r.name }.Concat(r.sharedMaterials.Where(m => m != null).Select(m => m.name)).ToArray());
+
+        /// <summary>Adds every garment that can slide and is not in the settings yet.</summary>
+        internal static void Garments(KSClothesSlide s) { using (var scan = new KSSlideScan(s.gameObject, s.body)) Garments(s, scan); }
+
+        internal static void Garments(KSClothesSlide s, KSSlideScan scan)
         {
             var have = new HashSet<SkinnedMeshRenderer>(s.garments.Where(g => g != null && g.renderer != null).Select(g => g.renderer));
-            var sk = KSTouchBuilder.ReadSkeleton(s.gameObject);
-            foreach (var r in s.gameObject.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-            {
-                if (r == null || r == s.body || r.sharedMesh == null || have.Contains(r)) continue;
-                var words = Words(r.name);
-                if (words.Any(w => Never.Contains(w))) continue;
-                if (words.Any(w => Stiff.Contains(w))) continue;
-                var sides = KSSlideGeometry.Sides(r, sk, KSClothesSlide.Limb.Auto, out _);
-                if (sides.Count == 0) continue;
-                try
-                {
-                    using (var worn = KSSlideGeometry.Read(r, sk))
-                        if (!sides.Any(side => KSSlideGeometry.Build(sk, side.Limb) is KSSlideGeometry.Chain chain && KSSlideGeometry.IsTube(worn, chain, side, sk))) continue;
-                }
-                catch (InvalidOperationException) { continue; }
-                s.garments.Add(new KSClothesSlide.Garment { renderer = r, limb = KSClothesSlide.Limb.Auto, name = Clean(r.name),
-                    fabric = KSTouchFoldsWindow.FabricOf(new[] { r.name }.Concat(r.sharedMaterials.Where(m => m != null).Select(m => m.name)).ToArray()) });
-                have.Add(r);
-            }
-        }
-
-        private static string Clean(string name)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (char c in name) if (c < 128 && char.IsLetterOrDigit(c)) sb.Append(c);
-            var r = sb.ToString();
-            return r.Length > 0 ? r.Substring(0, Mathf.Min(r.Length, 16)) : "Garment";
+            foreach (var part in scan.Parts) if (part.Suggested && !have.Contains(part.Renderer)) scan.Set(s, part, true);
         }
     }
 }

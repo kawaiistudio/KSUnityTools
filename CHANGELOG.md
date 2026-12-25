@@ -6,6 +6,14 @@ All notable changes to KS Unity Tools are documented here.
 
 **Clothes Slide: pull a stocking, a sleeve or a glove down by hand.** The window is in `Kawaii Studio > VRC > Clothes Slide`. Like
 Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the controller and the menus do not change.
+- **Drop the avatar in.** A prefab from the project or an object of the scene: it is scanned in a second, and everything that can
+  slide is painted on it in the Scene view. Click a sleeve there, or tick it in the list, left and right on their own. Outfits
+  that are switched off are found too, and so are the sleeves and socks of an outfit made of a single mesh.
+- **.anim files, if you want them.** One button makes a ready copy of the avatar with one `.anim` per arm or leg, the PhysBones to
+  grab, the constraints, the controller and the menu, in a folder of its own. The avatar it comes from is not changed, and files
+  made before are never written over. Without the button, all of this is still added by itself at each upload.
+- **Outfits set up with Modular Avatar** are found before they are joined to the avatar, and slide once they are.
+- Everything it says, checks and errors included, is in the seven languages of KS Unity Tools.
 - **Real fabric.** The folds come from a cloth simulation made in Blender: a hand holds the hem, the fabric bunches in soft
   rolls under it, and the rest of the garment stays smooth and in place until the roll reaches it. Three fabrics: thin,
   soft and thick. Chains, gems and bows sewn on the garment hang over the folds.

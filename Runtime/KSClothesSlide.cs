@@ -25,6 +25,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public SkinnedMeshRenderer renderer;
             [Tooltip("Auto: found from the garment's own skin weights.")]
             public Limb limb = Limb.Auto;
+            [Tooltip("One piece of the mesh, by its first vertex, when the outfit is a single mesh. -1: all of it.")]
+            public int piece = -1;
             [Tooltip("How many shapes the slide goes through. More follows the body better and costs more memory.")]
             [Range(3, 12)] public int steps = 8;
             [Tooltip("How far it goes, as a share of the way to the wrist or the ankle. 1: all the way.")]

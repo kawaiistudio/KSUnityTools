@@ -18,6 +18,8 @@ namespace KawaiiStudio.VRC.TouchFolds
         {
             public string Json;
             public bool Protected;
+            /// <summary>The garments whose slide is saved on this avatar, and how many vertices they had without it.</summary>
+            public List<(SkinnedMeshRenderer renderer, int worn)> Slid = new List<(SkinnedMeshRenderer, int)>();
             public List<(Renderer renderer, int slot, Material material, KSTouchFolds.Surface surface)> Surfaces = new List<(Renderer, int, Material, KSTouchFolds.Surface)>();
         }
 
@@ -32,6 +34,8 @@ namespace KawaiiStudio.VRC.TouchFolds
             var note = c != null && (c.skin || c.clothes) ? Note(c) : null;
             var sliding = ClothesSlide.KSSlideFolds.Surfaces(avatarGameObject);
             if (sliding.Count > 0) note = With(note, sliding);
+            var saved = avatarGameObject.GetComponent<ClothesSlide.KSSlideSaved>();
+            if (note != null && saved != null) note.Slid.AddRange(saved.garments.Where(g => g != null && g.renderer != null).Select(g => (g.renderer, g.worn)));
             if (note != null) Notes[avatarGameObject.GetInstanceID()] = note;
             return true;
         }
@@ -175,6 +179,8 @@ namespace KawaiiStudio.VRC.TouchFolds
                     if (path == null) { path = AssetDatabase.GenerateUniqueAssetPath(BuildFolder + "/Touch & Folds.asset"); AssetDatabase.CreateAsset(o, path); }
                     else AssetDatabase.AddObjectToAsset(o, path);
                 }, noted.Protected);
+                foreach (var (slid, worn) in noted.Slid)
+                    if (slid != null && slid.sharedMesh != null) { ClothesSlide.KSSlideGeometry.Quiet(slid.sharedMesh, worn); EditorUtility.SetDirty(slid.sharedMesh); }
                 if (path != null) AssetDatabase.SaveAssets();
                 foreach (string l in lost.Distinct()) report.Warnings.Add($"\"{l}\" is not on the avatar any more when it is uploaded: it has no effect.");
                 return report;

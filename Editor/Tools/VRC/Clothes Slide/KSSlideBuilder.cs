@@ -12,6 +12,7 @@ using VRC.SDK3.Dynamics.PhysBone.Components;
 using PB = global::VRC.Dynamics.VRCPhysBoneBase;
 using ConstraintSource = global::VRC.Dynamics.VRCConstraintSource;
 using KawaiiStudio.VRC.TouchFolds;
+using static KawaiiStudio.VRC.ClothesSlide.KSSlideText;
 
 namespace KawaiiStudio.VRC.ClothesSlide
 {
@@ -43,6 +44,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal sealed class Side
         {
             public string Key, Parameter;
+            public string Garment, Label;       // the menu switch it goes with, and its name there: a pair has one
+            public string Switch => "KS_SlideOn_" + Garment;
             public KSSlideGeometry.Plan Plan;
             public VRCPhysBone Handle;
             public Transform[] Bands;
@@ -69,18 +72,19 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             var report = new KSSlideReport();
             var sk = KSTouchBuilder.ReadSkeleton(avatar);
-            if (!sk.Humanoid) { report.Warnings.Add("This avatar has no humanoid rig: Clothes Slide needs one."); return report; }
+            if (!sk.Humanoid) { report.Warnings.Add(Say("This avatar has no humanoid rig: Clothes Slide needs one.")); return report; }
             var body = s.body;
-            if (body == null || body.sharedMesh == null) { report.Warnings.Add("No body mesh: nothing to slide along."); return report; }
+            if (body == null || body.sharedMesh == null) { report.Warnings.Add(Say("No body mesh: nothing to slide along.")); return report; }
 
             var usedKeys = new HashSet<string>();
-            foreach (var g in s.garments)
+            // an outfit in one mesh can have several garments: they are built together
+            foreach (var same in s.garments.Where(g => g != null && g.renderer != null && g.renderer != body && g.renderer.transform.IsChildOf(avatar.transform)).GroupBy(g => g.renderer).ToList())
             {
-                if (g == null || g.renderer == null || g.renderer == body || !g.renderer.transform.IsChildOf(avatar.transform)) continue;
-                var sides = KSSlideGeometry.Sides(g.renderer, sk, g.limb, out string why);
-                if (sides.Count == 0) { report.Warnings.Add($"{g.renderer.name}: left as it is, {why}."); continue; }
-                try { Build(avatar, body, g, sides, sk, Unique(g.Key, usedKeys), keep, report); }
-                catch (Exception e) { report.Warnings.Add($"{g.renderer.name}: {e.Message}"); Debug.LogException(e); }
+                var chosen = Chosen(same, sk, (g, why) => report.Warnings.Add(Say("{0}: left as it is, {1}.", g.renderer.name, why)));
+                if (chosen.Count == 0) continue;
+                var keys = chosen.Select(x => x.g).Distinct().ToDictionary(g => g, g => Unique(g.Key, usedKeys));
+                try { Build(avatar, body, same.Key, chosen, keys, sk, keep, report); }
+                catch (Exception e) { report.Warnings.Add($"{same.Key.name}: {e.Message}"); Debug.LogException(e); }
             }
             if (report.Items.Count == 0) return report;
 
@@ -90,28 +94,52 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return report;
         }
 
-        private static void Build(GameObject avatar, SkinnedMeshRenderer body, KSClothesSlide.Garment g, List<KSSlideGeometry.Side> sides,
-                                  KSTouchBuilder.Skeleton sk, string key, Action<UnityEngine.Object> keep, KSSlideReport report)
+        /// <summary>What slides on one mesh: the sides of each garment that names it, none of them twice.</summary>
+        internal static List<(KSClothesSlide.Garment g, KSSlideGeometry.Side side)> Chosen(IEnumerable<KSClothesSlide.Garment> same, KSTouchBuilder.Skeleton sk, Action<KSClothesSlide.Garment, string> refused)
         {
-            var worn = KSSlideGeometry.Read(g.renderer, sk);
-            try
+            var all = new List<(KSClothesSlide.Garment g, KSSlideGeometry.Side side)>();
+            foreach (var g in same)
             {
-                sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
-                worn = KSSlideGeometry.Refine(worn, g.renderer, body, sides, sk, Longest * sk.Size);
-                var plans = new List<KSSlideGeometry.Plan>();
+                var sides = KSSlideGeometry.Sides(g.renderer, sk, g.limb, g.piece, out string why);
+                if (sides.Count == 0) { refused(g, why); continue; }
+                if (sides.Count > 1) using (var worn = KSSlideGeometry.Read(g.renderer, sk)) sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
                 foreach (var side in sides)
                 {
+                    if (all.Any(x => x.side.Limb == side.Limb && Enumerable.Range(0, side.Mine.Length).Any(v => side.Mine[v] && x.side.Mine[v]))) { refused(g, "it is in the list twice"); continue; }
+                    all.Add((g, side));
+                }
+            }
+            return all;
+        }
+
+        private static void Build(GameObject avatar, SkinnedMeshRenderer body, SkinnedMeshRenderer renderer, List<(KSClothesSlide.Garment g, KSSlideGeometry.Side side)> chosen,
+                                  Dictionary<KSClothesSlide.Garment, string> keys, KSTouchBuilder.Skeleton sk, Action<UnityEngine.Object> keep, KSSlideReport report)
+        {
+            var worn = KSSlideGeometry.Read(renderer, sk);
+            try
+            {
+                worn = KSSlideGeometry.Refine(worn, renderer, body, chosen.Select(x => x.side).ToList(), sk, Longest * sk.Size);
+                var plans = new List<KSSlideGeometry.Plan>();
+                var of = new Dictionary<KSSlideGeometry.Plan, (KSClothesSlide.Garment g, string key)>();
+                var names = new HashSet<string>();
+                foreach (var (g, side) in chosen)
+                {
                     var chain = KSSlideGeometry.Build(sk, side.Limb);
-                    if (chain == null) { report.Warnings.Add($"{g.renderer.name}: could not read the limb from the rig."); continue; }
-                    plans.Add(KSSlideGeometry.Slide(worn, body, chain, side, g, sk));
+                    if (chain == null) { report.Warnings.Add(Say("{0}: the arm or the leg could not be read from the rig.", renderer.name)); continue; }
+                    var plan = KSSlideGeometry.Slide(worn, body, chain, side, g, sk);
+                    of[plan] = (g, keys[g] + side.Suffix);
+                    // the shapes of two garments in one mesh have names of their own
+                    string name = side.Suffix; int no = 2;
+                    while (!names.Add(side.Suffix)) side.Suffix = name + "_" + no++ + "_";
+                    plans.Add(plan);
                 }
                 if (plans.Count == 0) return;
 
-                var item = new KSSlideReport.Item { Key = key, Renderer = g.renderer };
+                var item = new KSSlideReport.Item { Key = keys[of[plans[0]].g], Renderer = renderer };
                 var toWorld = sk.ToAvatar.inverse;
                 foreach (var plan in plans)
                 {
-                    var side = new KSSlideReport.Side { Key = key + plan.Side.Suffix, Plan = plan };
+                    var side = new KSSlideReport.Side { Key = of[plan].key, Garment = keys[of[plan].g], Label = of[plan].g.Key, Plan = plan };
                     side.Parameter = "KS_H_" + side.Key;
                     Bands(avatar, side, toWorld);
                     item.Sides.Add(side);
@@ -123,18 +151,18 @@ namespace KawaiiStudio.VRC.ClothesSlide
                         bare.When.Add((item, side, from));
                         side.Skin.Add(bare);
                     }
-                    foreach (string w in plan.Warnings) report.Warnings.Add($"{g.renderer.name}: {w}");
+                    foreach (string w in plan.Warnings) report.Warnings.Add($"{renderer.name}: {w}");
                 }
 
                 var mesh = KSSlideGeometry.Compose(worn, plans, item.Sides.Select(x => x.Bands).ToList(), sk, out var bones);
                 keep(mesh);
-                item.Folds = KSTouchBuilder.Baked.TryGetValue(g.renderer.sharedMesh, out _);
+                item.Folds = KSTouchBuilder.Baked.TryGetValue(renderer.sharedMesh, out _);
                 item.Renderer.sharedMesh = mesh;
                 item.Renderer.bones = bones;
 
                 foreach (var side in item.Sides)
                 {
-                    side.Handle = Handle(avatar, item.Renderer.transform, side.Plan, g, side.Key, sk);
+                    side.Handle = Handle(avatar, item.Renderer.transform, side.Plan, of[side.Plan].g, side.Key, sk);
                     side.Handle.parameter = side.Parameter;
                     report.Built.Add($"{side.Key}: {side.Plan.Chain.Limb}, {side.Plan.Steps} steps, {side.Plan.Distance * 100f:F0} cm");
                 }
@@ -187,25 +215,28 @@ namespace KawaiiStudio.VRC.ClothesSlide
             for (int j = 0; j < side.Bands.Length; j++)
             {
                 var w = plan.Bands[j].Weights;
-                var position = Vector3.zero;
-                var turn = Vector4.zero;
-                var first = side.Anchors[j][0].rotation;
-                float total = 0f;
-                for (int a = 0; a < side.Anchors[j].Length; a++)
-                {
-                    int source = side.Used[j][a];
-                    float value = Mathf.Lerp(w[k][source], w[k + 1][source], f);
-                    var anchor = side.Anchors[j][a];
-                    var q = anchor.rotation;
-                    float sign = Quaternion.Dot(q, first) < 0f ? -value : value;
-                    position += anchor.position * value;
-                    turn += new Vector4(q.x, q.y, q.z, q.w) * sign;
-                    total += value;
-                }
-                if (total <= 0f) continue;
-                turn.Normalize();
-                side.Bands[j].SetPositionAndRotation(position / total, new Quaternion(turn.x, turn.y, turn.z, turn.w));
+                Place(side.Bands[j], side.Anchors[j], side.Used[j].Select(source => Mathf.Lerp(w[k][source], w[k + 1][source], f)).ToArray());
             }
+        }
+
+        /// <summary>A guide bone between what it follows, by weight.</summary>
+        internal static void Place(Transform band, IReadOnlyList<Transform> anchors, IReadOnlyList<float> weights)
+        {
+            var position = Vector3.zero;
+            var turn = Vector4.zero;
+            var first = anchors[0].rotation;
+            float total = 0f;
+            for (int a = 0; a < anchors.Count; a++)
+            {
+                var q = anchors[a].rotation;
+                float sign = Quaternion.Dot(q, first) < 0f ? -weights[a] : weights[a];
+                position += anchors[a].position * weights[a];
+                turn += new Vector4(q.x, q.y, q.z, q.w) * sign;
+                total += weights[a];
+            }
+            if (total <= 0f) return;
+            turn.Normalize();
+            band.SetPositionAndRotation(position / total, new Quaternion(turn.x, turn.y, turn.z, turn.w));
         }
 
         /// <summary>One side at <paramref name="t"/> (0..1) of the slide: what the animator and the constraints do in game.</summary>
@@ -251,10 +282,14 @@ namespace KawaiiStudio.VRC.ClothesSlide
             pb.limitType = PB.LimitType.None;
             pb.radius = 0.04f * size;
             pb.allowCollision = PB.AdvancedBool.False;
-            pb.allowGrabbing = PB.AdvancedBool.True;
-            pb.allowPosing = g.staysInPlace ? PB.AdvancedBool.True : PB.AdvancedBool.False;
-            pb.grabFilter = new PB.PermissionFilter { allowSelf = true, allowOthers = g.others };
-            pb.poseFilter = new PB.PermissionFilter { allowSelf = true, allowOthers = g.others };
+            // the filters below only count with "Other": with "True" everyone may
+            pb.allowGrabbing = g.others ? PB.AdvancedBool.True : PB.AdvancedBool.Other;
+            pb.allowPosing = !g.staysInPlace ? PB.AdvancedBool.False : pb.allowGrabbing;
+            // from the component's own: a filter made empty lets no kind of content in, the wearer's hands included
+            var who = pb.grabFilter;
+            who.allowSelf = true;
+            who.allowOthers = g.others;
+            pb.grabFilter = pb.poseFilter = who;
             pb.grabMovement = 1f;
             pb.snapToHand = false;
             // stretch reaches 1 when the hand has gone the whole way along the limb
@@ -270,12 +305,12 @@ namespace KawaiiStudio.VRC.ClothesSlide
         /// <summary>A copy of the avatar's FX controller in the build folder: the one in the project is never written.</summary>
         private static AnimatorController Fx(VRCAvatarDescriptor descriptor, string folder, KSSlideReport report)
         {
-            if (descriptor == null) { report.Warnings.Add("No avatar descriptor: the slide meshes are built, but nothing drives them."); return null; }
+            if (descriptor == null) { report.Warnings.Add(Say("No avatar descriptor: the slide meshes are built, but nothing drives them.")); return null; }
             var layers = descriptor.baseAnimationLayers;
             int index = layers == null ? -1 : Array.FindIndex(layers, l => l.type == VRCAvatarDescriptor.AnimLayerType.FX);
-            if (index < 0) { report.Warnings.Add("This avatar has no FX playable layer: open its descriptor once, then try again."); return null; }
+            if (index < 0) { report.Warnings.Add(Say("This avatar has no FX playable layer: open its descriptor once, then try again.")); return null; }
             var mine = !layers[index].isDefault ? layers[index].animatorController : null;
-            if (mine != null && !(mine is AnimatorController)) { report.Warnings.Add("The avatar's FX is an override controller, which cannot take more layers: nothing drives the slide."); return null; }
+            if (mine != null && !(mine is AnimatorController)) { report.Warnings.Add(Say("The avatar's FX is an override controller, which cannot take more layers: nothing drives the slide.")); return null; }
 
             KawaiiStudioPaths.EnsureFolder(folder);
             string path = AssetDatabase.GenerateUniqueAssetPath(folder + "/Clothes Slide FX.controller");
@@ -309,13 +344,14 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var parameters = addMenu ? CopyParameters(descriptor, keep) : null;
             var menu = addMenu ? SubMenu("Clothes Slide", keep) : null;
             var page = menu;
-            int left = report.Items.Count;
-            foreach (var item in report.Items)
+            var garments = report.Items.SelectMany(item => item.Sides.GroupBy(side => side.Garment).Select(pair => (item, pair))).ToList();
+            int left = garments.Count;
+            foreach (var (item, pair) in garments)
             {
                 string on = null;
                 if (menu != null)
                 {
-                    on = "KS_SlideOn_" + item.Key;
+                    on = pair.First().Switch;
                     AddBool(fx, on, true);
                     AddExprBool(parameters, on);
                     // eight to a page: the last place of a full page leads to the next one
@@ -325,10 +361,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
                         page.controls.Add(new VRCExpressionsMenu.Control { name = "More", type = VRCExpressionsMenu.Control.ControlType.SubMenu, subMenu = next });
                         page = next;
                     }
-                    page.controls.Add(new VRCExpressionsMenu.Control { name = item.Key, type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = on } });
+                    page.controls.Add(new VRCExpressionsMenu.Control { name = pair.First().Label, type = VRCExpressionsMenu.Control.ControlType.Toggle, parameter = new VRCExpressionsMenu.Control.Parameter { name = on } });
                     left--;
                 }
-                foreach (var side in item.Sides)
+                foreach (var side in pair)
                 {
                     AddFloat(fx, side.Parameter + "_Stretch");
                     SideLayer(avatar, fx, item, side, on, writeDefaults);
@@ -341,7 +377,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 EditorUtility.SetDirty(parameters);
                 report.ParameterBits = Cost(parameters);
                 if (report.ParameterBits > VRCExpressionParameters.MAX_PARAMETER_COST)
-                    report.Warnings.Add($"The expression parameters now cost {report.ParameterBits} of {VRCExpressionParameters.MAX_PARAMETER_COST} bits: turn the menu of Clothes Slide off.");
+                    report.Warnings.Add(Say("The expression parameters now cost {0} of {1} bits: turn the menu of Clothes Slide off.", report.ParameterBits, VRCExpressionParameters.MAX_PARAMETER_COST));
             }
             EditorUtility.SetDirty(fx);
         }
@@ -430,9 +466,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var bareState = State(c, machine, "bare", Clip(" bare", 0f), 2, writeDefaults && !driven);
             machine.defaultState = covered;
             var back = new List<List<(AnimatorConditionMode, float, string)>> { new List<(AnimatorConditionMode, float, string)>() };
-            foreach (var (item, side, from) in bare.When)
+            foreach (var (_, side, from) in bare.When)
             {
-                string stretch = side.Parameter + "_Stretch", on = menu ? "KS_SlideOn_" + item.Key : null;
+                string stretch = side.Parameter + "_Stretch", on = menu ? side.Switch : null;
                 var past = (AnimatorConditionMode.Greater, from, stretch);
                 if (on != null) Go(c, covered, bareState, past, (AnimatorConditionMode.If, 0f, on)); else Go(c, covered, bareState, past);
                 // back when none of them is past it any more
@@ -529,7 +565,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     page.controls = new List<VRCExpressionsMenu.Control>(last.subMenu.controls) { mine };
                     keep(page);
                     copy.controls[VRCExpressionsMenu.MAX_CONTROLS - 1] = new VRCExpressionsMenu.Control { name = last.name, icon = last.icon, type = last.type, parameter = last.parameter, value = last.value, style = last.style, subMenu = page, subParameters = last.subParameters, labels = last.labels };
-                    report.Warnings.Add($"The avatar's first menu page is full: \"Clothes Slide\" is in \"{last.name}\".");
+                    report.Warnings.Add(Say("The avatar's first menu page is full: \"Clothes Slide\" is in \"{0}\".", last.name));
                 }
                 else
                 {
@@ -540,7 +576,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     copy.controls.RemoveRange(first, copy.controls.Count - first);
                     more.controls.Add(mine);
                     copy.controls.Add(new VRCExpressionsMenu.Control { name = "More", type = VRCExpressionsMenu.Control.ControlType.SubMenu, subMenu = more });
-                    report.Warnings.Add($"The avatar's first menu page is full: on the uploaded avatar, \"{more.controls[0].name}\" and \"Clothes Slide\" are together in \"More\".");
+                    report.Warnings.Add(Say("The avatar's first menu page is full: on the uploaded avatar, \"{0}\" and \"Clothes Slide\" are together in \"More\".", more.controls[0].name));
                 }
             }
             else copy.controls.Add(mine);
@@ -592,7 +628,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             var clean = new string(key.Where(c => c < 128 && char.IsLetterOrDigit(c)).ToArray());
             if (clean.Length == 0) clean = "Garment";
-            if (clean.Length > 24) clean = clean.Substring(0, 24);
+            if (clean.Length > 32) clean = clean.Substring(0, 32);
             string name = clean; int n = 2;
             while (!used.Add(name)) name = clean + n++;
             return name;

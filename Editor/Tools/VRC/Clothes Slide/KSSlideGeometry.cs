@@ -5,6 +5,7 @@ using System.Linq;
 using Unity.Collections;
 using UnityEngine;
 using KawaiiStudio.VRC.TouchFolds;
+using static KawaiiStudio.VRC.ClothesSlide.KSSlideText;
 
 namespace KawaiiStudio.VRC.ClothesSlide
 {
@@ -112,7 +113,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             c.N[0] = first.normalized;
             for (int k = 1; k < 3; k++) c.N[k] = (Quaternion.FromToRotation(c.U[k - 1], c.U[k]) * c.N[k - 1]).normalized;
             for (int k = 0; k < 3; k++) c.B[k] = Vector3.Cross(c.U[k], c.N[k]).normalized;
-            foreach (var kv in sk.Regions) if (regions.Contains(kv.Value.region) && kv.Value.side == c.Side) c.Region.Add(kv.Key);
+            foreach (var kv in KSSlideRig.Of(sk).Regions) if (regions.Contains(kv.Value.region) && kv.Value.side == c.Side) c.Region.Add(kv.Key);
             foreach (var b in c.Bones) c.Region.Add(b);
             return c;
         }
@@ -134,52 +135,52 @@ namespace KawaiiStudio.VRC.ClothesSlide
         /// The sides a garment slides along, from where its skin weights go. Nothing for a mesh that also covers the hips or
         /// the chest, or arms and legs at once: this tool is for sleeves, gloves, socks and stockings.
         /// </summary>
-        internal static List<Side> Sides(SkinnedMeshRenderer garment, KSTouchBuilder.Skeleton sk, KSClothesSlide.Limb chosen, out string why)
+        internal static List<Side> Sides(SkinnedMeshRenderer garment, KSTouchBuilder.Skeleton sk, KSClothesSlide.Limb chosen, out string why) => Sides(garment, sk, chosen, -1, out why);
+
+        /// <summary>The same, for one piece of the mesh only when <paramref name="piece"/> names one.</summary>
+        internal static List<Side> Sides(SkinnedMeshRenderer garment, KSTouchBuilder.Skeleton sk, KSClothesSlide.Limb chosen, int piece, out string why)
         {
             why = null;
             var sides = new List<Side>();
-            if (!sk.Humanoid) { why = "the avatar has no humanoid rig"; return sides; }
-            if (garment == null || garment.sharedMesh == null) { why = "it has no mesh"; return sides; }
+            if (piece >= 0)
+            {
+                var part = KSSlidePieces.Find(garment, sk).FirstOrDefault(x => x.First == piece);
+                if (part == null) { why = Say("this piece of it is not there any more, scan the avatar again"); return sides; }
+                sides.Add(new Side { Limb = part.Limb, Mine = part.Mine });
+                return sides;
+            }
+            if (!sk.Humanoid) { why = Say("the avatar has no humanoid rig"); return sides; }
+            if (garment == null || garment.sharedMesh == null) { why = Say("it has no mesh"); return sides; }
             var mesh = KSTouchBuilder.Readable(garment.sharedMesh);
             try
             {
-                var bones = garment.bones;
-                var regions = KSSlideRig.Of(sk).Regions;
-                var counts = mesh.GetBonesPerVertex();
-                var all = mesh.GetAllBoneWeights();
-                if (counts.Length != mesh.vertexCount) { why = "it is not skinned to bones"; return sides; }
-                var weight = new float[mesh.vertexCount, 4];      // left leg, right leg, left arm, right arm
-                var sum = new float[4];
-                float trunk = 0f, total = 0f;
-                for (int v = 0, k = 0; v < counts.Length; v++)
-                    for (int j = 0; j < counts[v]; j++, k++)
-                    {
-                        var w = all[k];
-                        if (w.boneIndex >= bones.Length || bones[w.boneIndex] == null || !regions.TryGetValue(bones[w.boneIndex], out var r)) continue;
-                        total += w.weight;
-                        int limb;
-                        switch (r.region)
-                        {
-                            case KSTouchBuilder.Region.LegUpper: case KSTouchBuilder.Region.LegLower: limb = r.side; break;
-                            case KSTouchBuilder.Region.ArmUpper: case KSTouchBuilder.Region.ArmLower: case KSTouchBuilder.Region.Hand: limb = 2 + r.side; break;
-                            default: trunk += w.weight; continue;
-                        }
-                        weight[v, limb] += w.weight;
-                        sum[limb] += w.weight;
-                    }
-                if (total <= 0f) { why = "its skin weights are on no bone of the body"; return sides; }
+                var weight = LimbWeights(mesh, garment.bones, sk);
+                if (weight == null) { why = Say("it is not skinned to bones"); return sides; }
+                var sum = new float[5];
+                for (int v = 0; v < mesh.vertexCount; v++) for (int k = 0; k < 5; k++) sum[k] += weight[v, k];
+                float trunk = sum[4], total = sum.Sum();
+                if (total <= 0f) { why = Say("its skin weights are on no bone of the body"); return sides; }
                 float legs = sum[0] + sum[1], arms = sum[2] + sum[3];
-                if (trunk > total * 0.25f) { why = "it covers the hips or the chest: Clothes Slide is only for sleeves, gloves, socks and stockings"; return sides; }
-                if (legs > total * 0.2f && arms > total * 0.2f) { why = "it covers arms and legs at once: split it into separate meshes"; return sides; }
+                if (trunk > total * 0.25f) { why = Say("it covers the hips or the chest: Clothes Slide is only for sleeves, gloves, socks and stockings"); return sides; }
+                if (legs > total * 0.2f && arms > total * 0.2f) { why = Say("it covers arms and legs at once: split it into separate meshes"); return sides; }
                 bool isLeg = legs >= arms;
                 if (chosen != KSClothesSlide.Limb.Auto) isLeg = chosen == KSClothesSlide.Limb.LeftLeg || chosen == KSClothesSlide.Limb.RightLeg;
                 int first = isLeg ? 0 : 2;
                 float left = sum[first], right = sum[first + 1];
-                if (left + right <= 0f) { why = "it is not on the chosen limb"; return sides; }
+                if (left + right <= 0f) { why = Say("it is not on the chosen limb"); return sides; }
                 // one side may be much shorter than the other: a stocking and a sock
                 bool pair = Mathf.Min(left, right) > (left + right) * 0.05f;
 
                 var rest = mesh.vertices;
+                if (pair)
+                {
+                    // tights, trousers, a bolero: both sides in one piece of cloth, which would tear in the middle
+                    var of1 = KSSlidePieces.Islands(rest, mesh.triangles);
+                    var both = new Dictionary<int, Vector2>();
+                    for (int v = 0; v < rest.Length; v++) { both.TryGetValue(of1[v], out var b); both[of1[v]] = b + new Vector2(weight[v, first], weight[v, first + 1]); }
+                    if (both.Values.Any(b => b.x + b.y > (left + right) * 0.2f && Mathf.Min(b.x, b.y) > (b.x + b.y) * 0.1f))
+                    { why = Say("it goes round the hips or the chest in one piece: Clothes Slide is only for sleeves, gloves, socks and stockings"); return sides; }
+                }
                 var of = new int[rest.Length];
                 for (int v = 0; v < rest.Length; v++)
                     of[v] = weight[v, first] == weight[v, first + 1] ? (rest[v].x <= 0f ? 0 : 1) : weight[v, first] > weight[v, first + 1] ? 0 : 1;
@@ -204,6 +205,30 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 return sides;
             }
             finally { UnityEngine.Object.DestroyImmediate(mesh); }
+        }
+
+        /// <summary>Per vertex, how much of it is on the left leg, the right leg, the left arm, the right arm and the rest of the body.</summary>
+        internal static float[,] LimbWeights(Mesh mesh, Transform[] bones, KSTouchBuilder.Skeleton sk)
+        {
+            var regions = KSSlideRig.Of(sk).Regions;
+            var counts = mesh.GetBonesPerVertex();
+            var all = mesh.GetAllBoneWeights();
+            if (counts.Length != mesh.vertexCount) return null;
+            var weight = new float[mesh.vertexCount, 5];
+            for (int v = 0, k = 0; v < counts.Length; v++)
+                for (int j = 0; j < counts[v]; j++, k++)
+                {
+                    var w = all[k];
+                    if (w.boneIndex >= bones.Length || bones[w.boneIndex] == null || !regions.TryGetValue(bones[w.boneIndex], out var r)) continue;
+                    int limb = 4;
+                    switch (r.region)
+                    {
+                        case KSTouchBuilder.Region.LegUpper: case KSTouchBuilder.Region.LegLower: limb = r.side; break;
+                        case KSTouchBuilder.Region.ArmUpper: case KSTouchBuilder.Region.ArmLower: case KSTouchBuilder.Region.Hand: limb = 2 + r.side; break;
+                    }
+                    weight[v, limb] += w.weight;
+                }
+            return weight;
         }
 
         // ------------------------------------------------------------------ the body
@@ -305,7 +330,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             w.All = mesh.GetAllBoneWeights().ToArray();
             w.Bones = garment.bones.ToList();
             w.Binds = mesh.bindposes.ToList();
-            if (w.Binds.Count == 0 || w.Counts.Length != n) { w.Dispose(); throw new InvalidOperationException("the mesh is not skinned to bones"); }
+            if (w.Binds.Count == 0 || w.Counts.Length != n) { w.Dispose(); throw new InvalidOperationException(Say("the mesh is not skinned to bones")); }
             while (w.Binds.Count < w.Bones.Count) w.Binds.Add(Matrix4x4.identity);
             var carried = new float[Mathf.Max(w.Bones.Count, 1)];
             foreach (var x in w.All) if (x.boneIndex < carried.Length) carried[x.boneIndex] += x.weight;
@@ -865,7 +890,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var S = plan.S = new float[n]; var Rad = new float[n]; var Ang = new float[n];
             for (int i = 0; i < n; i++) chain.Locate(w.Rest[i], out S[i], out Rad[i], out Ang[i]);
             var sorted = Enumerable.Range(0, n).Where(i => mine[i]).Select(i => S[i]).OrderBy(x => x).ToArray();
-            if (sorted.Length < 3) throw new InvalidOperationException("no face of the mesh is on this limb");
+            if (sorted.Length < 3) throw new InvalidOperationException(Say("no face of the mesh is on this limb"));
             Ends(sorted, out float top, out float bottom);
             // the fabric gathers at the wrist or the ankle: what is on the hand or the foot stays there
             float end = chain.End;
@@ -896,7 +921,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             float distance = room * Mathf.Clamp(g.distance, 0.2f, 1f);
             plan.Top = top; plan.Bottom = bottom; plan.Distance = distance;
             plan.Joint = Enumerable.Range(0, 16).Average(k => profile.At(chain.S[1], k * Mathf.PI / 8f));
-            if (room < 0.03f * size) plan.Warnings.Add("it sits at the wrist or the ankle already, there is almost nowhere to slide.");
+            if (room < 0.03f * size) plan.Warnings.Add(Say("it sits at the wrist or the ankle already, there is almost nowhere to slide."));
 
             foreach (var kv in flesh.Hidden)
             {
@@ -1296,21 +1321,42 @@ namespace KawaiiStudio.VRC.ClothesSlide
             mesh.bounds = mesh0.bounds;
             // Touch & Folds wrote where each vertex is as worn, and how it answers: the copy that slides is not touched and does not
             // fold with a joint it has left; its own folds are in its shape
-            if (KSTouchBuilder.Baked.TryGetValue(w.Source, out var channels))
-                for (int slot = 3; slot < 8; slot++)
-                {
-                    mesh.GetUVs(channels.Channel[slot], uv);
-                    if (uv.Count != total) continue;
-                    for (int v = n; v < total; v++)
-                    {
-                        if (side[v] < 0) continue;
-                        var x = uv[v];
-                        x[channels.Component[slot]] = 0f;
-                        uv[v] = x;
-                    }
-                    mesh.SetUVs(channels.Channel[slot], uv);
-                }
+            if (KSTouchBuilder.Baked.TryGetValue(w.Source, out var channels)) Quiet(mesh, channels, v => v >= n && side[v] >= 0);
             return mesh;
+        }
+
+        private static void Quiet(Mesh mesh, KSChannels channels, Func<int, bool> which)
+        {
+            var uv = new List<Vector4>();
+            for (int slot = 3; slot < 8; slot++)
+            {
+                mesh.GetUVs(channels.Channel[slot], uv);
+                if (uv.Count != mesh.vertexCount) continue;
+                for (int v = 0; v < uv.Count; v++)
+                {
+                    if (!which(v)) continue;
+                    var x = uv[v];
+                    x[channels.Component[slot]] = 0f;
+                    uv[v] = x;
+                }
+                mesh.SetUVs(channels.Channel[slot], uv);
+            }
+        }
+
+        /// <summary>The same for a saved mesh that Touch &amp; Folds has just written: of the vertices after the garment's own
+        /// <paramref name="worn"/> ones, those that a swap brings out are the copy that slides.</summary>
+        internal static void Quiet(Mesh mesh, int worn)
+        {
+            if (!KSTouchBuilder.Baked.TryGetValue(mesh, out var channels)) return;
+            var slides = new bool[mesh.vertexCount];
+            var delta = new Vector3[mesh.vertexCount];
+            for (int s = 0; s < mesh.blendShapeCount; s++)
+            {
+                if (!mesh.GetBlendShapeName(s).StartsWith("KS_Slid_", StringComparison.Ordinal)) continue;
+                mesh.GetBlendShapeFrameVertices(s, 0, delta, null, null);
+                for (int v = worn; v < slides.Length; v++) slides[v] |= delta[v] != Vector3.zero;
+            }
+            Quiet(mesh, channels, v => slides[v]);
         }
 
         private static Vector3 Outward(Chain chain, KSTouchBuilder.Skeleton sk, float s)

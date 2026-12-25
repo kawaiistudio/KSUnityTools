@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using VRC.SDKBase.Editor.BuildPipeline;
+using static KawaiiStudio.VRC.ClothesSlide.KSSlideText;
 
 namespace KawaiiStudio.VRC.ClothesSlide
 {
@@ -37,7 +38,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             {
                 if (g == null || g.renderer == null) continue;
                 string path = KSSlideBuilder.Path(g.renderer.transform, avatar.transform);
-                saved.garments.Add(new SavedGarment { renderer = path, limb = (int)g.limb, steps = g.steps, distance = g.distance, bunching = g.bunching, gap = g.gap, staysInPlace = g.staysInPlace, others = g.others, folds = g.folds, fabric = (int)g.fabric, name = g.name });
+                saved.garments.Add(new SavedGarment { renderer = path, piece = g.piece, limb = (int)g.limb, steps = g.steps, distance = g.distance, bunching = g.bunching, gap = g.gap, staysInPlace = g.staysInPlace, others = g.others, folds = g.folds, fabric = (int)g.fabric, name = g.name });
             }
             noted.Json = JsonUtility.ToJson(saved);
             return noted;
@@ -51,7 +52,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         }
 
         [Serializable] private sealed class Saved { public bool addMenu; public string body; public List<SavedGarment> garments = new List<SavedGarment>(); }
-        [Serializable] private sealed class SavedGarment { public string renderer; public int limb, steps; public float distance, bunching, gap; public bool staysInPlace, others, folds; public int fabric; public string name; }
+        [Serializable] private sealed class SavedGarment { public string renderer; public int limb, steps, piece = -1; public float distance, bunching, gap; public bool staysInPlace, others, folds; public int fabric; public string name; }
 
         internal static KSClothesSlide Rebuild(GameObject avatar, string json, List<string> lost)
         {
@@ -64,7 +65,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             {
                 var r = Find(avatar, g.renderer);
                 if (r == null) { lost.Add(g.renderer); continue; }
-                c.garments.Add(new KSClothesSlide.Garment { renderer = r, limb = (KSClothesSlide.Limb)g.limb, steps = g.steps, distance = g.distance, bunching = g.bunching, gap = g.gap, staysInPlace = g.staysInPlace, others = g.others, folds = g.folds, fabric = (TouchFolds.KSTouchFolds.Fabric)g.fabric, name = g.name });
+                c.garments.Add(new KSClothesSlide.Garment { renderer = r, piece = g.piece, limb = (KSClothesSlide.Limb)g.limb, steps = g.steps, distance = g.distance, bunching = g.bunching, gap = g.gap, staysInPlace = g.staysInPlace, others = g.others, folds = g.folds, fabric = (TouchFolds.KSTouchFolds.Fabric)g.fabric, name = g.name });
             }
             return c;
         }
@@ -132,7 +133,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     else AssetDatabase.AddObjectToAsset(o, path);
                 }, BuildFolder);
                 AssetDatabase.SaveAssets();
-                foreach (string l in lost) report.Warnings.Add($"\"{l}\" is not on the avatar any more when it is uploaded (another tool moved or merged it): it does not slide.");
+                foreach (string l in lost) report.Warnings.Add(Say("\"{0}\" is not on the avatar any more when it is uploaded (another tool moved or merged it): it does not slide.", l));
                 return report;
             }
             finally { UnityEngine.Object.DestroyImmediate(settings.gameObject); }
