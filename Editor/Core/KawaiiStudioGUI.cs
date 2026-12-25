@@ -597,8 +597,22 @@ namespace KawaiiStudio
             Initialize();
             bool hasSub = !string.IsNullOrEmpty(subtitle);
 
-            Rect r = EditorGUILayout.BeginVertical();
-            GUILayout.Space(hasSub ? 60f : 44f);
+            var small = new GUIStyle(EditorStyles.label)
+            {
+                fontSize = 11,
+                wordWrap = true,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(1f, 1f, 1f, 0.9f) }
+            };
+
+            Rect r = EditorGUILayout.BeginVertical(), sub = default;
+            GUILayout.Space(hasSub ? 38f : 44f);
+            if (hasSub)
+            {
+                // a long sentence goes on as many lines as it needs
+                sub = GUILayoutUtility.GetRect(new GUIContent(subtitle), small);
+                GUILayout.Space(8f);
+            }
             EditorGUILayout.EndVertical();
 
             if (Event.current != null && Event.current.type == EventType.Repaint)
@@ -615,13 +629,7 @@ namespace KawaiiStudio
                 });
 
             if (hasSub)
-                GUI.Label(new Rect(r.x, r.y + 38f, r.width, 18f), subtitle,
-                    new GUIStyle(EditorStyles.label)
-                    {
-                        fontSize = 11,
-                        alignment = TextAnchor.MiddleCenter,
-                        normal = { textColor = new Color(1f, 1f, 1f, 0.9f) }
-                    });
+                GUI.Label(sub, subtitle, small);
 
             GUILayout.Space(Space2);
         }

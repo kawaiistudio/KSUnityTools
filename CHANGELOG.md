@@ -32,6 +32,11 @@ Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the c
 - For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking, more for a
   detailed sleeve). An avatar protected by KS Anti-Rip is uploaded without the slide.
 
+**Languages**
+- The PC to Quest Converter and the Prefab Optimizer are fully translated: 122 sentences that still showed in English are now in
+  French, Spanish, German, Japanese, Russian and Chinese.
+- Their longer texts are no longer cut: the preset cards, the buttons and the coloured banners grow with what they say.
+
 ## [3.23.1]
 
 **Skin Touch and Clothes Folds: every VR version of a shader compiles.** VRChat uploads each shader for two ways of drawing both
