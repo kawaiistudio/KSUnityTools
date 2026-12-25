@@ -97,15 +97,21 @@ namespace KawaiiStudio.VRC.TouchFolds
             finally { Times.TryGetValue(what, out long t); Times[what] = t + w.ElapsedMilliseconds; }
         }
 
+        // the other way to draw both eyes: the SDK uploads each shader for the two. It gives the vertex program one more output
+        private const string Instanced = "STEREO_INSTANCING_ON";
+
         private static IEnumerable<string[]> Variants(string lightMode, IEnumerable<string[]> materials)
         {
             string[][] lights;
             switch (lightMode)
             {
-                case "FORWARDBASE": lights = new[] { new[] { "DIRECTIONAL" }, new[] { "DIRECTIONAL", "SHADOWS_SCREEN", "LIGHTPROBE_SH", "VERTEXLIGHT_ON", "UNITY_SINGLE_PASS_STEREO" }, new[] { "DIRECTIONAL", "INSTANCING_ON" } }; break;
-                case "FORWARDADD": lights = new[] { new[] { "POINT" }, new[] { "SPOT", "SHADOWS_DEPTH" }, new[] { "DIRECTIONAL", "UNITY_SINGLE_PASS_STEREO" }, new[] { "POINT", "SHADOWS_CUBE" } }; break;
-                case "SHADOWCASTER": lights = new[] { new[] { "SHADOWS_DEPTH" }, new[] { "SHADOWS_CUBE" }, new[] { "SHADOWS_DEPTH", "INSTANCING_ON" } }; break;
-                default: lights = new[] { new string[0], new[] { "UNITY_SINGLE_PASS_STEREO" }, new[] { "INSTANCING_ON" } }; break;
+                case "FORWARDBASE": lights = new[] { new[] { "DIRECTIONAL" }, new[] { "DIRECTIONAL", "SHADOWS_SCREEN", "LIGHTPROBE_SH", "VERTEXLIGHT_ON", "UNITY_SINGLE_PASS_STEREO" }, new[] { "DIRECTIONAL", "INSTANCING_ON" },
+                    new[] { "DIRECTIONAL", "SHADOWS_SCREEN", "LIGHTPROBE_SH", "VERTEXLIGHT_ON", "FOG_LINEAR", Instanced } }; break;
+                case "FORWARDADD": lights = new[] { new[] { "POINT" }, new[] { "SPOT", "SHADOWS_DEPTH" }, new[] { "DIRECTIONAL", "UNITY_SINGLE_PASS_STEREO" }, new[] { "POINT", "SHADOWS_CUBE" },
+                    new[] { "SPOT", "SHADOWS_DEPTH", "FOG_LINEAR", Instanced } }; break;
+                case "SHADOWCASTER": lights = new[] { new[] { "SHADOWS_DEPTH" }, new[] { "SHADOWS_CUBE" }, new[] { "SHADOWS_DEPTH", "INSTANCING_ON" },
+                    new[] { "SHADOWS_DEPTH", Instanced }, new[] { "SHADOWS_CUBE", Instanced } }; break;
+                default: lights = new[] { new string[0], new[] { "UNITY_SINGLE_PASS_STEREO" }, new[] { "INSTANCING_ON" }, new[] { "FOG_LINEAR", Instanced } }; break;
             }
             var seen = new HashSet<string>();
             foreach (var m in materials.DefaultIfEmpty(new string[0]))
@@ -380,6 +386,17 @@ namespace KawaiiStudio.VRC.TouchFolds
             return includeFirst ? AfterUnityIncludes(code, include) + "\n" + wrapper : code + "\n" + include + wrapper;
         }
 
+        /// <summary>
+        /// The ways to put the wrappers in, best first: (include at the top, shader model 5, code). Below model 5 a vertex has 16
+        /// outputs, and ours are four of them: too many for some shaders, in some variants only. A shader for less than model 3
+        /// keeps its own first, since Unity's code has a simpler branch there.
+        /// </summary>
+        private static IEnumerable<(bool first, bool five, string code)> Ways(string code)
+        {
+            bool modern = Regex.Matches(KSHlsl.StripComments(code), @"^[ \t]*#[ \t]*pragma[ \t]+target[ \t]+(\d)", RegexOptions.Multiline).Cast<Match>().Any(m => m.Groups[1].Value[0] >= '3');
+            return new[] { (false, modern, code), (true, modern, code), (false, !modern, code), (true, !modern, code) };
+        }
+
         private static string AfterUnityIncludes(string code, string include)
         {
             var m = Regex.Match(code, "^#include \"UnityShaderVariables.cginc\"[^\\n]*\\n", RegexOptions.Multiline);
@@ -410,7 +427,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 catch (InvalidOperationException e) { refusals.Add(e.Message); continue; }
 
                 string freed = channels.Protected ? KSSeventh.Free(pass.Code) : pass.Code;
-                foreach (var (first, five, code) in new[] { freed, pass.Code }.Distinct().SelectMany(c => new[] { (false, false, c), (true, false, c), (false, true, c), (true, true, c) }))
+                foreach (var (first, five, code) in new[] { freed, pass.Code }.Distinct().SelectMany(c => Ways(c)))
                 {
                     string program = Program(code, wrapper, "ks_tf_vert", step > 0 ? "ks_tf_frag" : null, first, five);
                     string error = Compile(info, pass, program, a, step > 0);
@@ -441,21 +458,21 @@ namespace KawaiiStudio.VRC.TouchFolds
                 return step > 0 ? w + PixelWrapper(pass, part, step == 2, notes) : w;
             }
             string Shape(KSHlsl.Function f) => f == null ? "" : f.Return + ":" + f.Semantic + "(" + string.Join(",", f.Parameters.Select(Parameter)) + ")";
-            var groups = a.Views.GroupBy(v => Shape(v.Vert) + (step > 0 ? Shape(v.Frag) : "")).Select(g => g.ToList()).OrderBy(g => g.Count).ToList();
-            if (groups.Count == 1) return Of(a);
-            var sb = new StringBuilder();
-            for (int i = 0; i < groups.Count; i++)
+            string Case(View v) => Shape(v.Vert) + (step > 0 ? Shape(v.Frag) : "");
+            int Cases(IEnumerable<View> views) => views.Select(Case).Distinct().Count();
+            string Tree(List<View> views)
             {
-                var part = new Analysis { Vert = a.Vert, Frag = a.Frag, Stages = a.Stages, Views = groups[i] };
-                if (i == groups.Count - 1) { sb.Append("#else\n").Append(Of(part)).Append("#endif\n"); break; }
-                var others = groups.Skip(i + 1).SelectMany(g => g).ToList();
-                string key = groups[i][0].Keywords.FirstOrDefault(k => groups[i].All(v => v.Keywords.Contains(k)) && !others.Any(v => v.Keywords.Contains(k)));
-                string not = key != null ? null : others[0].Keywords.FirstOrDefault(k => others.All(v => v.Keywords.Contains(k)) && !groups[i].Any(v => v.Keywords.Contains(k)));
-                if (key == null && not == null) throw new InvalidOperationException("its programs change with the keywords in a way that cannot be followed");
-                sb.Append(i == 0 ? "#if " : "#elif ").Append(key != null ? "defined(" + key + ")" : "!defined(" + not + ")").Append('\n').Append(Of(part));
+                if (Cases(views) == 1) return Of(new Analysis { Vert = a.Vert, Frag = a.Frag, Stages = a.Stages, Views = views });
+                // the keyword that tells the cases apart best, then the same on each side of it
+                string key = views.SelectMany(v => v.Keywords).Distinct().Where(k => views.Any(v => !v.Keywords.Contains(k)))
+                    .OrderBy(k => Cases(views.Where(v => v.Keywords.Contains(k))) + Cases(views.Where(v => !v.Keywords.Contains(k)))).FirstOrDefault();
+                if (key == null) throw new InvalidOperationException("its programs change with the keywords in a way that cannot be followed");
+                return "#if defined(" + key + ")\n" + Tree(views.Where(v => v.Keywords.Contains(key)).ToList()) +
+                       "#else\n" + Tree(views.Where(v => !v.Keywords.Contains(key)).ToList()) + "#endif\n";
             }
+            string all = Tree(a.Views);
             notes.RemoveAll(n => notes.IndexOf(n) != notes.LastIndexOf(n));
-            return sb.ToString();
+            return all;
         }
 
         /// <summary>Null when the program compiles wherever the original did, else the compiler's first complaint.</summary>

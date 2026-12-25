@@ -2,6 +2,16 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.23.1]
+
+**Skin Touch and Clothes Folds: every VR version of a shader compiles.** VRChat uploads each shader for two ways of drawing both
+eyes, and only the usual one was checked. In the other one (single-pass instanced):
+- a shader with many vertex outputs, such as some lilToon variants, went over a limit and logged "output limit (16) exceeded";
+- the shadow of the Standard shader did not compile.
+
+Copies now use shader model 5, where the limit is 32, and both ways are checked. The look does not change. The copies are
+made again at the next upload or preview.
+
 ## [3.23.0]
 
 **Skin Touch and Clothes Folds: two effects for the shaders your avatar already uses.** Both windows are in
