@@ -4,21 +4,22 @@ All notable changes to KS Unity Tools are documented here.
 
 ## [3.24.0]
 
-**Clothes Slide: push a stocking, a sleeve or a glove down by hand.** The window is in `Kawaii Studio > VRC > Clothes Slide`. Like
+**Clothes Slide: pull a stocking, a sleeve or a glove down by hand.** The window is in `Kawaii Studio > VRC > Clothes Slide`. Like
 Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the controller and the menus do not change.
-- **It works by itself.** Garments are found by their shape, not their name. Every step of the slide is worked out from the
-  body and the garment: the fabric keeps outside the skin and gathers at the wrist or the ankle. A stocking and a short sock
-  in the same mesh each slide on their own leg.
-- **Realistic folds, by default.** Clothes Folds is on for these garments even when it was never set up: creases run round the
-  limb as the fabric is pushed together, tighter towards the wrist or the ankle, each one different, and the knee and the
-  elbow crease when they bend. Choose the fabric, or switch the folds off, for each garment.
-- **It follows the hand** through a PhysBone at the upper edge, stays where it is left, and goes back when it is let go.
-  Small bones carry it along the thigh and the shin, so it follows a bent knee.
+- **Real fabric.** The folds come from a cloth simulation made in Blender: a hand holds the hem, the fabric bunches in soft
+  rolls under it, and the rest of the garment stays smooth and in place until the roll reaches it. Three fabrics: thin,
+  soft and thick. Chains, gems and bows sewn on the garment hang over the folds.
+- **It fits any garment by itself.** Garments are found by their shape, not their name. The folds take the size of the leg
+  or the arm, the fabric keeps outside the skin, and it stops at the wrist or the ankle. A stocking and a short sock in the
+  same mesh each slide on their own leg.
+- **It follows the hand** through a PhysBone at the hem, stays where it is left, and goes back when it is let go. Small
+  bones carry it along the thigh and the shin, so it follows a bent knee.
 - **Not pulled, it keeps its exact shape**, its renderer and its material slots, so toggles, colours and effects made for it
-  still work.
+  still work. Clothes Folds is on for these garments by default: they crease at the knee and the elbow.
 - **Menu.** One switch per garment. When the first page of the avatar's menu is full, it goes into the last page or a new
   "More" page. The slide itself uses no synced parameter.
-- For arms and legs only, and garments stay on. PC only. An avatar protected by KS Anti-Rip is uploaded without the slide.
+- For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking). An avatar
+  protected by KS Anti-Rip is uploaded without the slide.
 
 ## [3.23.1]
 

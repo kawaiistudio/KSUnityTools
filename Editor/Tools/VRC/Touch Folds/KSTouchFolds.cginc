@@ -33,8 +33,6 @@ uniform float _KSTF_Touch, _KSTF_Depth, _KSTF_Radius, _KSTF_Bulge, _KSTF_Elastic
 uniform float4 _KSTF_Glow, _KSTF_Tint;
 uniform float _KSTF_GlowSize, _KSTF_Thick, _KSTF_Lift, _KSTF_Premul;
 uniform float _KSTF_Fold, _KSTF_FoldDensity, _KSTF_FoldWidth, _KSTF_FoldSpread, _KSTF_FoldBreak, _KSTF_FoldShade;
-// Clothes Slide: how much the fabric of the left and of the right side is pushed together now, 0..1
-uniform float _KSTF_SlideL, _KSTF_SlideR;
 // joints: xyz = pivot, w = limb radius; xyz = direction of the child limb. Avatar space, rest pose, metres.
 // 0 shoulder L  1 shoulder R  2 elbow L  3 elbow R  4 hip L  5 hip R  6 knee L  7 knee R  8 spine
 uniform float4 _KSTF_P0, _KSTF_P1, _KSTF_P2, _KSTF_P3, _KSTF_P4, _KSTF_P5, _KSTF_P6, _KSTF_P7, _KSTF_P8;
@@ -254,13 +252,9 @@ float ksCreases(float3 rest, float4 pivot, float3 a, float3 dir, float seed)
     float3 r = (rest - pivot.xyz) / pivot.w;
     float s = dot(r, a);
     float3 o = r - a * s;
-    // 0 on the inner side, 2 on the outer one; fabric pushed together has no inner side: it creases all round
-    bool gathers = dot(dir, dir) < 0.25;
-    float t = gathers ? 0.3 : 1.0 - clamp(dot(o, dir), -1.0, 1.0);
-    // gathered fabric makes a few big creases that wander more, even when it is thin
-    float many = gathers ? 1.5 + 0.22 * _KSTF_FoldDensity : _KSTF_FoldDensity;
+    float t = 1.0 - clamp(dot(o, dir), -1.0, 1.0);           // 0 on the inner side, 2 on the outer one
     float w = (ksNoise(o * 1.3 + a * s * 0.7 + seed) - 0.5) * 0.55 + (ksNoise(o * 3.3 + a * s * 1.7 + seed * 1.7) - 0.5) * 0.2;
-    float u = (s / (0.5 + 0.5 * t) + (gathers ? w * 1.5 : w)) * many;
+    float u = (s / (0.5 + 0.5 * t) + w) * _KSTF_FoldDensity;
     float id = floor(u), f = u - id - 0.5;
     float sum = 0.0;
     // the line of this cell and its two neighbours, so a wide fold is not cut at the cell border
@@ -321,11 +315,8 @@ void ksFoldVertex(float3 first, float4 belong, float3 P, out float4 amounts, out
     }
 }
 
-// spine: below 0, the fabric is one that slides, and amounts say how much it is pushed together (y an arm, w a leg)
 KsFold ksFoldPixel(float3 rest, float4 amounts, float spine)
 {
-    bool slides = spine < -0.5;
-    spine = max(spine, 0.0);
     KsFold f; f.grad = 0.0; f.shade = 0.0; f.amount = 0.0;
     float texel = max(length(ddx(rest)), length(ddy(rest)));
     [branch] if (_KSTF_Fold > 0.0 && dot(amounts, 1.0) + spine > 0.01)
@@ -335,9 +326,9 @@ KsFold ksFoldPixel(float3 rest, float4 amounts, float spine)
         // one list and one loop: the crease pattern is a long function, and it must be in the shader only once
         float4 p[5]; float3 a[5]; float w[5]; float3x3 up[5], down[5];
         p[0] = side ? _KSTF_P1 : _KSTF_P0; a[0] = side ? _KSTF_A1.xyz : _KSTF_A0.xyz; w[0] = b.upper ? amounts.x : 0.0;
-        p[1] = side ? _KSTF_P3 : _KSTF_P2; a[1] = side ? _KSTF_A3.xyz : _KSTF_A2.xyz; w[1] = b.upper || slides ? amounts.y : 0.0;
+        p[1] = side ? _KSTF_P3 : _KSTF_P2; a[1] = side ? _KSTF_A3.xyz : _KSTF_A2.xyz; w[1] = b.upper ? amounts.y : 0.0;
         p[2] = side ? _KSTF_P5 : _KSTF_P4; a[2] = side ? _KSTF_A5.xyz : _KSTF_A4.xyz; w[2] = b.lower ? amounts.z : 0.0;
-        p[3] = side ? _KSTF_P7 : _KSTF_P6; a[3] = side ? _KSTF_A7.xyz : _KSTF_A6.xyz; w[3] = b.lower || slides ? amounts.w : 0.0;
+        p[3] = side ? _KSTF_P7 : _KSTF_P6; a[3] = side ? _KSTF_A7.xyz : _KSTF_A6.xyz; w[3] = b.lower ? amounts.w : 0.0;
         p[4] = _KSTF_P8;                   a[4] = _KSTF_A8.xyz;                       w[4] = b.lower && b.upper ? spine : 0.0;
         float3x3 au = side ? b.armU[1] : b.armU[0], al = side ? b.armL[1] : b.armL[0];
         float3x3 lu = side ? b.legU[1] : b.legU[0], ll = side ? b.legL[1] : b.legL[0];
@@ -354,7 +345,6 @@ KsFold ksFoldPixel(float3 rest, float4 amounts, float spine)
                 float4 pivot = p[j];
                 float3 axis = a[j], d; float angle;
                 ksBend(up[j], down[j], axis, d, angle);
-                if (slides) d = 0.0;
                 // a fold thinner than a pixel would sparkle: let it go instead
                 float cell = pivot.w * 0.5 / max(_KSTF_FoldDensity, 0.1);
                 amount *= 1.0 - smoothstep(0.35, 1.0, texel / cell);
@@ -425,14 +415,7 @@ KsVary ksVertex(inout float3 osPos, inout float3 osNormal, float4 d0, float4 d1,
         osPos = ksOs;
         if (bendHere) osNormal = ksSafeNorm(mul(ksSafeNorm(N + t.grad), (float3x3)unity_ObjectToWorld));
     }
-    if (d1.w < -0.5)
-    {
-        // Clothes Slide wrote this vertex: -1 and -2 a left and a right leg, -3 and -4 the arms; x how tight it gets there
-        float q = saturate((d0.x > 0.0 ? _KSTF_SlideR : _KSTF_SlideL) * d1.x);
-        o.b = float4(d0.xyz, -1.0);
-        o.c = d1.w < -2.5 ? float4(0.0, q, 0.0, 0.0) : float4(0.0, 0.0, 0.0, q);
-    }
-    else ksFoldVertex(d0.xyz, d1, P, o.c, o.b.w, o.b.xyz);
+    ksFoldVertex(d0.xyz, d1, P, o.c, o.b.w, o.b.xyz);
     return o;
 }
 

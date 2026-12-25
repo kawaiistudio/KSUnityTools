@@ -534,8 +534,6 @@ namespace KawaiiStudio.VRC.TouchFolds
         [HideInInspector] _KSTF_FoldSpread ("""", Float) = 1.2
         [HideInInspector] _KSTF_FoldBreak ("""", Float) = 0.6
         [HideInInspector] _KSTF_FoldShade ("""", Float) = 0.35
-        [HideInInspector] _KSTF_SlideL ("""", Float) = 0
-        [HideInInspector] _KSTF_SlideR ("""", Float) = 0
         [HideInInspector] _KSTF_P0 ("""", Vector) = (0, 0, 0, 1)
         [HideInInspector] _KSTF_P1 ("""", Vector) = (0, 0, 0, 1)
         [HideInInspector] _KSTF_P2 ("""", Vector) = (0, 0, 0, 1)

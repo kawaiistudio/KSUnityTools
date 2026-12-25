@@ -50,6 +50,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
     internal static class KSSlideBuilder
     {
         internal const string Folder = "Assets/Kawaii Studio/Generated/Clothes Slide";
+        /// <summary>The longest edge of the fabric that slides, metres, for someone 1.6 m tall: enough points to draw soft folds.</summary>
+        internal const float Longest = 0.0135f;
 
         internal static KSSlideReport Apply(GameObject avatar, KSClothesSlide s, Action<UnityEngine.Object> keep, string buildFolder)
         {
@@ -79,10 +81,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
         private static void Build(GameObject avatar, SkinnedMeshRenderer body, KSClothesSlide.Garment g, List<KSSlideGeometry.Side> sides,
                                   KSTouchBuilder.Skeleton sk, string key, Action<UnityEngine.Object> keep, KSSlideReport report)
         {
-            using (var worn = KSSlideGeometry.Read(g.renderer, sk))
+            var worn = KSSlideGeometry.Read(g.renderer, sk);
+            try
             {
+                sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
+                worn = KSSlideGeometry.Refine(worn, g.renderer, sides, sk, Longest * sk.Size);
                 var plans = new List<KSSlideGeometry.Plan>();
-                foreach (var side in KSSlideGeometry.Keep(worn, sides, g.limb, sk))
+                foreach (var side in sides)
                 {
                     var chain = KSSlideGeometry.Build(sk, side.Limb);
                     if (chain == null) { report.Warnings.Add($"{g.renderer.name}: could not read the limb from the rig."); continue; }
@@ -104,7 +109,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
                 var mesh = KSSlideGeometry.Compose(worn, plans, item.Sides.Select(x => x.Bands).ToList(), sk, out var bones);
                 keep(mesh);
-                item.Folds = KSTouchBuilder.Baked.TryGetValue(g.renderer.sharedMesh, out _) && item.Renderer.sharedMaterials.Any(m => m != null && m.HasProperty("_KSTF_SlideL"));
+                item.Folds = KSTouchBuilder.Baked.TryGetValue(g.renderer.sharedMesh, out _);
                 item.Renderer.sharedMesh = mesh;
                 item.Renderer.bones = bones;
 
@@ -116,6 +121,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 }
                 report.Items.Add(item);
             }
+            finally { worn.Dispose(); }
         }
 
         // ------------------------------------------------------------------ bones, renderer and handle
@@ -190,15 +196,6 @@ namespace KawaiiStudio.VRC.ClothesSlide
             int swap = r.sharedMesh.GetBlendShapeIndex(KSSlideGeometry.Swap(side.Plan));
             r.SetBlendShapeWeight(swap, t >= KSSlideGeometry.Begin ? 100f : 0f);
             for (int k = 1; k <= side.Plan.Steps; k++) r.SetBlendShapeWeight(swap + k, KSSlideGeometry.Weight(t, side.Plan.Steps, k));
-            if (item.Folds)
-            {
-                float at = Mathf.Clamp01(t) * side.Plan.Steps;
-                int step = Mathf.Min((int)at, side.Plan.Steps - 1);
-                var block = new MaterialPropertyBlock();
-                r.GetPropertyBlock(block);
-                block.SetFloat(KSSlideGeometry.Creases(side.Plan), Mathf.Lerp(KSSlideGeometry.Crease(side.Plan, step), KSSlideGeometry.Crease(side.Plan, step + 1), at - step));
-                r.SetPropertyBlock(block);
-            }
             Solve(side, t);
         }
 
@@ -349,9 +346,6 @@ namespace KawaiiStudio.VRC.ClothesSlide
             // the switch between the worn fabric and the one that slides, all at once
             var swap = Line(new[] { (0f, 0f), (KSSlideGeometry.Begin - 1e-4f, 0f), (KSSlideGeometry.Begin, still ? 0f : 100f), (1f, still ? 0f : 100f) });
             AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(renderer, typeof(SkinnedMeshRenderer), "blendShape." + KSSlideGeometry.Swap(plan)), swap);
-            if (item.Folds)
-                AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(renderer, typeof(SkinnedMeshRenderer), "material." + KSSlideGeometry.Creases(plan)),
-                    Line(times.Select((t, k) => (t, still ? 0f : KSSlideGeometry.Crease(plan, k)))));
             for (int step = 1; step <= K; step++)
                 AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(renderer, typeof(SkinnedMeshRenderer), "blendShape." + KSSlideGeometry.Shape(plan, step)),
                     Line(times.Select((t, k) => (t, !still && k == step ? 100f : 0f))));

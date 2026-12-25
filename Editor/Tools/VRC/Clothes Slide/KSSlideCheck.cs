@@ -22,7 +22,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             if (!sk.Humanoid) { Add("This avatar has no humanoid rig: Clothes Slide needs one.", KawaiiStudioGUI.MessageKind.Error); return lines; }
             if (s.body == null || s.body.sharedMesh == null) { Add("Pick the body mesh.", KawaiiStudioGUI.MessageKind.Warning); return lines; }
 
-            int built = 0, bones = 0;
+            int built = 0, bones = 0, faces = 0;
             foreach (var g in s.garments)
             {
                 if (g == null || g.renderer == null) continue;
@@ -31,8 +31,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 if (sides.Count == 0) { Add($"{g.renderer.name}: {why}.", KawaiiStudioGUI.MessageKind.Error); continue; }
                 try
                 {
-                    using (var worn = KSSlideGeometry.Read(g.renderer, sk))
-                        foreach (var side in KSSlideGeometry.Keep(worn, sides, g.limb, sk))
+                    var worn = KSSlideGeometry.Read(g.renderer, sk);
+                    try
+                    {
+                        sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
+                        worn = KSSlideGeometry.Refine(worn, g.renderer, sides, sk, KSSlideBuilder.Longest * sk.Size);
+                        faces += worn.Fine.Sum(x => x.Count);
+                        foreach (var side in sides)
                         {
                             var chain = KSSlideGeometry.Build(sk, side.Limb);
                             if (chain == null) throw new InvalidOperationException("the limb could not be read from the rig");
@@ -42,12 +47,14 @@ namespace KawaiiStudio.VRC.ClothesSlide
                             Add(plan.Warnings.Count > 0 ? note + " " + string.Join(" ", plan.Warnings) : note,
                                 plan.Warnings.Count > 0 ? KawaiiStudioGUI.MessageKind.Warning : KawaiiStudioGUI.MessageKind.Success);
                         }
+                    }
+                    finally { worn.Dispose(); }
                     built++;
                 }
                 catch (Exception e) { Add($"{g.renderer.name}: {e.Message}", KawaiiStudioGUI.MessageKind.Error); }
             }
             if (built == 0) { Add("No garment can slide yet. Add a sleeve, a glove, a sock or a stocking.", KawaiiStudioGUI.MessageKind.Warning); return lines; }
-            Add($"Cost on the uploaded avatar: no new mesh or material, about {bones} small bones and as many constraints, and one PhysBone per arm or leg.", KawaiiStudioGUI.MessageKind.Info);
+            Add($"Cost on the uploaded avatar: no new mesh or material, up to {faces / 1000f:F0}k triangles, {bones} small bones and as many constraints, and one PhysBone per arm or leg.", KawaiiStudioGUI.MessageKind.Info);
 
             var descriptor = avatar.GetComponent<VRCAvatarDescriptor>();
             int bits = KSSlideBuilder.Cost(descriptor != null ? descriptor.expressionParameters : null) + (s.addMenu ? built : 0);

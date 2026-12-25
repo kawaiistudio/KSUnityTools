@@ -26,10 +26,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
             [Tooltip("Auto: found from the garment's own skin weights.")]
             public Limb limb = Limb.Auto;
             [Tooltip("How many shapes the slide goes through. More follows the body better and costs more memory.")]
-            [Range(3, 12)] public int steps = 6;
+            [Range(3, 12)] public int steps = 8;
             [Tooltip("How far it goes, as a share of the way to the wrist or the ankle. 1: all the way.")]
             [Range(0.2f, 1f)] public float distance = 1f;
-            [Tooltip("How much the fabric gathers in folds as it is pushed together. 0: it only shortens.")]
+            [Tooltip("How far the folds stand out. 1: as in the fabric they were simulated with.")]
             [Range(0f, 2f)] public float bunching = 1f;
             [Tooltip("The least room kept between the fabric and the skin as it slides, in millimetres.")]
             [Range(0f, 20f)] public float gap = 3f;
@@ -37,9 +37,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public bool staysInPlace = true;
             [Tooltip("Other players can pull it too.")]
             public bool others = true;
-            [Tooltip("Clothes Folds on this garment: creases where the fabric is pushed together, and at the knee and the elbow when they bend.")]
+            [Tooltip("Clothes Folds on this garment as it is worn: it creases at the knee and the elbow when they bend.")]
             public bool folds = true;
-            [Tooltip("Each fabric creases its own way.")]
+            [Tooltip("What it bunches like: tights and latex are thin, cotton is soft, leather is thick.")]
             public TouchFolds.KSTouchFolds.Fabric fabric = TouchFolds.KSTouchFolds.Fabric.Cotton;
             [Tooltip("Shown in the menu and used in the parameter names. Letters and digits only.")]
             public string name = "";
