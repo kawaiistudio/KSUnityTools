@@ -425,7 +425,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             {
                 foreach (var side in pair)
                 {
-                    HoldLayer(avatar, fx, side, menu != null && synced.Contains(side.Value));
+                    HoldLayer(avatar, fx, side, menu != null && synced.Contains(side.Value), writeDefaults);
                     SideLayer(avatar, fx, item, side, menu != null ? new[] { side.Switch, All } : new string[0], writeDefaults);
                     if (menu != null)
                         controls.Add(new VRCExpressionsMenu.Control { name = MenuName(side, pair.Count() > 1), type = VRCExpressionsMenu.Control.ControlType.RadialPuppet, parameter = Named(""), subParameters = new[] { Named(side.Value) } });
@@ -435,7 +435,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             foreach (var bare in report.Skin) SkinLayer(avatar, fx, bare, menu != null, writeDefaults);
             if (menu != null)
             {
-                ResetLayer(fx, sides.Select(x => x.Value).ToList(), synced.Count == sides.Count);
+                ResetLayer(fx, sides.Select(x => x.Value).ToList(), synced.Count == sides.Count, writeDefaults);
                 Pages(menu, controls, keep);
                 AttachMenu(descriptor, menu, keep, report);
             }
@@ -472,9 +472,11 @@ namespace KawaiiStudio.VRC.ClothesSlide
         /// Where the garment of one side is: <see cref="KSSlideReport.Side.At"/>. At rest it is where it was left, and the ball is there.
         /// Held, it is moved from there by what the handle stretches (pulled) or squishes (pushed back). Let go, the place stays on
         /// screen while the wearer's own avatar writes it to the saved parameter, and long enough for the others to receive it.
-        /// These states write a parameter and the ball's place, and keep what they do not write: no write defaults, whatever the avatar does.
+        /// Every state writes that parameter and nothing else, and the ball has a layer of its own: they can write defaults like the rest
+        /// of the avatar. They must: with a single state that does not, Unity no longer puts back what the avatar's other layers have
+        /// stopped writing, and an avatar that was hidden by an animation stays hidden.
         /// </summary>
-        private static void HoldLayer(GameObject avatar, AnimatorController c, KSSlideReport.Side side, bool synced)
+        private static void HoldLayer(GameObject avatar, AnimatorController c, KSSlideReport.Side side, bool synced, bool writeDefaults)
         {
             string held = side.Parameter + "_IsGrabbed", stretch = side.Parameter + "_Stretch", squish = side.Parameter + "_Squish", name = "KS Hold " + side.Key;
             AddFloat(c, stretch); AddFloat(c, squish); AddFloat(c, side.Value); AddFloat(c, side.At);
@@ -487,19 +489,20 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
             var rest = new AnimationClip { name = name, frameRate = 60f };
             AnimationUtility.SetEditorCurve(rest, at, Line(new[] { (0f, 0f), (1f, 1f) }));
+            var ball = new AnimationClip { name = name + " ball", frameRate = 60f };
             string place = Path(side.HandlePlace, avatar.transform), root = Path(side.HandleRoot, avatar.transform);
             var turns = times.Select((t, k) => Turn(plan, k)).ToArray();
             for (int k = 1; k <= K; k++) if (Quaternion.Dot(turns[k - 1], turns[k]) < 0f) turns[k] = new Quaternion(-turns[k].x, -turns[k].y, -turns[k].z, -turns[k].w);
             for (int axis = 0; axis < 4; axis++)
             {
                 int a = axis;
-                if (a < 3) AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalPosition." + "xyz"[a]), Line(times.Select((t, k) => (t, plan.HandlePath[k][a] - plan.HandlePath[0][a]))));
-                AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalRotation." + "xyzw"[a]), Line(times.Select((t, k) => (t, turns[k][a]))));
+                if (a < 3) AnimationUtility.SetEditorCurve(ball, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalPosition." + "xyz"[a]), Line(times.Select((t, k) => (t, plan.HandlePath[k][a] - plan.HandlePath[0][a]))));
+                AnimationUtility.SetEditorCurve(ball, EditorCurveBinding.FloatCurve(place, typeof(Transform), "m_LocalRotation." + "xyzw"[a]), Line(times.Select((t, k) => (t, turns[k][a]))));
             }
             for (int i = 0; i < 2; i++)
             {
                 int which = i;
-                AnimationUtility.SetEditorCurve(rest, EditorCurveBinding.FloatCurve(root, typeof(VRCParentConstraint), $"Sources.source{i}.Weight"),
+                AnimationUtility.SetEditorCurve(ball, EditorCurveBinding.FloatCurve(root, typeof(VRCParentConstraint), $"Sources.source{i}.Weight"),
                     Line(times.Select((t, k) => (t, which == 0 ? 1f - plan.HandleLower[k] : plan.HandleLower[k]))));
             }
 
@@ -519,13 +522,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
             }
             Motion Moved(float left) => Two(stretch, Two(squish, values[left], values[left - 1f]), Two(squish, values[left + 1f], values[left]));
 
-            var free = State(c, machine, "left there", Own(c, rest), 1, false);
+            var free = State(c, machine, "left there", Own(c, rest), 1, writeDefaults);
             free.timeParameterActive = true;
             free.timeParameter = side.Value;
-            var hand = State(c, machine, "held", null, 2, false);
+            var hand = State(c, machine, "held", null, 2, writeDefaults);
             hand.motion = Two(side.Value, Moved(0f), Moved(1f));
             // a parameter that no state writes goes back to its default: here it writes what it was, between worn and all the way
-            var let = State(c, machine, "let go", Two(side.At, values[0f], values[1f]), 3, false);
+            var let = State(c, machine, "let go", Two(side.At, values[0f], values[1f]), 3, writeDefaults);
             machine.defaultState = free;
             Go(c, free, hand, (AnimatorConditionMode.If, 0f, held));
             Go(c, hand, let, (AnimatorConditionMode.IfNot, 0f, held));
@@ -537,7 +540,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 int places = Mathf.Clamp(Mathf.CeilToInt(plan.Distance / 0.004f), 25, 125);
                 for (int i = 0; i <= places; i++)
                 {
-                    var save = State(c, machine, "saved " + i, let.motion, 4 + i, false);
+                    var save = State(c, machine, "saved " + i, let.motion, 4 + i, writeDefaults);
                     var write = save.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
                     write.localOnly = synced;
                     write.parameters.Add(new global::VRC.SDKBase.VRC_AvatarParameterDriver.Parameter { type = global::VRC.SDKBase.VRC_AvatarParameterDriver.ChangeType.Set, name = side.Value, value = i / (float)places });
@@ -550,17 +553,26 @@ namespace KawaiiStudio.VRC.ClothesSlide
             }
             else After(c, let, free, 0.02f, 0.25f, null);
             c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
+
+            // the ball waits where the garment was left: it does not move while a hand pulls it
+            string waits = "KS Hold Ball " + side.Key;
+            var balls = Own(c, new AnimatorStateMachine { name = waits });
+            var there = State(c, balls, "left there", Own(c, ball), 1, writeDefaults);
+            there.timeParameterActive = true;
+            there.timeParameter = side.Value;
+            balls.defaultState = there;
+            c.AddLayer(new AnimatorControllerLayer { name = waits, stateMachine = balls, defaultWeight = 1f });
         }
 
         /// <summary>"RESET" in the menu: everything back as worn.</summary>
-        private static void ResetLayer(AnimatorController c, List<string> values, bool synced)
+        private static void ResetLayer(AnimatorController c, List<string> values, bool synced, bool writeDefaults)
         {
             const string name = "KS Hold Reset";
             AddBool(c, Reset, false);
             var machine = Own(c, new AnimatorStateMachine { name = name });
             AnimationClip Empty() { var clip = new AnimationClip { name = name, frameRate = 60f }; AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("KS Slide Nothing", typeof(GameObject), "m_IsActive"), Line(new[] { (0f, 1f), (1f / 60f, 1f) })); return Own(c, clip); }
-            var wait = State(c, machine, "wait", Empty(), 1, false);
-            var worn = State(c, machine, "as worn", Empty(), 2, false);
+            var wait = State(c, machine, "wait", Empty(), 1, writeDefaults);
+            var worn = State(c, machine, "as worn", Empty(), 2, writeDefaults);
             machine.defaultState = wait;
             var write = worn.AddStateMachineBehaviour<VRCAvatarParameterDriver>();
             write.localOnly = synced;
@@ -663,8 +675,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 if (value.HasValue) AnimationUtility.SetEditorCurve(clip, binding, Line(new[] { (0f, value.Value), (1f / 60f, value.Value) }));
                 return Own(c, clip);
             }
-            var covered = State(c, machine, "covered", Clip("", driven ? (float?)null : bare.Worn), 1, writeDefaults && !driven);
-            var bareState = State(c, machine, "bare", Clip(" bare", 0f), 2, writeDefaults && !driven);
+            // the avatar's own layers say it: an empty clip lets their value through
+            var covered = State(c, machine, "covered", Clip("", driven ? (float?)null : bare.Worn), 1, writeDefaults);
+            var bareState = State(c, machine, "bare", Clip(" bare", 0f), 2, writeDefaults);
             machine.defaultState = covered;
             var back = new List<List<(AnimatorConditionMode, float, string)>> { new List<(AnimatorConditionMode, float, string)>() };
             foreach (var (_, side, from) in bare.When)

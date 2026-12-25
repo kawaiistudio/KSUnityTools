@@ -2,6 +2,12 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.25.1]
+
+**Fixed: with Clothes Slide, an avatar hidden by one of its own animations did not come back whole.** After a "vanish" effect, for
+example, part of the clothes and accessories stayed invisible. It happened on avatars whose animator uses Write Defaults, which is most
+of them: the layers of Clothes Slide now follow what the avatar does. Nothing to set up again: upload the avatar once more.
+
 ## [3.25.0]
 
 **Clothes Slide is a prefab now: put it in the avatar, that is all.** Right-click the avatar, `Kawaii Studio > Clothes Slide`, or drag
