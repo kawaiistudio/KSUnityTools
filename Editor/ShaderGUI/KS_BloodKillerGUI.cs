@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
@@ -39,6 +40,7 @@ namespace KawaiiStudio.Shaders.Editor
 
     public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
     {
+        ShaderHeadings.Translate(materialEditor, properties);
         if (logoTexture == null || bannerTexture == null)
         {
             LoadAssets();
@@ -50,62 +52,62 @@ namespace KawaiiStudio.Shaders.Editor
         EditorGUILayout.Space(10);
         
         // Draw sections with custom styling
-        DrawSection("🩸 BLOOD APPEARANCE", ref showBloodAppearance, bloodRed, () => {
-            DrawProperty(materialEditor, properties, "_BloodColor", "Main Blood Color");
-            DrawProperty(materialEditor, properties, "_DeepBloodColor", "Deep/Shadow Color");
+        DrawSection("🩸 " + T("BLOOD APPEARANCE"), ref showBloodAppearance, bloodRed, () => {
+            DrawProperty(materialEditor, properties, "_BloodColor", T("Main Blood Color"));
+            DrawProperty(materialEditor, properties, "_DeepBloodColor", T("Deep/Shadow Color"));
         });
         
-        DrawSection("✨ EMISSION & GLOW", ref showEmission, new Color(1f, 0.5f, 0.2f), () => {
-            DrawProperty(materialEditor, properties, "_EmissionPower", "Glow Intensity");
-            DrawProperty(materialEditor, properties, "_EmissionThreshold", "Glow Threshold");
+        DrawSection("✨ " + T("EMISSION & GLOW"), ref showEmission, new Color(1f, 0.5f, 0.2f), () => {
+            DrawProperty(materialEditor, properties, "_EmissionPower", T("Glow Intensity"));
+            DrawProperty(materialEditor, properties, "_EmissionThreshold", T("Glow Threshold"));
         });
         
-        DrawSection("🌀 ROTATION & FLOW", ref showRotationFlow, new Color(0.3f, 0.6f, 1f), () => {
-            DrawProperty(materialEditor, properties, "_RotationSpeed", "Rotation Speed");
-            DrawProperty(materialEditor, properties, "_FlowSpeed", "Flow Speed");
-            DrawProperty(materialEditor, properties, "_FlowScale", "Flow Scale");
-            DrawProperty(materialEditor, properties, "_Viscosity", "Viscosity");
+        DrawSection("🌀 " + T("ROTATION & FLOW"), ref showRotationFlow, new Color(0.3f, 0.6f, 1f), () => {
+            DrawProperty(materialEditor, properties, "_RotationSpeed", T("Rotation Speed"));
+            DrawProperty(materialEditor, properties, "_FlowSpeed", T("Flow Speed"));
+            DrawProperty(materialEditor, properties, "_FlowScale", T("Flow Scale"));
+            DrawProperty(materialEditor, properties, "_Viscosity", T("Viscosity"));
         });
         
-        DrawSection("💧 PHYSICAL MOVEMENT", ref showPhysicalMovement, new Color(0.4f, 0.8f, 1f), () => {
-            DrawProperty(materialEditor, properties, "_WobbleAmount", "Wobble Amount");
-            DrawProperty(materialEditor, properties, "_WobbleSpeed", "Wobble Speed");
-            DrawProperty(materialEditor, properties, "_WobbleScale", "Wobble Scale");
+        DrawSection("💧 " + T("PHYSICAL MOVEMENT"), ref showPhysicalMovement, new Color(0.4f, 0.8f, 1f), () => {
+            DrawProperty(materialEditor, properties, "_WobbleAmount", T("Wobble Amount"));
+            DrawProperty(materialEditor, properties, "_WobbleSpeed", T("Wobble Speed"));
+            DrawProperty(materialEditor, properties, "_WobbleScale", T("Wobble Scale"));
         });
         
-        DrawSection("🔮 DISTORTION", ref showDistortion, new Color(0.8f, 0.4f, 1f), () => {
-            DrawProperty(materialEditor, properties, "_Distortion", "Distortion Strength");
-            DrawProperty(materialEditor, properties, "_DistortionDetail", "Distortion Detail");
-            DrawProperty(materialEditor, properties, "_ChromaticAberr", "Chromatic Aberration");
+        DrawSection("🔮 " + T("DISTORTION"), ref showDistortion, new Color(0.8f, 0.4f, 1f), () => {
+            DrawProperty(materialEditor, properties, "_Distortion", T("Distortion Strength"));
+            DrawProperty(materialEditor, properties, "_DistortionDetail", T("Distortion Detail"));
+            DrawProperty(materialEditor, properties, "_ChromaticAberr", T("Chromatic Aberration"));
         });
         
-        DrawSection("👻 DOPPELGANGER NOISE", ref showDoppelganger, new Color(0.6f, 0.2f, 0.8f), () => {
-            DrawProperty(materialEditor, properties, "_DoppelPower", "Noise Power");
-            DrawProperty(materialEditor, properties, "_DoppelScale", "Noise Scale");
-            DrawProperty(materialEditor, properties, "_DoppelSpeed", "Noise Speed");
+        DrawSection("👻 " + T("DOPPELGANGER NOISE"), ref showDoppelganger, new Color(0.6f, 0.2f, 0.8f), () => {
+            DrawProperty(materialEditor, properties, "_DoppelPower", T("Noise Power"));
+            DrawProperty(materialEditor, properties, "_DoppelScale", T("Noise Scale"));
+            DrawProperty(materialEditor, properties, "_DoppelSpeed", T("Noise Speed"));
         });
         
-        DrawSection("🌊 MICRO WAVES", ref showMicroWaves, new Color(0.2f, 0.7f, 0.9f), () => {
-            DrawProperty(materialEditor, properties, "_MicroWaveScale", "Wave Scale");
-            DrawProperty(materialEditor, properties, "_MicroWaveSpeed", "Wave Speed");
-            DrawProperty(materialEditor, properties, "_MicroWaveStrength", "Wave Strength");
-            DrawProperty(materialEditor, properties, "_MicroDistortion", "Wave Distortion");
+        DrawSection("🌊 " + T("MICRO WAVES"), ref showMicroWaves, new Color(0.2f, 0.7f, 0.9f), () => {
+            DrawProperty(materialEditor, properties, "_MicroWaveScale", T("Wave Scale"));
+            DrawProperty(materialEditor, properties, "_MicroWaveSpeed", T("Wave Speed"));
+            DrawProperty(materialEditor, properties, "_MicroWaveStrength", T("Wave Strength"));
+            DrawProperty(materialEditor, properties, "_MicroDistortion", T("Wave Distortion"));
         });
         
-        DrawSection("🎨 SURFACE FINISH", ref showSurfaceFinish, new Color(0.9f, 0.7f, 0.3f), () => {
-            DrawProperty(materialEditor, properties, "_Transparency", "Transparency");
-            DrawProperty(materialEditor, properties, "_Shininess", "Shininess");
+        DrawSection("🎨 " + T("SURFACE FINISH"), ref showSurfaceFinish, new Color(0.9f, 0.7f, 0.3f), () => {
+            DrawProperty(materialEditor, properties, "_Transparency", T("Transparency"));
+            DrawProperty(materialEditor, properties, "_Shininess", T("Shininess"));
         });
         
-        DrawSection("⭕ EDGE OPACITY", ref showEdgeOpacity, new Color(0.9f, 0.3f, 0.5f), () => {
-            DrawProperty(materialEditor, properties, "_EdgeOpacity", "Edge Opacity");
-            DrawProperty(materialEditor, properties, "_EdgePower", "Edge Sharpness");
+        DrawSection("⭕ " + T("EDGE OPACITY"), ref showEdgeOpacity, new Color(0.9f, 0.3f, 0.5f), () => {
+            DrawProperty(materialEditor, properties, "_EdgeOpacity", T("Edge Opacity"));
+            DrawProperty(materialEditor, properties, "_EdgePower", T("Edge Sharpness"));
         });
         
-        DrawSection("⚙️ RENDERING QUALITY", ref showRenderingQuality, new Color(0.5f, 0.5f, 0.5f), () => {
-            DrawProperty(materialEditor, properties, "_EnableDetail", "Enable Details");
-            DrawProperty(materialEditor, properties, "_DetailDistance", "Detail Distance");
-            DrawProperty(materialEditor, properties, "_DetailComplexity", "Detail Complexity");
+        DrawSection("⚙️ " + T("RENDERING QUALITY"), ref showRenderingQuality, new Color(0.5f, 0.5f, 0.5f), () => {
+            DrawProperty(materialEditor, properties, "_EnableDetail", T("Enable Details"));
+            DrawProperty(materialEditor, properties, "_DetailDistance", T("Detail Distance"));
+            DrawProperty(materialEditor, properties, "_DetailComplexity", T("Detail Complexity"));
         });
         
         EditorGUILayout.Space(15);
@@ -182,7 +184,7 @@ namespace KawaiiStudio.Shaders.Editor
         };
         
         Rect subtitleRect = new Rect(bannerRect.x, bannerRect.y + 50, bannerRect.width, 20);
-        GUI.Label(subtitleRect, "by Kawaii Studio", subtitleStyle);
+        GUI.Label(subtitleRect, T("by Kawaii Studio"), subtitleStyle);
         
         // Version badge
         Rect versionRect = new Rect(bannerRect.x + bannerRect.width - 70, bannerRect.y + bannerRect.height - 25, 60, 18);
@@ -295,8 +297,8 @@ namespace KawaiiStudio.Shaders.Editor
             fontSize = 10,
             normal = { textColor = new Color(0.6f, 0.6f, 0.6f) }
         };
-        EditorGUILayout.LabelField("Made with ❤️ by Kawaii Studio", creditStyle);
-        EditorGUILayout.LabelField("Join our community!", creditStyle);
+        EditorGUILayout.LabelField(T("Made with ❤️ by Kawaii Studio"), creditStyle);
+        EditorGUILayout.LabelField(T("Join our community!"), creditStyle);
         
         EditorGUILayout.Space(5);
     }

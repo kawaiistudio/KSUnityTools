@@ -6,6 +6,7 @@ using System.Linq;
 
 #if VRC_SDK_VRCSDK3
 using VRC.SDK3.Dynamics.Constraint.Components;
+using static KawaiiStudio.KawaiiStudioLocalization;
 #endif
 
 namespace KawaiiStudio
@@ -38,7 +39,7 @@ namespace KawaiiStudio
 
             KawaiiStudioGUI.DrawBanner(
                 "CONSTRAINT TOOL",
-                "Hierarchical Constraint Remapper",
+                T("Hierarchical Constraint Remapper"),
                 VERSION,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner
@@ -46,30 +47,30 @@ namespace KawaiiStudio
 
             GUILayout.Space(10);
 
-            KawaiiStudioGUI.DrawSection("CONFIGURATION", () =>
+            KawaiiStudioGUI.DrawSection(T("CONFIGURATION"), () =>
             {
-                sourceObj = (GameObject)EditorGUILayout.ObjectField("Source (Avatar A)", sourceObj, typeof(GameObject), true);
-                destObj = (GameObject)EditorGUILayout.ObjectField("Destination (Avatar B)", destObj, typeof(GameObject), true);
+                sourceObj = (GameObject)EditorGUILayout.ObjectField(T("Source (Avatar A)"), sourceObj, typeof(GameObject), true);
+                destObj = (GameObject)EditorGUILayout.ObjectField(T("Destination (Avatar B)"), destObj, typeof(GameObject), true);
             });
 
-            KawaiiStudioGUI.DrawSection("CONSTRAINTS", () =>
+            KawaiiStudioGUI.DrawSection(T("CONSTRAINTS"), () =>
             {
                 EditorGUILayout.BeginHorizontal();
-                DrawColumn("\ud83d\udce1 SOURCE", sourceObj, ref sourceList, ref scrollLeft);
+                DrawColumn("📡 " + T("SOURCE"), sourceObj, ref sourceList, ref scrollLeft);
                 GUILayout.Space(5);
-                DrawColumn("\ud83d\udee0\ufe0f DESTINATION", destObj, ref destList, ref scrollRight);
+                DrawColumn("🛠️ " + T("DESTINATION"), destObj, ref destList, ref scrollRight);
                 EditorGUILayout.EndHorizontal();
             });
 
-            KawaiiStudioGUI.DrawSection("ACTIONS", () =>
+            KawaiiStudioGUI.DrawSection(T("ACTIONS"), () =>
             {
-                autoRemove = KawaiiStudioGUI.DrawToggle("Clean Destination before copy", autoRemove);
+                autoRemove = KawaiiStudioGUI.DrawToggle(T("Clean Destination before copy"), autoRemove);
                 GUILayout.Space(10);
                 GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("\ud83d\udee0\ufe0f REPAIR (HIERARCHY SYNC)", KawaiiStudioGUI.ButtonStyle))
+                if (GUILayout.Button("🛠️ " + T("REPAIR (HIERARCHY SYNC)"), KawaiiStudioGUI.ButtonStyle))
                 {
                     if (sourceObj == null || destObj == null)
-                        EditorUtility.DisplayDialog("Error", "Assign Source and Destination!", "OK");
+                        EditorUtility.DisplayDialog(T("Error"), T("Assign Source and Destination!"), "OK");
                     else
                         ExecuteFullRepair();
                 }
@@ -129,15 +130,13 @@ namespace KawaiiStudio
             else
             {
                 failCount++;
-                Debug.LogWarning($"❌ Impossible de trouver l'objet porteur : {srcComp.gameObject.name} (Chemin: {path})");
+                Debug.LogWarning($"❌ No matching object in the destination for {srcComp.gameObject.name} (path: {path})");
             }
         }
 
         destList = Scan(destObj);
-        EditorUtility.DisplayDialog("Résultat", 
-            $"✅ Contraintes copiées : {successCount}\n" +
-            $"🦴 Os remappés vers Dest : {remappedBones}\n" +
-            $"❌ Échecs placement : {failCount}\n\nVérifie la Console pour les détails !", "Super !");
+        EditorUtility.DisplayDialog(T("Result"), 
+            TF("✅ Constraints copied: {0}\n🦴 Bones remapped to the destination: {1}\n❌ Not placed: {2}\n\nThe Console has the details.", successCount, remappedBones, failCount), T("Great!"));
     }
 
     private int RemapToLocalHierarchy(Component comp, Transform sourceRoot, Transform destRoot)
@@ -237,20 +236,21 @@ namespace KawaiiStudio
     {
         EditorGUILayout.BeginVertical(KawaiiStudioGUI.BoxStyle, GUILayout.Width(position.width / 2 - 25), GUILayout.ExpandHeight(true));
         EditorGUILayout.BeginHorizontal();
-        EditorGUILayout.LabelField(title, KawaiiStudioGUI.LabelStyle);
+        GUILayout.Label(title, KawaiiStudioGUI.LabelStyle);
+        GUILayout.FlexibleSpace();
         GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-        if (GUILayout.Button("Scan", GUILayout.Width(50))) list = Scan(obj);
+        if (GUILayout.Button(T("Scan"), GUILayout.ExpandWidth(false))) list = Scan(obj);
         GUI.backgroundColor = Color.white;
         EditorGUILayout.EndHorizontal();
 
         float progress = Mathf.Clamp01(list.Count / 100f);
-        EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(false, 15), progress, $"{list.Count} found");
+        EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(false, 15), progress, TF("{0} found", list.Count));
         GUILayout.Space(5);
 
         scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
         if (list.Count == 0)
         {
-            EditorGUILayout.LabelField("Empty...", KawaiiStudioGUI.InfoLabelStyle);
+            EditorGUILayout.LabelField(T("Empty..."), KawaiiStudioGUI.InfoLabelStyle);
         }
         else
         {

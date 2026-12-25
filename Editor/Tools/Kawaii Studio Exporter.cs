@@ -145,7 +145,7 @@ namespace KawaiiStudio
                     exportDirectory = EditorGUILayout.TextField(exportDirectory);
                     if (GUILayout.Button(T("browse"), GUILayout.Width(90)))
                     {
-                        string picked = EditorUtility.SaveFolderPanel("Choose export folder", string.IsNullOrEmpty(exportDirectory) ? "" : exportDirectory, "");
+                        string picked = EditorUtility.SaveFolderPanel(T("Choose export folder"), string.IsNullOrEmpty(exportDirectory) ? "" : exportDirectory, "");
                         if (!string.IsNullOrEmpty(picked))
                             exportDirectory = picked;
                     }

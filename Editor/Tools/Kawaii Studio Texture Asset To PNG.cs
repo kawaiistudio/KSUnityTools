@@ -19,6 +19,7 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -74,8 +75,7 @@ namespace KawaiiStudio
             public readonly List<string> Skipped = new List<string>();
             public readonly List<string> Errors = new List<string>();
             public string Summary(string verb) =>
-                $"{Done.Count} texture(s) {verb}" + (Skipped.Count > 0 ? $", {Skipped.Count} skipped" : "") +
-                (Errors.Count > 0 ? $", {Errors.Count} error(s)" : "") + ".";
+                TF("{0} texture(s) {1}{2}{3}.", Done.Count, verb, (Skipped.Count > 0 ? ", " + TF("{0} skipped", Skipped.Count) : ""), (Errors.Count > 0 ? ", " + TF("{0} error(s)", Errors.Count) : ""));
         }
 
         // ------------------------------------------------------------------------------------------------ scan
@@ -206,7 +206,7 @@ namespace KawaiiStudio
 
             try
             {
-                EditorUtility.DisplayProgressBar("Texture Asset To PNG", "Converting...", 0f);
+                EditorUtility.DisplayProgressBar("Texture Asset To PNG", T("Converting..."), 0f);
                 for (int i = 0; i < todo.Count; i++)
                 {
                     var t = todo[i];
@@ -218,10 +218,10 @@ namespace KawaiiStudio
                     // jumps in blocks; OKAY VAMPIRE 2026-12-09, 4 textures). Decode the exact asset and rebuild the normal.
                     bool packedNormal = useEditable && IsUncompressed(t.Format) && NormalTypeLine.IsMatch(File.ReadAllText(t.EditableMeta));
                     if (packedNormal) { useEditable = false; forcedNormal.Add(t.Guid); }
-                    if (!useEditable && t.Cube) { result.Skipped.Add($"{t.AssetPath}: a cubemap needs its copy in Editable Textures"); continue; }
+                    if (!useEditable && t.Cube) { result.Skipped.Add(TF("{0}: a cubemap needs its copy in Editable Textures", t.AssetPath)); continue; }
                     if (manifest.items.Any(c => c.guid == t.Guid && File.Exists(c.backupAsset)))
                     {
-                        result.Skipped.Add($"{t.AssetPath}: already converted once (use Back to exact first)");
+                        result.Skipped.Add(TF("{0}: already converted once (use Back to exact first)", t.AssetPath));
                         continue;
                     }
 
@@ -233,7 +233,7 @@ namespace KawaiiStudio
                         ext = Path.GetExtension(t.EditableImage);
                         metaText = File.ReadAllText(t.EditableMeta);
                         var mg = GuidLine.Match(metaText);
-                        if (!mg.Success || mg.Groups[1].Value != t.Guid) { result.Errors.Add($"{t.AssetPath}: the editable copy's .meta.txt has another GUID"); continue; }
+                        if (!mg.Success || mg.Groups[1].Value != t.Guid) { result.Errors.Add(TF("{0}: the editable copy's .meta.txt has another GUID", t.AssetPath)); continue; }
                     }
                     else
                     {
@@ -265,7 +265,7 @@ namespace KawaiiStudio
             }
             catch (Exception e)
             {
-                result.Errors.Add("stopped: " + e.Message);
+                result.Errors.Add(TF("stopped: {0}", e.Message));
             }
             finally
             {
@@ -296,7 +296,7 @@ namespace KawaiiStudio
                         File.Move(p.Parked + ".meta", p.AssetAbs + ".meta");
                     }
                     catch { }
-                    result.Errors.Add($"{p.T.AssetPath}: image not written, exact asset kept ({e.Message})");
+                    result.Errors.Add(TF("{0}: image not written, exact asset kept ({1})", p.T.AssetPath, e.Message));
                     continue;
                 }
                 string imagePath = ToAssetPath(p.ImageAbs);
@@ -318,7 +318,7 @@ namespace KawaiiStudio
             foreach (var kv in decoded)
             {
                 try { ApplyImporter(kv.Key, kv.Value, refs.NormalSlots.Contains(kv.Value.Guid) || forcedNormal.Contains(kv.Value.Guid)); }
-                catch (Exception e) { result.Errors.Add($"{kv.Key}: import settings not set ({e.Message})"); }
+                catch (Exception e) { result.Errors.Add(TF("{0}: import settings not set ({1})", kv.Key, e.Message)); }
             }
             foreach (string g in converted)
             {
@@ -340,7 +340,7 @@ namespace KawaiiStudio
                 if (why == null) continue;
                 mismatched.Add(g);
                 result.Done.RemoveAll(d => d.StartsWith(c.assetPath + " -> ", StringComparison.Ordinal));
-                result.Errors.Add($"{c.assetPath}: its image does not match the exact asset ({why}), kept exact");
+                result.Errors.Add(TF("{0}: its image does not match the exact asset ({1}), kept exact", c.assetPath, why));
             }
             if (mismatched.Count > 0)
             {
@@ -382,7 +382,7 @@ namespace KawaiiStudio
         /// Measured on OKAY VAMPIRE: faithful conversions 45-99 dB; the double-packed normal maps 12 dB (alpha 127 -> 254).</summary>
         private static string Mismatch(Color32[] a, Color32[] b)
         {
-            if (b == null || b.Length != a.Length) return "the image could not be read";
+            if (b == null || b.Length != a.Length) return T("the image could not be read");
             double se = 0; var ma = new double[4]; var mb = new double[4];
             for (int i = 0; i < a.Length; i++)
             {
@@ -430,7 +430,7 @@ namespace KawaiiStudio
                 {
                     if (!File.Exists(c.backupAsset) || !File.Exists(c.backupAsset + ".meta"))
                     {
-                        result.Errors.Add($"{c.assetPath}: the parked exact asset is gone ({c.backupAsset})");
+                        result.Errors.Add(TF("{0}: the parked exact asset is gone ({1})", c.assetPath, c.backupAsset));
                         continue;
                     }
                     // the image may have been moved or renamed in Unity: its GUID knows where it is
@@ -459,7 +459,7 @@ namespace KawaiiStudio
             }
             catch (Exception e)
             {
-                result.Errors.Add("stopped: " + e.Message);
+                result.Errors.Add(TF("stopped: {0}", e.Message));
                 SaveManifest(manifest);
             }
             AssetDatabase.Refresh();
@@ -536,7 +536,7 @@ namespace KawaiiStudio
                         ? "{fileID: " + m.Groups[1].Value + ", guid: " + m.Groups[2].Value + ", type: " + to + "}" : m.Value);
                     if (n != t) File.WriteAllText(f, n, new UTF8Encoding(false));
                 }
-                catch (Exception e) { result.Errors.Add($"{ToAssetPath(f)}: references not updated ({e.Message})"); }
+                catch (Exception e) { result.Errors.Add(TF("{0}: references not updated ({1})", ToAssetPath(f), e.Message)); }
             }
         }
 
@@ -549,7 +549,7 @@ namespace KawaiiStudio
             ext = t.Hdr ? ".exr" : ".png";
             error = null;
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(t.AssetPath);
-            if (tex == null) { error = "Unity cannot load the texture"; return null; }
+            if (tex == null) { error = T("Unity cannot load the texture"); return null; }
             bool srgb = t.ColorSpace == 1 && !t.Hdr && !normal;
             var rt = RenderTexture.GetTemporary(t.Width, t.Height, 0,
                 t.Hdr ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.ARGB32,
@@ -579,7 +579,7 @@ namespace KawaiiStudio
                 }
                 return read.EncodeToPNG();
             }
-            catch (Exception e) { error = "decode failed: " + e.Message; return null; }
+            catch (Exception e) { error = TF("decode failed: {0}", e.Message); return null; }
             finally
             {
                 RenderTexture.active = prev;
@@ -594,7 +594,7 @@ namespace KawaiiStudio
         private static void ApplyImporter(string imagePath, NativeTexture t, bool normal)
         {
             var imp = AssetImporter.GetAtPath(imagePath) as TextureImporter;
-            if (imp == null) throw new Exception("no texture importer");
+            if (imp == null) throw new Exception(T("no texture importer"));
             imp.textureShape = TextureImporterShape.Texture2D;
             imp.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
             imp.sRGBTexture = t.ColorSpace == 1 && !t.Hdr;
@@ -759,13 +759,12 @@ namespace KawaiiStudio
         private static void ConvertMenu()
         {
             var list = SelectedNative();
-            if (list.Count == 0) { EditorUtility.DisplayDialog("Texture Asset To PNG", "No native texture asset in the selection.", "OK"); return; }
+            if (list.Count == 0) { EditorUtility.DisplayDialog("Texture Asset To PNG", T("No native texture asset in the selection."), "OK"); return; }
             if (!EditorUtility.DisplayDialog("Texture Asset To PNG",
-                    $"Convert {list.Count} texture(s) to editable images?\n\nUnity re-compresses an image when it imports it, so the " +
-                    "texture is no longer byte-identical to the original. The exact asset is kept in Backups~ and Back to exact restores it.",
-                    "Convert", "Cancel")) return;
+                    TF("Convert {0} texture(s) to editable images?\n\nUnity re-compresses an image when it imports it, so the texture is no longer byte-identical to the original. The exact asset is kept in Backups~ and Back to exact restores it.", list.Count),
+                    T("Convert"), T("Cancel"))) return;
             var r = ConvertToImage(list);
-            ReportDialog(r, "converted");
+            ReportDialog(r, T("converted"));
         }
 
         [MenuItem("Assets/Kawaii Studio/Texture Back to Exact", true)]
@@ -782,16 +781,16 @@ namespace KawaiiStudio
             var guids = Selection.assetGUIDs.Where(conv.Contains).ToList();
             if (guids.Count == 0) return;
             if (!EditorUtility.DisplayDialog("Texture Asset To PNG",
-                    $"Put the exact asset back for {guids.Count} texture(s)?\n\nThe images, with any edit made to them, are moved to Backups~.",
-                    "Back to exact", "Cancel")) return;
-            ReportDialog(BackToExact(guids), "back to exact");
+                    TF("Put the exact asset back for {0} texture(s)?\n\nThe images, with any edit made to them, are moved to Backups~.", guids.Count),
+                    T("Back to exact"), T("Cancel"))) return;
+            ReportDialog(BackToExact(guids), T("back to exact"));
         }
 
         internal static void ReportDialog(Result r, string verb)
         {
             var sb = new StringBuilder(r.Summary(verb));
-            foreach (string e in r.Errors.Take(12)) sb.Append("\n\nError: ").Append(e);
-            foreach (string s in r.Skipped.Take(8)) sb.Append("\n\nSkipped: ").Append(s);
+            foreach (string e in r.Errors.Take(12)) sb.Append("\n\n" + T("Error:") + " ").Append(e);
+            foreach (string s in r.Skipped.Take(8)) sb.Append("\n\n" + T("Skipped:") + " ").Append(s);
             Debug.Log("[Texture Asset To PNG] " + r.Summary(verb) + "\n" + string.Join("\n", r.Done.Concat(r.Errors).Concat(r.Skipped)));
             EditorUtility.DisplayDialog("Texture Asset To PNG", sb.ToString(), "OK");
         }
@@ -840,19 +839,18 @@ namespace KawaiiStudio
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
 
-            KawaiiStudioGUI.DrawBanner("TEXTURE ASSET TO PNG", "Make the exact textures of a repaired project editable",
+            KawaiiStudioGUI.DrawBanner("TEXTURE ASSET TO PNG", T("Make the exact textures of a repaired project editable"),
                 VERSION, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
             GUILayout.Space(10);
 
-            KawaiiStudioGUI.DrawSection("HOW THIS TOOL WORKS", () =>
+            KawaiiStudioGUI.DrawSection(T("HOW THIS TOOL WORKS"), () =>
             {
-                EditorGUILayout.LabelField("A full repair keeps compressed textures as .asset files that hold the original data, so they look exactly like the original.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("Convert puts an editable image in their place. Materials stay linked, nothing to reassign.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("The image comes from the project's Editable Textures folder when it has one, with its original import settings.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("Back to exact restores the original .asset. Nothing is deleted: what moves goes to Backups~.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("A full repair keeps compressed textures as .asset files that hold the original data, so they look exactly like the original."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Convert puts an editable image in their place. Materials stay linked, nothing to reassign."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("The image comes from the project's Editable Textures folder when it has one, with its original import settings."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Back to exact restores the original .asset. Nothing is deleted: what moves goes to Backups~."), KawaiiStudioGUI.InfoLabelStyle);
                 GUILayout.Space(6);
-                EditorGUILayout.HelpBox("Unity re-compresses an image when it imports it. A converted texture is no longer byte-identical " +
-                                        "to the original: the difference is small, and it is the price of an editable texture.", MessageType.Warning);
+                EditorGUILayout.HelpBox(T("Unity re-compresses an image when it imports it. A converted texture is no longer byte-identical to the original: the difference is small, and it is the price of an editable texture."), MessageType.Warning);
             });
 
             DrawNativeSection();
@@ -867,19 +865,19 @@ namespace KawaiiStudio
 
         private void DrawNativeSection()
         {
-            KawaiiStudioGUI.DrawSection($"EXACT TEXTURES ({_native.Count})", () =>
+            KawaiiStudioGUI.DrawSection(TF("EXACT TEXTURES ({0})", _native.Count), () =>
             {
                 if (_native.Count == 0)
                 {
-                    EditorGUILayout.LabelField("No .asset texture in this project.", KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("No .asset texture in this project."), KawaiiStudioGUI.InfoLabelStyle);
                     return;
                 }
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (KawaiiStudioGUI.SecondaryButton("SELECT ALL", GUILayout.Width(110))) foreach (var t in _native) _pickNative.Add(t.Guid);
-                    if (KawaiiStudioGUI.SecondaryButton("SELECT NONE", GUILayout.Width(110))) _pickNative.Clear();
+                    if (KawaiiStudioGUI.SecondaryButton(T("SELECT ALL"), GUILayout.MinWidth(110), GUILayout.ExpandWidth(false))) foreach (var t in _native) _pickNative.Add(t.Guid);
+                    if (KawaiiStudioGUI.SecondaryButton(T("SELECT NONE"), GUILayout.MinWidth(110), GUILayout.ExpandWidth(false))) _pickNative.Clear();
                     GUILayout.FlexibleSpace();
-                    if (KawaiiStudioGUI.SecondaryButton("RESCAN", GUILayout.Width(90))) Rescan();
+                    if (KawaiiStudioGUI.SecondaryButton(T("RESCAN"), GUILayout.MinWidth(90), GUILayout.ExpandWidth(false))) Rescan();
                 }
                 GUILayout.Space(4);
                 foreach (var t in _native)
@@ -894,22 +892,22 @@ namespace KawaiiStudio
                         GUILayout.FlexibleSpace();
                         GUILayout.Label($"{t.Width}x{t.Height}  {t.FormatName}", KawaiiStudioGUI.InfoLabelStyle, GUILayout.Width(150));
                         string src = t.Source == KawaiiStudioTextureAssets.Source.EditableTextures ? "Editable Textures"
-                                   : t.Source == KawaiiStudioTextureAssets.Source.Decoded ? "decoded" : "no source";
+                                   : t.Source == KawaiiStudioTextureAssets.Source.Decoded ? T("decoded") : T("no source");
                         GUILayout.Label(src, KawaiiStudioGUI.InfoLabelStyle, GUILayout.Width(110));
                     }
                 }
                 GUILayout.Space(6);
                 using (new EditorGUI.DisabledScope(_pickNative.Count == 0))
                 {
-                    if (KawaiiStudioGUI.PrimaryButton($"CONVERT {_pickNative.Count} TO PNG", GUILayout.Height(30)))
+                    if (KawaiiStudioGUI.PrimaryButton(TF("CONVERT {0} TO PNG", _pickNative.Count), GUILayout.Height(30)))
                     {
                         var list = _native.Where(t => _pickNative.Contains(t.Guid)).ToList();
                         if (EditorUtility.DisplayDialog("Texture Asset To PNG",
-                                $"Convert {list.Count} texture(s) to editable images?\n\nThe exact assets are kept in Backups~ and Back to exact restores them.",
-                                "Convert", "Cancel"))
+                                TF("Convert {0} texture(s) to editable images?\n\nThe exact assets are kept in Backups~ and Back to exact restores them.", list.Count),
+                                T("Convert"), T("Cancel")))
                         {
                             var r = KawaiiStudioTextureAssets.ConvertToImage(list);
-                            SetStatus(r, "converted to editable images");
+                            SetStatus(r, T("converted to editable images"));
                             _pickNative.Clear();
                             Rescan();
                         }
@@ -921,12 +919,12 @@ namespace KawaiiStudio
         private void DrawConvertedSection()
         {
             if (_converted.Count == 0) return;
-            KawaiiStudioGUI.DrawSection($"CONVERTED ({_converted.Count})", () =>
+            KawaiiStudioGUI.DrawSection(TF("CONVERTED ({0})", _converted.Count), () =>
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (KawaiiStudioGUI.SecondaryButton("SELECT ALL", GUILayout.Width(110))) foreach (var c in _converted) _pickConverted.Add(c.guid);
-                    if (KawaiiStudioGUI.SecondaryButton("SELECT NONE", GUILayout.Width(110))) _pickConverted.Clear();
+                    if (KawaiiStudioGUI.SecondaryButton(T("SELECT ALL"), GUILayout.MinWidth(110), GUILayout.ExpandWidth(false))) foreach (var c in _converted) _pickConverted.Add(c.guid);
+                    if (KawaiiStudioGUI.SecondaryButton(T("SELECT NONE"), GUILayout.MinWidth(110), GUILayout.ExpandWidth(false))) _pickConverted.Clear();
                 }
                 GUILayout.Space(4);
                 foreach (var c in _converted)
@@ -941,20 +939,20 @@ namespace KawaiiStudio
                         if (GUILayout.Button(Path.GetFileName(path), KawaiiStudioGUI.LabelStyle, GUILayout.MinWidth(160)))
                             EditorGUIUtility.PingObject(AssetDatabase.LoadMainAssetAtPath(path));
                         GUILayout.FlexibleSpace();
-                        GUILayout.Label(c.source == "Decoded" ? "decoded" : "Editable Textures", KawaiiStudioGUI.InfoLabelStyle, GUILayout.Width(110));
+                        GUILayout.Label(c.source == "Decoded" ? T("decoded") : "Editable Textures", KawaiiStudioGUI.InfoLabelStyle, GUILayout.Width(110));
                     }
                 }
                 GUILayout.Space(6);
                 using (new EditorGUI.DisabledScope(_pickConverted.Count == 0))
                 {
-                    if (KawaiiStudioGUI.SecondaryButton($"BACK TO EXACT ({_pickConverted.Count})", GUILayout.Height(28)))
+                    if (KawaiiStudioGUI.SecondaryButton(TF("BACK TO EXACT ({0})", _pickConverted.Count), GUILayout.Height(28)))
                     {
                         if (EditorUtility.DisplayDialog("Texture Asset To PNG",
-                                $"Put the exact asset back for {_pickConverted.Count} texture(s)?\n\nThe images, with any edit made to them, are moved to Backups~.",
-                                "Back to exact", "Cancel"))
+                                TF("Put the exact asset back for {0} texture(s)?\n\nThe images, with any edit made to them, are moved to Backups~.", _pickConverted.Count),
+                                T("Back to exact"), T("Cancel")))
                         {
                             var r = KawaiiStudioTextureAssets.BackToExact(_pickConverted.ToList());
-                            SetStatus(r, "back to their exact asset");
+                            SetStatus(r, T("back to their exact asset"));
                             _pickConverted.Clear();
                             Rescan();
                         }
@@ -965,7 +963,7 @@ namespace KawaiiStudio
 
         private void SetStatus(KawaiiStudioTextureAssets.Result r, string verb)
         {
-            _status = r.Summary(verb) + (r.Errors.Count > 0 ? " First error: " + r.Errors[0] : "");
+            _status = r.Summary(verb) + (r.Errors.Count > 0 ? " " + TF("First error: {0}", r.Errors[0]) : "");
             _statusKind = r.Errors.Count > 0 ? KawaiiStudioGUI.MessageKind.Error
                         : r.Skipped.Count > 0 ? KawaiiStudioGUI.MessageKind.Warning : KawaiiStudioGUI.MessageKind.Success;
             Debug.Log("[Texture Asset To PNG] " + r.Summary(verb) + "\n" + string.Join("\n", r.Done.Concat(r.Errors).Concat(r.Skipped)));

@@ -5,6 +5,7 @@ using VRC.SDK3.Avatars.Components;
 using VRC.Core;
 using VRC.SDK3A.Editor;
 using System.Linq;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -100,19 +101,19 @@ namespace KawaiiStudio
             GUILayout.Space(10);
             
             // === INFO BOX ===
-            DrawSection("ℹ️ VRChat Moderation Rules", accentCyan, () => {
-                EditorGUILayout.LabelField("• PUBLIC avatars must NEVER contain NSFW (even hidden)", GetInfoStyle());
-                EditorGUILayout.LabelField("• PRIVATE avatars with NSFW require Content Warning tags", GetInfoStyle());
-                EditorGUILayout.LabelField("• All bans are by HUMAN moderators, not AI", GetInfoStyle());
-                EditorGUILayout.LabelField("• You are responsible for your uploaded content", GetInfoStyle());
+            DrawSection(T("ℹ️ VRChat Moderation Rules"), accentCyan, () => {
+                EditorGUILayout.LabelField("• " + T("PUBLIC avatars must NEVER contain NSFW (even hidden)"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("PRIVATE avatars with NSFW require Content Warning tags"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("All bans are by HUMAN moderators, not AI"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("You are responsible for your uploaded content"), GetInfoStyle());
             });
             
             GUILayout.Space(10);
             
             // === TARGET AVATAR ===
-            DrawSection("🎯 TARGET AVATAR", primaryPink, () => {
+            DrawSection("🎯 " + T("TARGET AVATAR"), primaryPink, () => {
                 GUILayout.Space(5);
-                EditorGUILayout.LabelField("Drop your avatar prefab here:", GetLabelStyle());
+                EditorGUILayout.LabelField(T("Drop your avatar prefab here:"), GetLabelStyle());
                 
                 EditorGUI.BeginChangeCheck();
                 targetAvatar = (GameObject)EditorGUILayout.ObjectField(targetAvatar, typeof(GameObject), true, GUILayout.Height(30));
@@ -124,12 +125,12 @@ namespace KawaiiStudio
                 }
                 
                 GUILayout.Space(10);
-                EditorGUILayout.LabelField("Scan Options:", GetLabelStyle());
+                EditorGUILayout.LabelField(T("Scan Options:"), GetLabelStyle());
                 GUILayout.Space(3);
                 
-                checkKeywords = DrawToggle("🔍 Scan Names & Keywords", checkKeywords);
-                checkTextures = DrawToggle("🖼️ Analyze Textures (Skin Tone)", checkTextures);
-                checkMeshes = DrawToggle("📐 Analyze Meshes & Blendshapes", checkMeshes);
+                checkKeywords = DrawToggle("🔍 " + T("Scan Names & Keywords"), checkKeywords);
+                checkTextures = DrawToggle("🖼️ " + T("Analyze Textures (Skin Tone)"), checkTextures);
+                checkMeshes = DrawToggle("📐 " + T("Analyze Meshes & Blendshapes"), checkMeshes);
             });
             
             GUILayout.Space(15);
@@ -293,7 +294,7 @@ namespace KawaiiStudio
             
             GUIStyle btnStyle = bigButtonStyle;
             
-            string btnText = isScanning ? $"SCANNING... {(int)(scanProgress*100)}%" : "🔎 CHECK AVATAR";
+            string btnText = isScanning ? TF("SCANNING... {0}%", (int)(scanProgress*100)) : "🔎 " + T("CHECK AVATAR");
             
             if (GUILayout.Button(btnText, btnStyle))
             {
@@ -324,8 +325,8 @@ namespace KawaiiStudio
         private void DrawVerdict()
         {
             Color verdictColor = nsfwDetected ? dangerRed : safeGreen;
-            string verdictText = nsfwDetected ? "⚠️ NOT SAFE FOR PUBLIC" : "✅ SAFE FOR PUBLIC";
-            string subText = nsfwDetected ? "NSFW content detected - see recommendations below" : "No obvious NSFW content found";
+            string verdictText = nsfwDetected ? "⚠️ " + T("NOT SAFE FOR PUBLIC") : "✅ " + T("SAFE FOR PUBLIC");
+            string subText = nsfwDetected ? T("NSFW content detected - see recommendations below") : T("No obvious NSFW content found");
             
             EditorGUILayout.BeginHorizontal();
             GUILayout.Space(15);
@@ -365,7 +366,7 @@ namespace KawaiiStudio
             
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             
-            EditorGUILayout.LabelField("⚠️ NSFW Content Detected - Action Required", new GUIStyle(EditorStyles.boldLabel) { 
+            EditorGUILayout.LabelField("⚠️ " + T("NSFW Content Detected - Action Required"), new GUIStyle(EditorStyles.boldLabel) { 
                 normal = { textColor = warningOrange }, 
                 fontSize = 12,
                 alignment = TextAnchor.MiddleCenter
@@ -373,13 +374,13 @@ namespace KawaiiStudio
             
             GUILayout.Space(8);
             
-            EditorGUILayout.LabelField("📛 If uploading as PUBLIC:", new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = dangerRed } });
-            EditorGUILayout.LabelField("   → Remove ALL NSFW content before upload", GetInfoStyle());
+            EditorGUILayout.LabelField("📛 " + T("If uploading as PUBLIC:"), new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = dangerRed } });
+            EditorGUILayout.LabelField("   → " + T("Remove ALL NSFW content before upload"), GetInfoStyle());
             
             GUILayout.Space(5);
             
-            EditorGUILayout.LabelField("✅ If uploading as PRIVATE:", new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = safeGreen } });
-            EditorGUILayout.LabelField("   → Use the button below to configure SDK", GetInfoStyle());
+            EditorGUILayout.LabelField("✅ " + T("If uploading as PRIVATE:"), new GUIStyle(EditorStyles.boldLabel) { normal = { textColor = safeGreen } });
+            EditorGUILayout.LabelField("   → " + T("Use the button below to configure SDK"), GetInfoStyle());
             
             GUILayout.Space(10);
             
@@ -392,13 +393,13 @@ namespace KawaiiStudio
             Color oldBg = GUI.backgroundColor;
             
             GUI.backgroundColor = safeGreen;
-            if (GUILayout.Button("🏷️ AUTO-SET: Private + Content Warnings", GUILayout.Height(32)))
+            if (GUILayout.Button("🏷️ " + T("AUTO-SET: Private + Content Warnings"), GUILayout.Height(32)))
             {
                 AutoSetContentWarnings();
             }
             
             GUI.backgroundColor = new Color(0.3f, 0.5f, 0.8f);
-            if (GUILayout.Button("📂 Open VRChat SDK Panel", GUILayout.Height(26)))
+            if (GUILayout.Button("📂 " + T("Open VRChat SDK Panel"), GUILayout.Height(26)))
             {
                 OpenVRChatSDK();
             }
@@ -421,12 +422,12 @@ namespace KawaiiStudio
             bool isPrivate = currentStatus == "private";
 
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Current SDK Settings:", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField(T("Current SDK Settings:"), EditorStyles.boldLabel);
             
             GUIStyle statusStyle = new GUIStyle(EditorStyles.label) { richText = true, fontSize = 10 };
-            EditorGUILayout.LabelField($"  {(isPrivate ? "✅" : "❌")} Visibility: {(isPrivate ? "<color=#80FF80>Private</color>" : "<color=#FF8080>Public</color>")}", statusStyle);
-            EditorGUILayout.LabelField($"  {(hasSexTag ? "✅" : "❌")} Sexually Suggestive: {(hasSexTag ? "<color=#80FF80>ON</color>" : "<color=#FF8080>OFF</color>")}", statusStyle);
-            EditorGUILayout.LabelField($"  {(hasAdultTag ? "✅" : "❌")} Adult Themes: {(hasAdultTag ? "<color=#80FF80>ON</color>" : "<color=#FF8080>OFF</color>")}", statusStyle);
+            EditorGUILayout.LabelField("  " + TF("{0} Visibility: {1}", (isPrivate ? "✅" : "❌"), (isPrivate ? T("<color=#80FF80>Private</color>") : T("<color=#FF8080>Public</color>"))), statusStyle);
+            EditorGUILayout.LabelField("  " + TF("{0} Sexually Suggestive: {1}", (hasSexTag ? "✅" : "❌"), (hasSexTag ? T("<color=#80FF80>ON</color>") : T("<color=#FF8080>OFF</color>"))), statusStyle);
+            EditorGUILayout.LabelField("  " + TF("{0} Adult Themes: {1}", (hasAdultTag ? "✅" : "❌"), (hasAdultTag ? T("<color=#80FF80>ON</color>") : T("<color=#FF8080>OFF</color>"))), statusStyle);
             EditorGUILayout.EndVertical();
         }
 
@@ -437,7 +438,7 @@ namespace KawaiiStudio
             
             EditorGUILayout.BeginVertical();
             
-            string headerText = results.Count > 0 ? $"📋 Issues Found ({results.Count})" : "📋 No Issues Found";
+            string headerText = results.Count > 0 ? "📋 " + TF("Issues Found ({0})", results.Count) : "📋 " + T("No Issues Found");
             EditorGUILayout.LabelField(headerText, new GUIStyle(EditorStyles.boldLabel) { 
                 normal = { textColor = Color.white }, 
                 fontSize = 12 
@@ -463,7 +464,7 @@ namespace KawaiiStudio
                 
                 if (res.targetObject != null)
                 {
-                    if (GUILayout.Button("Find", GUILayout.Width(45), GUILayout.Height(20)))
+                    if (GUILayout.Button(T("Find"), GUILayout.MinWidth(45), GUILayout.ExpandWidth(false), GUILayout.Height(20)))
                     {
                         EditorGUIUtility.PingObject(res.targetObject);
                         Selection.activeObject = res.targetObject;
@@ -515,8 +516,8 @@ namespace KawaiiStudio
             
             GUILayout.Space(10);
             
-            GUILayout.Label("Made with by Kawaii Studio", smallTextStyle);
-            GUILayout.Label("Join our community!", new GUIStyle(smallTextStyle) { normal = { textColor = new Color(1f, 1f, 1f, 0.45f) } });
+            GUILayout.Label(T("Made by Kawaii Studio"), smallTextStyle);
+            GUILayout.Label(T("Join our community!"), new GUIStyle(smallTextStyle) { normal = { textColor = new Color(1f, 1f, 1f, 0.45f) } });
             
             GUILayout.Space(10);
         }
@@ -687,8 +688,8 @@ namespace KawaiiStudio
             AvatarBuilderSessionState.AvatarTags = string.Join("|", tagsList);
             AvatarBuilderSessionState.AvatarReleaseStatus = "private";
 
-            EditorUtility.DisplayDialog("✅ Content Warnings Set", 
-                "VRChat SDK configured:\n\n✅ Visibility: Private\n✅ Sexually Suggestive: Enabled\n✅ Adult Themes: Enabled", "OK");
+            EditorUtility.DisplayDialog("✅ " + T("Content Warnings Set"), 
+                T("VRChat SDK configured:\n\n✅ Visibility: Private\n✅ Sexually Suggestive: Enabled\n✅ Adult Themes: Enabled"), "OK");
             Repaint();
             OpenVRChatSDK();
         }
@@ -737,21 +738,21 @@ namespace KawaiiStudio
             foreach (var smr in targetAvatar.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (smr.sharedMesh == null) continue;
-                CheckNameForNSFW(smr.sharedMesh.name, smr.gameObject, "Mesh");
+                CheckNameForNSFW(smr.sharedMesh.name, smr.gameObject, T("Mesh"));
                 
                 for (int i = 0; i < smr.sharedMesh.blendShapeCount; i++)
                 {
                     string bsName = smr.sharedMesh.GetBlendShapeName(i);
-                    CheckNameForNSFW(bsName, smr.gameObject, "Blendshape");
+                    CheckNameForNSFW(bsName, smr.gameObject, T("Blendshape"));
                     
                     string lowerBs = bsName.ToLower();
                     bool isSafe = safeKeywords.Any(s => lowerBs.Contains(s));
                     if (!isSafe && (lowerBs.Contains("hole") || lowerBs.Contains("penetrate")))
-                        AddResult($"Suspicious Blendshape: '{bsName}'", Severity.High, smr.gameObject);
+                        AddResult(TF("Suspicious Blendshape: '{0}'", bsName), Severity.High, smr.gameObject);
                 }
 
                 foreach (var mat in smr.sharedMaterials)
-                    if (mat != null) CheckNameForNSFW(mat.name, mat, "Material");
+                    if (mat != null) CheckNameForNSFW(mat.name, mat, T("Material"));
             }
         }
 
@@ -769,13 +770,13 @@ namespace KawaiiStudio
                     if (tex != null && tex is Texture2D t2d && !checked_.Contains(tex))
                     {
                         checked_.Add(tex);
-                        CheckNameForNSFW(tex.name, tex, "Texture");
+                        CheckNameForNSFW(tex.name, tex, T("Texture"));
                         
                         if (t2d.isReadable)
                         {
                             float skin = CalculateSkinPercentage(t2d);
                             if (skin > 0.70f)
-                                AddResult($"Texture '{tex.name}' is {skin:P0} skin-colored", Severity.Medium, tex);
+                                AddResult(TF("Texture '{0}' is {1:P0} skin-colored", tex.name, skin), Severity.Medium, tex);
                         }
                     }
                 }
@@ -787,7 +788,7 @@ namespace KawaiiStudio
             string lower = name.ToLowerInvariant();
             if (safeKeywords.Any(s => lower.Contains(s))) return;
             foreach (string kw in suspiciousKeywords)
-                if (lower.Contains(kw)) { AddResult($"NSFW keyword '{kw}' in {context}: '{name}'", Severity.High, obj); return; }
+                if (lower.Contains(kw)) { AddResult(TF("NSFW keyword '{0}' in {1}: '{2}'", kw, context, name), Severity.High, obj); return; }
         }
 
         private void AddResult(string msg, Severity sev, Object target)

@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -120,7 +121,7 @@ namespace KawaiiStudio
                         Backup(path, backup);
                         r.BackupPath = backup;
                         PrefabUtility.SaveAsPrefabAsset(content, path, out bool saved);
-                        if (!saved) throw new IOException("Unity could not save it");
+                        if (!saved) throw new IOException(T("Unity could not save it"));
                         r.Removed += n;
                         if (!r.Files.Contains(path)) r.Files.Add(path);
                         moved = true;
@@ -150,7 +151,7 @@ namespace KawaiiStudio
                 if (scene.path.StartsWith("Assets/", StringComparison.Ordinal))
                 {
                     try { Backup(scene.path, backup); r.BackupPath = backup; }
-                    catch (Exception e) { r.Errors.Add(scene.path + ": not copied to Backups~, so not changed (" + e.Message + ")"); continue; }
+                    catch (Exception e) { r.Errors.Add(TF("{0}: not copied to Backups~, so not changed ({1})", scene.path, e.Message)); continue; }
                 }
                 int n = 0;
                 foreach (GameObject root in scene.GetRootGameObjects())
@@ -235,19 +236,19 @@ namespace KawaiiStudio
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
 
-            KawaiiStudioGUI.DrawBanner("MISSING SCRIPT REMOVER", "Missing scripts stop an avatar upload",
+            KawaiiStudioGUI.DrawBanner("MISSING SCRIPT REMOVER", T("Missing scripts stop an avatar upload"),
                 KawaiiStudioVersion.Current, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
             GUILayout.Space(10);
 
-            KawaiiStudioGUI.DrawSection("AUTOMATIC, AT UPLOAD", () =>
+            KawaiiStudioGUI.DrawSection(T("AUTOMATIC, AT UPLOAD"), () =>
             {
                 bool on = KawaiiStudioMissingScripts.CleanAtUpload;
-                bool now = KawaiiStudioGUI.DrawToggle("Remove missing scripts from the uploaded avatar", on);
+                bool now = KawaiiStudioGUI.DrawToggle(T("Remove missing scripts from the uploaded avatar"), on);
                 if (now != on) KawaiiStudioMissingScripts.CleanAtUpload = now;
-                EditorGUILayout.LabelField("Only the copy VRChat uploads is cleaned. Your scene and prefabs do not change.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Only the copy VRChat uploads is cleaned. Your scene and prefabs do not change."), KawaiiStudioGUI.InfoLabelStyle);
             });
 
-            KawaiiStudioGUI.DrawSection("THIS PROJECT", DrawProject);
+            KawaiiStudioGUI.DrawSection(T("THIS PROJECT"), DrawProject);
 
             if (!string.IsNullOrEmpty(_status)) KawaiiStudioGUI.Banner(_status, _statusKind);
             GUILayout.Space(16);
@@ -258,10 +259,9 @@ namespace KawaiiStudio
 
         private void DrawProject()
         {
-            EditorGUILayout.HelpBox("A script is also missing while its package is not installed (VRCFury, Modular Avatar, Dynamic Bone...). " +
-                                    "Install the package first: once removed, what the component held only comes back from the copy in Backups~.", MessageType.Warning);
+            EditorGUILayout.HelpBox(T("A script is also missing while its package is not installed (VRCFury, Modular Avatar, Dynamic Bone...). Install the package first: once removed, what the component held only comes back from the copy in Backups~."), MessageType.Warning);
             GUILayout.Space(4);
-            if (KawaiiStudioGUI.SecondaryButton(_found == null ? "SCAN THE OPEN SCENES AND PREFABS" : "SCAN AGAIN", GUILayout.Height(26)))
+            if (KawaiiStudioGUI.SecondaryButton(_found == null ? T("SCAN THE OPEN SCENES AND PREFABS") : T("SCAN AGAIN"), GUILayout.Height(26)))
             {
                 _found = KawaiiStudioMissingScripts.Scan();
                 _status = "";
@@ -269,7 +269,7 @@ namespace KawaiiStudio
             if (_found == null) return;
             if (_found.Count == 0)
             {
-                EditorGUILayout.LabelField("No missing script.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("No missing script."), KawaiiStudioGUI.InfoLabelStyle);
                 return;
             }
 
@@ -281,24 +281,22 @@ namespace KawaiiStudio
                     if (GUILayout.Button(f.ObjectPath, KawaiiStudioGUI.LabelStyle, GUILayout.MinWidth(200)) && f.Target != null)
                         EditorGUIUtility.PingObject(f.Target);
                     GUILayout.FlexibleSpace();
-                    GUILayout.Label((f.InPrefab ? "prefab " : "scene ") + Path.GetFileNameWithoutExtension(f.File), KawaiiStudioGUI.InfoLabelStyle, GUILayout.MaxWidth(200));
+                    GUILayout.Label(TF(f.InPrefab ? "prefab {0}" : "scene {0}", Path.GetFileNameWithoutExtension(f.File)), KawaiiStudioGUI.InfoLabelStyle, GUILayout.MaxWidth(200));
                     GUILayout.Label(f.Count.ToString(), KawaiiStudioGUI.InfoLabelStyle, GUILayout.Width(30));
                 }
             }
-            if (_found.Count > MaxRows) EditorGUILayout.LabelField($"and {_found.Count - MaxRows} more objects", KawaiiStudioGUI.InfoLabelStyle);
+            if (_found.Count > MaxRows) EditorGUILayout.LabelField(TF("and {0} more objects", _found.Count - MaxRows), KawaiiStudioGUI.InfoLabelStyle);
 
             GUILayout.Space(6);
             int total = _found.Sum(f => f.Count);
-            if (!KawaiiStudioGUI.PrimaryButton($"REMOVE {total} MISSING SCRIPT{(total == 1 ? "" : "S")}", GUILayout.Height(30))) return;
+            if (!KawaiiStudioGUI.PrimaryButton(total == 1 ? T("REMOVE 1 MISSING SCRIPT") : TF("REMOVE {0} MISSING SCRIPTS", total), GUILayout.Height(30))) return;
             if (!EditorUtility.DisplayDialog(TITLE,
-                    $"Remove the missing scripts of {_found.Count} object(s)?\n\nThe scene and prefab files are copied to Backups~ first.",
-                    "Remove", "Cancel")) return;
+                    TF("Remove the missing scripts of {0} object(s)?\n\nThe scene and prefab files are copied to Backups~ first.", _found.Count),
+                    T("Remove"), T("Cancel"))) return;
 
             var r = KawaiiStudioMissingScripts.RemoveAll();
             _found = KawaiiStudioMissingScripts.Scan();
-            _status = $"{r.Removed} missing script(s) removed from {r.Files.Count} file(s)." +
-                      (r.BackupPath.Length > 0 ? " Copies: " + r.BackupPath : "") +
-                      (r.Errors.Count > 0 ? $"\n{r.Errors.Count} file(s) not changed, see the Console." : "");
+            _status = TF("{0} missing script(s) removed from {1} file(s).{2}{3}", r.Removed, r.Files.Count, (r.BackupPath.Length > 0 ? " " + TF("Copies: {0}", r.BackupPath) : ""), (r.Errors.Count > 0 ? "\n" + TF("{0} file(s) not changed, see the Console.", r.Errors.Count) : ""));
             _statusKind = r.Errors.Count > 0 ? KawaiiStudioGUI.MessageKind.Warning : KawaiiStudioGUI.MessageKind.Success;
             Debug.Log("[Missing Script Remover] " + _status + "\n" + string.Join("\n", r.Files.Concat(r.Errors)));
         }

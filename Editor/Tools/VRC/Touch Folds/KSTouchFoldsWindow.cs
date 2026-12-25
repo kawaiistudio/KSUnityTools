@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using VRC.SDK3.Avatars.Components;
 using VRC.SDK3.Dynamics.Contact.Components;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.VRC.TouchFolds
 {
@@ -83,23 +84,22 @@ namespace KawaiiStudio.VRC.TouchFolds
             KawaiiStudioGUI.DrawWindowBackground(position);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             KawaiiStudioGUI.DrawBanner(_tab == 0 ? "SKIN TOUCH" : "CLOTHES FOLDS",
-                _tab == 0 ? "Press the skin and it gives way, on the shader you already use" : "Clothes that crease where the body bends, on the shader you already use",
+                _tab == 0 ? T("Press the skin and it gives way, on the shader you already use") : T("Clothes that crease where the body bends, on the shader you already use"),
                 KawaiiStudioVersion.Current, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
 
             _tab = KawaiiStudioGUI.Tabs(_tab, new[] { "Skin Touch", "Clothes Folds" });
-            KawaiiStudioGUI.DrawSection("AVATAR", () =>
+            KawaiiStudioGUI.DrawSection(T("AVATAR"), () =>
             {
-                var picked = (VRCAvatarDescriptor)EditorGUILayout.ObjectField("Avatar", _avatar, typeof(VRCAvatarDescriptor), true);
+                var picked = (VRCAvatarDescriptor)EditorGUILayout.ObjectField(T("Avatar"), _avatar, typeof(VRCAvatarDescriptor), true);
                 if (picked != _avatar) SetAvatar(picked);
 #if !KS_HAS_MATERIAL_CONTACTS
-                KawaiiStudioGUI.Banner("This project's VRChat SDK is too old: the effects use Material Contacts, which came with SDK 3.10.6. " +
-                    "Update \"VRChat SDK - Avatars\" in the Creator Companion. Until then you can only set things up and preview them.", KawaiiStudioGUI.MessageKind.Warning);
+                KawaiiStudioGUI.Banner(T("This project's VRChat SDK is too old: the effects use Material Contacts, which came with SDK 3.10.6. Update \"VRChat SDK - Avatars\" in the Creator Companion. Until then you can only set things up and preview them."), KawaiiStudioGUI.MessageKind.Warning);
 #endif
             });
 
             var settings = _avatar != null ? _avatar.GetComponent<KSTouchFolds>() : null;
             if (_avatar == null)
-                KawaiiStudioGUI.Banner("Pick an avatar in the scene to start.");
+                KawaiiStudioGUI.Banner(T("Pick an avatar in the scene to start."));
             else if (settings == null) DrawStart();
             else
             {
@@ -117,14 +117,14 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         private void DrawStart()
         {
-            KawaiiStudioGUI.DrawSection("WHAT IT DOES", () =>
+            KawaiiStudioGUI.DrawSection(T("WHAT IT DOES"), () =>
             {
-                EditorGUILayout.LabelField("Skin Touch: the skin goes in where a hand presses it, comes back when it leaves, and lights up softly.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("Clothes Folds: clothes crease at the knees, hips, waist, elbows and shoulders when they bend.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("Both go into the shader each material already has: Poiyomi (locked or not), lilToon, Standard, and the others.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("Nothing in your avatar changes: they are added to the copy VRChat uploads. PC only.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Skin Touch: the skin goes in where a hand presses it, comes back when it leaves, and lights up softly."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Clothes Folds: clothes crease at the knees, hips, waist, elbows and shoulders when they bend."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Both go into the shader each material already has: Poiyomi (locked or not), lilToon, Standard, and the others."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Nothing in your avatar changes: they are added to the copy VRChat uploads. PC only."), KawaiiStudioGUI.InfoLabelStyle);
                 GUILayout.Space(6);
-                if (KawaiiStudioGUI.PrimaryButton("Set up this avatar"))
+                if (KawaiiStudioGUI.PrimaryButton(T("Set up this avatar")))
                 {
                     var s = Undo.AddComponent<KSTouchFolds>(_avatar.gameObject);
                     Fill(s, true);
@@ -135,21 +135,21 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         private void DrawBody(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("BODY", () =>
+            KawaiiStudioGUI.DrawSection(T("BODY"), () =>
             {
-                s.skin = KawaiiStudioGUI.DrawToggle("Skin Touch on this avatar", s.skin);
+                s.skin = KawaiiStudioGUI.DrawToggle(T("Skin Touch on this avatar"), s.skin);
                 GUILayout.Space(4);
-                var body = (Renderer)EditorGUILayout.ObjectField(new GUIContent("Body", "The mesh with the skin"), s.body, typeof(Renderer), true);
+                var body = (Renderer)EditorGUILayout.ObjectField(new GUIContent(T("Body"), T("The mesh with the skin")), s.body, typeof(Renderer), true);
                 if (body != s.body)
                 {
                     if (body == null || body.transform.IsChildOf(s.transform)) SetBody(s, body);
-                    else ShowNotification(new GUIContent("This mesh is not on the avatar"));
+                    else ShowNotification(new GUIContent(T("This mesh is not on the avatar")));
                 }
-                if (s.body == null) { KawaiiStudioGUI.Banner("Pick the mesh of the body.", KawaiiStudioGUI.MessageKind.Warning); return; }
+                if (s.body == null) { KawaiiStudioGUI.Banner(T("Pick the mesh of the body."), KawaiiStudioGUI.MessageKind.Warning); return; }
                 Header(false);
                 foreach (var x in s.surfaces) if (x.renderer == s.body) Row(x, false);
                 int others = s.surfaces.Count(x => x.renderer != null && x.renderer != s.body && x.touch);
-                _otherMeshes = EditorGUILayout.Foldout(_otherMeshes, "Other meshes that can be pressed too" + (others > 0 ? "   (" + others + " on)" : ""));
+                _otherMeshes = EditorGUILayout.Foldout(_otherMeshes, TF("Other meshes that can be pressed too{0}", (others > 0 ? "   " + TF("({0} on)", others) : "")));
                 if (_otherMeshes) foreach (var x in s.surfaces) if (x.renderer != null && x.renderer != s.body) Row(x, false);
                 Below(s);
             });
@@ -157,15 +157,15 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         private void DrawClothes(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("CLOTHES", () =>
+            KawaiiStudioGUI.DrawSection(T("CLOTHES"), () =>
             {
-                s.clothes = KawaiiStudioGUI.DrawToggle("Clothes Folds on this avatar", s.clothes);
+                s.clothes = KawaiiStudioGUI.DrawToggle(T("Clothes Folds on this avatar"), s.clothes);
                 GUILayout.Space(4);
                 Header(true);
                 foreach (var x in s.surfaces) if (x.renderer != null && (x.folds || x.renderer != s.body)) Row(x, true);
                 if (s.surfaces.Any(x => x.renderer != null && !x.folds && x.renderer == s.body))
                 {
-                    _notWorn = EditorGUILayout.Foldout(_notWorn, "On the body's own mesh");
+                    _notWorn = EditorGUILayout.Foldout(_notWorn, T("On the body's own mesh"));
                     if (_notWorn) foreach (var x in s.surfaces) if (x.renderer == s.body && x.renderer != null && !x.folds) Row(x, true);
                 }
                 Below(s);
@@ -175,50 +175,50 @@ namespace KawaiiStudio.VRC.TouchFolds
         private static void Header(bool folds)
         {
             EditorGUILayout.BeginHorizontal();
-            GUILayout.Label("Material", EditorStyles.miniBoldLabel);
+            GUILayout.Label(T("Material"), EditorStyles.miniBoldLabel);
             GUILayout.FlexibleSpace();
-            GUILayout.Label("On", EditorStyles.miniBoldLabel, GUILayout.Width(30));
-            if (folds) GUILayout.Label("Fabric", EditorStyles.miniBoldLabel, GUILayout.Width(80));
-            GUILayout.Label("Mask", EditorStyles.miniBoldLabel, GUILayout.Width(80));
+            GUILayout.Label(T("On"), EditorStyles.miniBoldLabel, GUILayout.Width(30));
+            if (folds) GUILayout.Label(T("Fabric"), EditorStyles.miniBoldLabel, GUILayout.Width(104));
+            GUILayout.Label(T("Mask"), EditorStyles.miniBoldLabel, GUILayout.Width(80));
             EditorGUILayout.EndHorizontal();
         }
 
         private static void Row(KSTouchFolds.Surface x, bool folds)
         {
             EditorGUILayout.BeginHorizontal();
-            string label = (x.material != null ? x.material.name : "(no material)") + "   " + x.renderer.name;
-            if (GUILayout.Button(new GUIContent(label, x.renderer.name + ", slot " + (x.slot + 1) + (x.material != null ? "\n" + x.material.shader.name : "")), EditorStyles.label, GUILayout.MinWidth(80)))
+            string label = (x.material != null ? x.material.name : T("(no material)")) + "   " + x.renderer.name;
+            if (GUILayout.Button(new GUIContent(label, TF("{0}, slot {1}{2}", x.renderer.name, (x.slot + 1), (x.material != null ? "\n" + x.material.shader.name : ""))), EditorStyles.label, GUILayout.MinWidth(80)))
                 EditorGUIUtility.PingObject(x.renderer);
             GUILayout.FlexibleSpace();
             if (folds)
             {
                 x.folds = EditorGUILayout.Toggle(x.folds, GUILayout.Width(30));
-                using (new EditorGUI.DisabledScope(!x.folds)) x.fabric = (KSTouchFolds.Fabric)EditorGUILayout.EnumPopup(x.fabric, GUILayout.Width(80));
+                using (new EditorGUI.DisabledScope(!x.folds)) x.fabric = (KSTouchFolds.Fabric)EditorGUILayout.Popup((int)x.fabric, Array.ConvertAll(Enum.GetNames(typeof(KSTouchFolds.Fabric)), T), GUILayout.Width(104));
             }
             else x.touch = EditorGUILayout.Toggle(x.touch, GUILayout.Width(30));
             x.mask = (Texture2D)EditorGUILayout.ObjectField(x.mask, typeof(Texture2D), false, GUILayout.Width(80), GUILayout.Height(16));
             EditorGUILayout.EndHorizontal();
             if (!folds || !x.folds || x.fabric != KSTouchFolds.Fabric.Custom) return;
             EditorGUI.indentLevel++;
-            x.custom.strength = EditorGUILayout.Slider("Strength", x.custom.strength, 0f, 2f);
-            x.custom.density = EditorGUILayout.Slider("How many folds", x.custom.density, 0.5f, 10f);
-            x.custom.width = EditorGUILayout.Slider("Width", x.custom.width, 0.15f, 1f);
-            x.custom.spread = EditorGUILayout.Slider("How far", x.custom.spread, 0.3f, 3f);
-            x.custom.broken = EditorGUILayout.Slider("Irregular", x.custom.broken, 0f, 1f);
-            x.custom.shade = EditorGUILayout.Slider("Shadow in the hollows", x.custom.shade, 0f, 1f);
+            x.custom.strength = EditorGUILayout.Slider(T("Strength"), x.custom.strength, 0f, 2f);
+            x.custom.density = EditorGUILayout.Slider(T("How many folds"), x.custom.density, 0.5f, 10f);
+            x.custom.width = EditorGUILayout.Slider(T("Width"), x.custom.width, 0.15f, 1f);
+            x.custom.spread = EditorGUILayout.Slider(T("How far"), x.custom.spread, 0.3f, 3f);
+            x.custom.broken = EditorGUILayout.Slider(T("Irregular"), x.custom.broken, 0f, 1f);
+            x.custom.shade = EditorGUILayout.Slider(T("Shadow in the hollows"), x.custom.shade, 0f, 1f);
             EditorGUI.indentLevel--;
         }
 
         private static void Below(KSTouchFolds s)
         {
             GUILayout.Space(4);
-            if (KawaiiStudioGUI.SecondaryButton("Look for new materials")) Fill(s, false);
-            EditorGUILayout.LabelField("Mask (optional): white where the effect shows, black where it does not. It uses the mesh's first UVs.", KawaiiStudioGUI.InfoLabelStyle);
+            if (KawaiiStudioGUI.SecondaryButton(T("Look for new materials"))) Fill(s, false);
+            EditorGUILayout.LabelField(T("Mask (optional): white where the effect shows, black where it does not. It uses the mesh's first UVs."), KawaiiStudioGUI.InfoLabelStyle);
         }
 
         private static void DrawTouch(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("HOW THE SKIN ANSWERS", () =>
+            KawaiiStudioGUI.DrawSection(T("HOW THE SKIN ANSWERS"), () =>
             {
                 void Preset(string name, float depth, float width, float elasticity, float bulge)
                 {
@@ -227,77 +227,76 @@ namespace KawaiiStudio.VRC.TouchFolds
                     GUI.changed = true;
                 }
                 EditorGUILayout.BeginHorizontal();
-                Preset("Firm", 0.6f, 2.4f, 0.8f, 0.04f);
-                Preset("Natural", 1.2f, 3f, 0.4f, 0.12f);
-                Preset("Soft", 2f, 3.6f, 0.2f, 0.2f);
-                Preset("Stretchy", 2.4f, 4.5f, 1f, 0f);
+                Preset(T("Firm"), 0.6f, 2.4f, 0.8f, 0.04f);
+                Preset(T("Natural"), 1.2f, 3f, 0.4f, 0.12f);
+                Preset(T("Soft"), 2f, 3.6f, 0.2f, 0.2f);
+                Preset(T("Stretchy"), 2.4f, 4.5f, 1f, 0f);
                 EditorGUILayout.EndHorizontal();
-                s.depth = EditorGUILayout.Slider(new GUIContent("Depth (cm)", "How far a finger can press in"), s.depth, 0f, 5f);
-                s.softness = EditorGUILayout.Slider(new GUIContent("Width (cm)", "How wide the hollow is around the finger"), s.softness, 0.5f, 10f);
-                s.elasticity = EditorGUILayout.Slider(new GUIContent("Elasticity", "0: only what is under the finger goes in. 1: the skin around is stretched and pulled along"), s.elasticity, 0f, 1f);
-                s.bulge = EditorGUILayout.Slider(new GUIContent("Rise around it", "The flesh pushed aside comes up next to the finger"), s.bulge, 0f, 0.6f);
+                s.depth = EditorGUILayout.Slider(new GUIContent(T("Depth (cm)"), T("How far a finger can press in")), s.depth, 0f, 5f);
+                s.softness = EditorGUILayout.Slider(new GUIContent(T("Width (cm)"), T("How wide the hollow is around the finger")), s.softness, 0.5f, 10f);
+                s.elasticity = EditorGUILayout.Slider(new GUIContent(T("Elasticity"), T("0: only what is under the finger goes in. 1: the skin around is stretched and pulled along")), s.elasticity, 0f, 1f);
+                s.bulge = EditorGUILayout.Slider(new GUIContent(T("Rise around it"), T("The flesh pushed aside comes up next to the finger")), s.bulge, 0f, 0.6f);
             });
-            KawaiiStudioGUI.DrawSection("LIGHT AND COLOUR", KawaiiStudioGUI.AccentCyan, () =>
+            KawaiiStudioGUI.DrawSection(T("LIGHT AND COLOUR"), KawaiiStudioGUI.AccentCyan, () =>
             {
-                s.glow = EditorGUILayout.ColorField(new GUIContent("Light"), s.glow, true, false, true);
-                s.glowStrength = EditorGUILayout.Slider("Light strength", s.glowStrength, 0f, 4f);
-                s.glowSize = EditorGUILayout.Slider("Light size", s.glowSize, 0.2f, 3f);
-                s.tint = EditorGUILayout.ColorField(new GUIContent("Tint", "The colour the pressed skin goes towards"), s.tint, true, false, false);
-                s.tintStrength = EditorGUILayout.Slider("Tint strength", s.tintStrength, 0f, 1f);
+                s.glow = EditorGUILayout.ColorField(new GUIContent(T("Light colour")), s.glow, true, false, true);
+                s.glowStrength = EditorGUILayout.Slider(T("Light strength"), s.glowStrength, 0f, 4f);
+                s.glowSize = EditorGUILayout.Slider(T("Light size"), s.glowSize, 0.2f, 3f);
+                s.tint = EditorGUILayout.ColorField(new GUIContent(T("Tint"), T("The colour the pressed skin goes towards")), s.tint, true, false, false);
+                s.tintStrength = EditorGUILayout.Slider(T("Tint strength"), s.tintStrength, 0f, 1f);
             });
-            KawaiiStudioGUI.DrawSection("WHO AND WHERE", KawaiiStudioGUI.AccentPink, () =>
+            KawaiiStudioGUI.DrawSection(T("WHO AND WHERE"), KawaiiStudioGUI.AccentPink, () =>
             {
-                s.others = KawaiiStudioGUI.DrawToggle("Other players can press it", s.others);
-                s.self = KawaiiStudioGUI.DrawToggle("Your own hands too", s.self);
-                s.hands = EditorGUILayout.Slider(new GUIContent("Softness of the hands", "A hand is mostly bones. 0: it never gives way, 1: it is as soft as the rest"), s.hands, 0f, 1f);
+                s.others = KawaiiStudioGUI.DrawToggle(T("Other players can press it"), s.others);
+                s.self = KawaiiStudioGUI.DrawToggle(T("Your own hands too"), s.self);
+                s.hands = EditorGUILayout.Slider(new GUIContent(T("Softness of the hands"), T("A hand is mostly bones. 0: it never gives way, 1: it is as soft as the rest")), s.hands, 0f, 1f);
                 GUILayout.Space(4);
                 EditorGUILayout.BeginHorizontal();
-                s.head = GUILayout.Toggle(s.head, "Head", EditorStyles.miniButtonLeft);
-                s.torso = GUILayout.Toggle(s.torso, "Torso", EditorStyles.miniButtonMid);
-                s.arms = GUILayout.Toggle(s.arms, "Arms", EditorStyles.miniButtonMid);
-                s.legs = GUILayout.Toggle(s.legs, "Legs", EditorStyles.miniButtonRight);
+                s.head = GUILayout.Toggle(s.head, T("Head"), EditorStyles.miniButtonLeft);
+                s.torso = GUILayout.Toggle(s.torso, T("Torso"), EditorStyles.miniButtonMid);
+                s.arms = GUILayout.Toggle(s.arms, T("Arms"), EditorStyles.miniButtonMid);
+                s.legs = GUILayout.Toggle(s.legs, T("Legs"), EditorStyles.miniButtonRight);
                 EditorGUILayout.EndHorizontal();
             });
         }
 
         private static void DrawFolds(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("FOLDS", () =>
+            KawaiiStudioGUI.DrawSection(T("FOLDS"), () =>
             {
-                s.foldStrength = EditorGUILayout.Slider("Strength", s.foldStrength, 0f, 2f);
-                EditorGUILayout.LabelField("Each fabric folds its own way; \"Custom\" opens every setting. The folds follow the pose for everyone who sees you: " +
-                                           "no animation, no parameter.", KawaiiStudioGUI.InfoLabelStyle);
+                s.foldStrength = EditorGUILayout.Slider(T("Strength"), s.foldStrength, 0f, 2f);
+                EditorGUILayout.LabelField(T("Each fabric folds its own way; \"Custom\" opens every setting. The folds follow the pose for everyone who sees you: no animation, no parameter."), KawaiiStudioGUI.InfoLabelStyle);
             });
         }
 
         private void DrawPreview(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("PREVIEW", KawaiiStudioGUI.AccentCyan, () =>
+            KawaiiStudioGUI.DrawSection(T("PREVIEW"), KawaiiStudioGUI.AccentCyan, () =>
             {
                 if (_error != null) KawaiiStudioGUI.Banner(_error, KawaiiStudioGUI.MessageKind.Error);
-                if (EditorApplication.isPlayingOrWillChangePlaymode) { KawaiiStudioGUI.Banner("Leave Play mode to use the preview."); return; }
+                if (EditorApplication.isPlayingOrWillChangePlaymode) { KawaiiStudioGUI.Banner(T("Leave Play mode to use the preview.")); return; }
                 if (_preview == null)
                 {
-                    EditorGUILayout.LabelField("A temporary copy takes the avatar's place in the Scene view. The first time, the shaders take a moment to compile.", KawaiiStudioGUI.InfoLabelStyle);
-                    if (KawaiiStudioGUI.PrimaryButton("Start the preview")) StartPreview(s);
+                    EditorGUILayout.LabelField(T("A temporary copy takes the avatar's place in the Scene view. The first time, the shaders take a moment to compile."), KawaiiStudioGUI.InfoLabelStyle);
+                    if (KawaiiStudioGUI.PrimaryButton(T("Start the preview"))) StartPreview(s);
                     return;
                 }
-                EditorGUILayout.LabelField("Move the mouse over the avatar in the Scene view to touch it.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("Move the mouse over the avatar in the Scene view to touch it."), KawaiiStudioGUI.InfoLabelStyle);
                 EditorGUI.BeginChangeCheck();
-                _hips = EditorGUILayout.Slider("Hips", _hips, 0f, 1f);
-                _knees = EditorGUILayout.Slider("Knees", _knees, 0f, 1f);
-                _arms = EditorGUILayout.Slider("Arms down", _arms, 0f, 1f);
-                _elbows = EditorGUILayout.Slider("Elbows", _elbows, 0f, 1f);
-                _bow = EditorGUILayout.Slider("Waist", _bow, 0f, 1f);
+                _hips = EditorGUILayout.Slider(T("Hips"), _hips, 0f, 1f);
+                _knees = EditorGUILayout.Slider(T("Knees"), _knees, 0f, 1f);
+                _arms = EditorGUILayout.Slider(T("Arms down"), _arms, 0f, 1f);
+                _elbows = EditorGUILayout.Slider(T("Elbows"), _elbows, 0f, 1f);
+                _bow = EditorGUILayout.Slider(T("Waist"), _bow, 0f, 1f);
                 bool posed = EditorGUI.EndChangeCheck();
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("Stand", EditorStyles.miniButtonLeft)) { _hips = _knees = _elbows = _bow = 0f; _arms = 0.8f; posed = true; }
-                if (GUILayout.Button("Sit", EditorStyles.miniButtonMid)) { _hips = _knees = 0.85f; _elbows = 0.5f; _bow = 0.15f; _arms = 0.8f; posed = true; }
-                if (GUILayout.Button("Crouch", EditorStyles.miniButtonRight)) { _hips = _knees = 1f; _elbows = 0.8f; _bow = 0.6f; _arms = 0.7f; posed = true; }
+                if (GUILayout.Button(T("Stand"), EditorStyles.miniButtonLeft)) { _hips = _knees = _elbows = _bow = 0f; _arms = 0.8f; posed = true; }
+                if (GUILayout.Button(T("Sit"), EditorStyles.miniButtonMid)) { _hips = _knees = 0.85f; _elbows = 0.5f; _bow = 0.15f; _arms = 0.8f; posed = true; }
+                if (GUILayout.Button(T("Crouch"), EditorStyles.miniButtonRight)) { _hips = _knees = 1f; _elbows = 0.8f; _bow = 0.6f; _arms = 0.7f; posed = true; }
                 EditorGUILayout.EndHorizontal();
-                _press = EditorGUILayout.Slider("How hard you press", _press, 0f, 1f);
-                bool folds = KawaiiStudioGUI.DrawToggle("Show the folds (switch it to compare)", _preview.ShowFolds);
-                bool touch = KawaiiStudioGUI.DrawToggle("Show the pressed skin (switch it to compare)", _preview.ShowTouch);
+                _press = EditorGUILayout.Slider(T("How hard you press"), _press, 0f, 1f);
+                bool folds = KawaiiStudioGUI.DrawToggle(T("Show the folds (switch it to compare)"), _preview.ShowFolds);
+                bool touch = KawaiiStudioGUI.DrawToggle(T("Show the pressed skin (switch it to compare)"), _preview.ShowTouch);
                 if (posed) { _preview.Pose(_hips, _knees, _elbows, _arms, _bow); _preview.PoseChanged(); }
                 if (posed || folds != _preview.ShowFolds || touch != _preview.ShowTouch)
                 {
@@ -305,44 +304,42 @@ namespace KawaiiStudio.VRC.TouchFolds
                     _preview.Send();
                     SceneView.RepaintAll();
                 }
-                if (KawaiiStudioGUI.SecondaryButton("Stop the preview")) StopPreview();
+                if (KawaiiStudioGUI.SecondaryButton(T("Stop the preview"))) StopPreview();
             });
         }
 
         private void DrawUpload(KSTouchFolds s)
         {
-            KawaiiStudioGUI.DrawSection("UPLOAD", KawaiiStudioGUI.AccentGreen, () =>
+            KawaiiStudioGUI.DrawSection(T("UPLOAD"), KawaiiStudioGUI.AccentGreen, () =>
             {
                 var target = EditorUserBuildSettings.activeBuildTarget;
                 if (target != BuildTarget.StandaloneWindows64 && target != BuildTarget.StandaloneWindows)
-                    KawaiiStudioGUI.Banner("This project is set to " + target + ". Phones and Quest only take VRChat's own shaders, so that version is uploaded without the effects.");
+                    KawaiiStudioGUI.Banner(TF("This project is set to {0}. Phones and Quest only take VRChat's own shaders, so that version is uploaded without the effects.", target));
                 var report = _preview != null ? _preview.Report : null;
                 int had = _avatar.GetComponentsInChildren<VRCContactReceiver>(true).Count(c => !c.localOnly) + _avatar.GetComponentsInChildren<VRCContactSender>(true).Count(c => !c.localOnly);
                 if (report != null && report.Contacts > 0)
                 {
                     int total = had + report.Contacts;
                     string rank = total <= 8 ? "Excellent" : total <= 16 ? "Good" : total <= 24 ? "Medium" : total <= 32 ? "Poor" : "Very Poor";
-                    KawaiiStudioGUI.Banner($"{report.Contacts} contacts are added; with the avatar's own {had}, that is {total}: \"{rank}\" for contacts in VRChat's PC ranking. " +
-                                           "Fewer zones to touch means fewer contacts.", total <= 32 ? KawaiiStudioGUI.MessageKind.Info : KawaiiStudioGUI.MessageKind.Warning);
+                    KawaiiStudioGUI.Banner(TF("{0} contacts are added; with the avatar's own {1}, that is {2}: \"{3}\" for contacts in VRChat's PC ranking. Fewer zones to touch means fewer contacts.", report.Contacts, had, total, rank), total <= 32 ? KawaiiStudioGUI.MessageKind.Info : KawaiiStudioGUI.MessageKind.Warning);
                 }
-                EditorGUILayout.LabelField("Nothing to press: upload your avatar as usual, and the effects are added to the uploaded copy. Players who do not show your " +
-                                           "shaders see the avatar as it was.", KawaiiStudioGUI.InfoLabelStyle);
-                if (KawaiiStudioGUI.SecondaryButton("Check my shaders")) Check(s);
+                EditorGUILayout.LabelField(T("Nothing to press: upload your avatar as usual, and the effects are added to the uploaded copy. Players who do not show your shaders see the avatar as it was."), KawaiiStudioGUI.InfoLabelStyle);
+                if (KawaiiStudioGUI.SecondaryButton(T("Check my shaders"))) Check(s);
                 if (_checked != null)
                 {
                     foreach (var p in _checked)
                     {
                         string name = p.Original.name;
-                        if (p.Patched == null) KawaiiStudioGUI.Banner(name + ": left as it is. " + p.Problem, KawaiiStudioGUI.MessageKind.Error);
-                        else if (p.Level == KSPatchLevel.Full) KawaiiStudioGUI.Banner(name + ": touch and folds.", KawaiiStudioGUI.MessageKind.Success);
-                        else KawaiiStudioGUI.Banner(name + ": touch, but no folds in part of it (it has a geometry or tessellation stage).", KawaiiStudioGUI.MessageKind.Warning);
+                        if (p.Patched == null) KawaiiStudioGUI.Banner(TF("{0}: left as it is. {1}", name, T(p.Problem)), KawaiiStudioGUI.MessageKind.Error);
+                        else if (p.Level == KSPatchLevel.Full) KawaiiStudioGUI.Banner(TF("{0}: touch and folds.", name), KawaiiStudioGUI.MessageKind.Success);
+                        else KawaiiStudioGUI.Banner(TF("{0}: touch, but no folds in part of it (it has a geometry or tessellation stage).", name), KawaiiStudioGUI.MessageKind.Warning);
                     }
                     foreach (string w in _checkedWarnings) KawaiiStudioGUI.Banner(w, KawaiiStudioGUI.MessageKind.Warning);
-                    _showDetails = EditorGUILayout.Foldout(_showDetails, "Details, pass by pass");
+                    _showDetails = EditorGUILayout.Foldout(_showDetails, T("Details, pass by pass"));
                     if (_showDetails) foreach (var p in _checked) EditorGUILayout.LabelField(p.Original.name + "\n   " + string.Join("\n   ", p.Passes), KawaiiStudioGUI.InfoLabelStyle);
                 }
                 GUILayout.Space(4);
-                if (KawaiiStudioGUI.DangerButton("Remove Skin Touch and Clothes Folds from this avatar"))
+                if (KawaiiStudioGUI.DangerButton(T("Remove Skin Touch and Clothes Folds from this avatar")))
                 {
                     StopPreview();
                     _checked = null;
@@ -393,7 +390,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             _error = null;
             try
             {
-                EditorUtility.DisplayProgressBar("Touch & Folds", "Adding the effects to the shaders of the copy...", 0.4f);
+                EditorUtility.DisplayProgressBar("Touch & Folds", T("Adding the effects to the shaders of the copy..."), 0.4f);
                 _preview = new KSTouchPreview(_avatar.gameObject, s, true);
                 _shape = Shape(s);
                 _checked = _preview.Report.Shaders;
@@ -401,7 +398,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 _preview.Pose(_hips, _knees, _elbows, _arms, _bow);
                 _preview.Send();
             }
-            catch (Exception e) { _error = "The preview could not start: " + e.Message; Debug.LogException(e); StopPreview(); }
+            catch (Exception e) { _error = TF("The preview could not start: {0}", e.Message); Debug.LogException(e); StopPreview(); }
             finally { EditorUtility.ClearProgressBar(); }
             SceneView.RepaintAll();
             Repaint();
@@ -420,10 +417,10 @@ namespace KawaiiStudio.VRC.TouchFolds
             _error = null;
             try
             {
-                EditorUtility.DisplayProgressBar("Touch & Folds", "Trying each shader...", 0.4f);
+                EditorUtility.DisplayProgressBar("Touch & Folds", T("Trying each shader..."), 0.4f);
                 using (var p = new KSTouchPreview(_avatar.gameObject, s, false)) { _checked = p.Report.Shaders; _checkedWarnings = p.Report.Warnings; }
             }
-            catch (Exception e) { _error = "The check failed: " + e.Message; Debug.LogException(e); }
+            catch (Exception e) { _error = TF("The check failed: {0}", e.Message); Debug.LogException(e); }
             finally { EditorUtility.ClearProgressBar(); }
         }
 

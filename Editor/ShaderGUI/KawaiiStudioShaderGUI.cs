@@ -1,10 +1,51 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
+    /// <summary>
+    /// The bold headings a shader puts above its properties ([Header(...)]) are drawn by Unity, in
+    /// English. This gives them the tool's language, for the Kawaii Studio panels that call it only.
+    /// They live in Unity's private classes: where those differ, the headings stay in English.
+    /// </summary>
+    internal static class ShaderHeadings
+    {
+        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static readonly Dictionary<object, string> English = new Dictionary<object, string>();
+        private static readonly MethodInfo HandlerOf;
+        private static readonly FieldInfo Decorators, Heading;
+
+        static ShaderHeadings()
+        {
+            Type handler = typeof(MaterialEditor).Assembly.GetType("UnityEditor.MaterialPropertyHandler");
+            HandlerOf = handler?.GetMethod("GetHandler", Any, null, new[] { typeof(Shader), typeof(string) }, null);
+            Decorators = handler?.GetField("m_DecoratorDrawers", Any);
+            Heading = typeof(MaterialEditor).Assembly.GetType("UnityEditor.MaterialHeaderDecorator")?.GetField("header", Any);
+        }
+
+        public static void Translate(MaterialEditor editor, MaterialProperty[] properties)
+        {
+            if (HandlerOf == null || Decorators == null || Heading == null || Heading.FieldType != typeof(string)) return;
+            Shader shader = editor.target is Material material ? material.shader : null;
+            if (shader == null) return;
+            foreach (var property in properties)
+            {
+                object handler = HandlerOf.Invoke(null, new object[] { shader, property.name });
+                if (handler == null || !(Decorators.GetValue(handler) is List<MaterialPropertyDrawer> list)) continue;
+                foreach (var drawer in list)
+                {
+                    if (drawer == null || drawer.GetType() != Heading.DeclaringType) continue;
+                    if (!English.TryGetValue(drawer, out string text)) English[drawer] = text = (string)Heading.GetValue(drawer);
+                    Heading.SetValue(drawer, T(text));
+                }
+            }
+        }
+    }
+
     /// <summary>
     /// The Kawaii Studio material inspector for the shaders that have no hand-written one
     /// (KSScreenShader, VR Stereo Display, KSVideoDecoder, screen overlay). Same look as the
@@ -87,6 +128,7 @@ namespace KawaiiStudio.Shaders.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
+            ShaderHeadings.Translate(materialEditor, properties);
             var material = materialEditor.target as Material;
             Shader shader = material != null ? material.shader : null;
             Profile profile = shader != null && Profiles.TryGetValue(shader.name, out var p) ? p : Fallback;
@@ -97,7 +139,7 @@ namespace KawaiiStudio.Shaders.Editor
             if (!string.IsNullOrEmpty(profile.Hint))
             {
                 EditorGUILayout.Space(6);
-                EditorGUILayout.HelpBox(profile.Hint, MessageType.None);
+                EditorGUILayout.HelpBox(T(profile.Hint), MessageType.None);
             }
             EditorGUILayout.Space(8);
 
@@ -108,7 +150,7 @@ namespace KawaiiStudio.Shaders.Editor
             foreach (var section in sections)
             {
                 Color accent = index == 0 ? profile.Accent : Color.Lerp(profile.Accent, Color.white, 0.12f * (index % 4));
-                DrawSection(key + "/" + section.Title, section.Title, accent, () =>
+                DrawSection(key + "/" + section.Title, T(section.Title), accent, () =>
                 {
                     foreach (var prop in section.Props) DrawProperty(materialEditor, prop, profile);
                 });
@@ -117,7 +159,7 @@ namespace KawaiiStudio.Shaders.Editor
             if (atlas != null && atlas.Count > 0) DrawAtlas(key, materialEditor, atlas, profile);
 
             EditorGUILayout.Space(10);
-            DrawSection(key + "/__render", "RENDERING", new Color(0.5f, 0.5f, 0.5f), () =>
+            DrawSection(key + "/__render", T("RENDERING"), new Color(0.5f, 0.5f, 0.5f), () =>
             {
                 materialEditor.RenderQueueField();
                 materialEditor.EnableInstancingField();
@@ -201,13 +243,13 @@ namespace KawaiiStudio.Shaders.Editor
             {
                 EditorGUI.showMixedValue = prop.hasMixedValue;
                 EditorGUI.BeginChangeCheck();
-                int value = EditorGUILayout.Popup(prop.displayName, Mathf.Clamp(Mathf.RoundToInt(prop.floatValue), 0, options.Length - 1), options);
+                int value = EditorGUILayout.Popup(T(prop.displayName), Mathf.Clamp(Mathf.RoundToInt(prop.floatValue), 0, options.Length - 1), Array.ConvertAll(options, T));
                 if (EditorGUI.EndChangeCheck()) prop.floatValue = value;
                 EditorGUI.showMixedValue = false;
             }
             else
             {
-                editor.ShaderProperty(prop, prop.displayName);
+                editor.ShaderProperty(prop, T(prop.displayName));
             }
             EditorGUILayout.EndHorizontal();
         }
@@ -216,9 +258,9 @@ namespace KawaiiStudio.Shaders.Editor
         {
             int used = 0;
             foreach (var p in atlas) if (p.textureValue != null) used++;
-            DrawSection(key + "/__atlas", $"ATLAS TEXTURES  ({used} of {atlas.Count} used)", profile.Accent, () =>
+            DrawSection(key + "/__atlas", TF("ATLAS TEXTURES  ({0} of {1} used)", used, atlas.Count), profile.Accent, () =>
             {
-                EditorGUILayout.LabelField("Filled by the Video Animator. Empty slots after the last used one are hidden.", EditorStyles.miniLabel);
+                EditorGUILayout.LabelField(T("Filled by the Video Animator. Empty slots after the last used one are hidden."), EditorStyles.miniLabel);
                 // every used slot, then the first empty one (to add by hand)
                 bool shownEmpty = false;
                 foreach (var p in atlas)
@@ -269,7 +311,7 @@ namespace KawaiiStudio.Shaders.Editor
             {
                 fontSize = 11, alignment = TextAnchor.MiddleRight, normal = { textColor = Color.Lerp(profile.Accent, Color.white, 0.5f) }, padding = new RectOffset(0, 20, 0, 0),
             };
-            GUI.Label(new Rect(bannerRect.x, bannerRect.y + 50, bannerRect.width, 20), profile.Subtitle, subtitleStyle);
+            GUI.Label(new Rect(bannerRect.x, bannerRect.y + 50, bannerRect.width, 20), T(profile.Subtitle), subtitleStyle);
 
             Rect versionRect = new Rect(bannerRect.x + bannerRect.width - 70, bannerRect.y + bannerRect.height - 25, 60, 18);
             EditorGUI.DrawRect(versionRect, new Color(profile.Accent.r, profile.Accent.g, profile.Accent.b, 0.8f));
@@ -326,8 +368,8 @@ namespace KawaiiStudio.Shaders.Editor
 
             EditorGUILayout.Space(10);
             var credit = new GUIStyle(EditorStyles.centeredGreyMiniLabel) { fontSize = 10, normal = { textColor = new Color(0.6f, 0.6f, 0.6f) } };
-            EditorGUILayout.LabelField("Made with ❤️ by Kawaii Studio", credit);
-            EditorGUILayout.LabelField("Join our community!", credit);
+            EditorGUILayout.LabelField(T("Made with ❤️ by Kawaii Studio"), credit);
+            EditorGUILayout.LabelField(T("Join our community!"), credit);
             EditorGUILayout.Space(5);
         }
 

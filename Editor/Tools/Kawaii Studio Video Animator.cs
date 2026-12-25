@@ -14,6 +14,7 @@ using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.Networking;
 using Debug = UnityEngine.Debug;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -327,7 +328,7 @@ namespace KawaiiStudio
             }
             ffmpegPath = firstWithExe ?? workspace ?? legacy;
             if (firstWithExe != null)
-                AddLog($"⚠️ FFMPEG in {firstWithExe} does not run (missing DLLs next to ffmpeg.exe?). Put the full FFMPEG build in {workspace}.");
+                AddLog("⚠️ " + TF("FFMPEG in {0} does not run (missing DLLs next to ffmpeg.exe?). Put the full FFMPEG build in {1}.", firstWithExe, workspace));
         }
 
         /// <summary>True when "ffprobe -version" (or ffmpeg's) prints something within 3 s.</summary>
@@ -385,44 +386,45 @@ namespace KawaiiStudio
             // original code, just re-housed in the shared design system's colour-coded
             // sections. The conversion pipeline is untouched.
             KawaiiStudioGUI.DrawWindowBackground(position);
+            EditorGUIUtility.labelWidth = 180f;
 
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
 
             KawaiiStudioGUI.DrawBanner(
                 "VIDEO ANIMATOR",
-                "Convert videos into Unity texture animations",
+                T("Convert videos into Unity texture animations"),
                 KawaiiStudioVersion.Current,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner);
 
             using (new EditorGUI.DisabledGroupScope(isEncoding))
             {
-                KawaiiStudioGUI.DrawSection("SOURCE", KawaiiStudioGUI.AccentCyan, () =>
+                KawaiiStudioGUI.DrawSection(T("SOURCE"), KawaiiStudioGUI.AccentCyan, () =>
                 {
                     DrawVideoInputSection();
                     DrawAudioSection();
                 });
 
-                KawaiiStudioGUI.DrawSection("FRAME & TIMING", KawaiiStudioGUI.AccentPink, () =>
+                KawaiiStudioGUI.DrawSection(T("FRAME & TIMING"), KawaiiStudioGUI.AccentPink, () =>
                 {
                     DrawFrameSizeSection();
                     DrawTimeSection();
                     DrawFrameRateSection();
                 });
 
-                KawaiiStudioGUI.DrawSection("ADVANCED", KawaiiStudioGUI.AccentPurple, () =>
+                KawaiiStudioGUI.DrawSection(T("ADVANCED"), KawaiiStudioGUI.AccentPurple, () =>
                 {
                     DrawAdvancedSettings();
                 });
 
-                KawaiiStudioGUI.DrawSection("OUTPUT", KawaiiStudioGUI.AccentOrange, () =>
+                KawaiiStudioGUI.DrawSection(T("OUTPUT"), KawaiiStudioGUI.AccentOrange, () =>
                 {
                     DrawStatsSection();
                     DrawOutputSection();
                 });
             }
 
-            KawaiiStudioGUI.DrawSection("ACTIONS", KawaiiStudioGUI.AccentGreen, () =>
+            KawaiiStudioGUI.DrawSection(T("ACTIONS"), KawaiiStudioGUI.AccentGreen, () =>
             {
                 DrawActionButtons();
                 if (isEncoding)
@@ -432,7 +434,7 @@ namespace KawaiiStudio
                 }
             });
 
-            KawaiiStudioGUI.DrawSection("CONVERSION LOG", KawaiiStudioGUI.AccentBlue, () =>
+            KawaiiStudioGUI.DrawSection(T("CONVERSION LOG"), KawaiiStudioGUI.AccentBlue, () =>
             {
                 DrawLog();
             });
@@ -477,7 +479,7 @@ namespace KawaiiStudio
         {
             GUILayout.BeginHorizontal();
             EditorGUI.BeginChangeCheck();
-            inputVideoPath = EditorGUILayout.TextField("Video", inputVideoPath);
+            inputVideoPath = EditorGUILayout.TextField(T("Video"), inputVideoPath);
             if (EditorGUI.EndChangeCheck() && File.Exists(inputVideoPath))
             {
                 AnalyzeVideo();
@@ -495,16 +497,16 @@ namespace KawaiiStudio
                 {
                     normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
                 };
-                GUILayout.Label($"✓ Duration: {videoInfo.Duration:F1}s | {videoInfo.FrameRate:F1} fps | {videoInfo.FrameSize.x}x{videoInfo.FrameSize.y}", infoStyle);
+                GUILayout.Label("✓ " + TF("Duration: {0:F1}s | {1:F1} fps | {2}x{3}", videoInfo.Duration, videoInfo.FrameRate, videoInfo.FrameSize.x, videoInfo.FrameSize.y), infoStyle);
                 if (!string.IsNullOrEmpty(videoInfo.Format))
-                    GUILayout.Label($"Format: {videoInfo.Format}", infoStyle);
+                    GUILayout.Label(TF("Format: {0}", videoInfo.Format), infoStyle);
                 if (videoInfo.Bitrate > 0)
-                    GUILayout.Label($"Bitrate: {FormatBitsPerSecond(videoInfo.Bitrate)}", infoStyle);
+                    GUILayout.Label(TF("Bitrate: {0}", FormatBitsPerSecond(videoInfo.Bitrate)), infoStyle);
                 if (!string.IsNullOrEmpty(videoInfo.VideoCodec))
-                    GUILayout.Label($"Video: {videoInfo.VideoCodec}", infoStyle);
+                    GUILayout.Label(TF("Video: {0}", videoInfo.VideoCodec), infoStyle);
                 if (videoInfo.HasAudio)
                 {
-                    string audioLine = $"Audio: {videoInfo.AudioCodec}";
+                    string audioLine = TF("Audio: {0}", videoInfo.AudioCodec);
                     if (videoInfo.AudioChannels > 0 || videoInfo.AudioSampleRate > 0)
                     {
                         string ch = videoInfo.AudioChannels > 0 ? $" {videoInfo.AudioChannels}ch" : string.Empty;
@@ -518,12 +520,12 @@ namespace KawaiiStudio
         
         private void DrawAudioSection()
         {
-            audioClip = (AudioClip)EditorGUILayout.ObjectField("Audio", audioClip, typeof(AudioClip), false);
+            audioClip = (AudioClip)EditorGUILayout.ObjectField(T("Audio"), audioClip, typeof(AudioClip), false);
         }
         
         private void DrawFrameSizeSection()
         {
-            targetFrameSize = EditorGUILayout.Vector2IntField("Frame size", targetFrameSize);
+            targetFrameSize = EditorGUILayout.Vector2IntField(T("Frame size"), targetFrameSize);
             if (videoInfo.IsValid)
             {
                 targetFrameSize.x = Mathf.Clamp(targetFrameSize.x, 32, videoInfo.FrameSize.x);
@@ -535,12 +537,12 @@ namespace KawaiiStudio
         {
             if (!videoInfo.IsValid) return;
             
-            EditorGUILayout.MinMaxSlider("Time", ref timeStart, ref timeEnd, 0f, videoInfo.Duration);
+            EditorGUILayout.MinMaxSlider(T("Time"), ref timeStart, ref timeEnd, 0f, videoInfo.Duration);
             
             TimeSpan t1 = TimeSpan.FromSeconds(timeStart);
             TimeSpan t2 = TimeSpan.FromSeconds(timeEnd);
-            timeStartStr = $"Start position [{t1.Minutes:D2}:{t1.Seconds:D2}.{t1.Milliseconds:D3}]";
-            timeEndStr = $"End position [{t2.Minutes:D2}:{t2.Seconds:D2}.{t2.Milliseconds:D3}]";
+            timeStartStr = TF("Start position [{0:D2}:{1:D2}.{2:D3}]", t1.Minutes, t1.Seconds, t1.Milliseconds);
+            timeEndStr = TF("End position [{0:D2}:{1:D2}.{2:D3}]", t2.Minutes, t2.Seconds, t2.Milliseconds);
             
             timeStart = EditorGUILayout.FloatField(timeStartStr, timeStart);
             timeEnd = EditorGUILayout.FloatField(timeEndStr, timeEnd);
@@ -550,31 +552,31 @@ namespace KawaiiStudio
         {
             if (videoInfo.IsValid)
             {
-                frameRate = EditorGUILayout.Slider("Frame rate", frameRate, 1f, videoInfo.FrameRate);
+                frameRate = EditorGUILayout.Slider(T("Frame rate"), frameRate, 1f, videoInfo.FrameRate);
             }
             else
             {
-                frameRate = EditorGUILayout.Slider("Frame rate", frameRate, 1f, 60f);
+                frameRate = EditorGUILayout.Slider(T("Frame rate"), frameRate, 1f, 60f);
             }
         }
         
         private void DrawAdvancedSettings()
         {
-            showAdvancedSettings = EditorGUILayout.Foldout(showAdvancedSettings, "Advanced settings", true);
+            showAdvancedSettings = EditorGUILayout.Foldout(showAdvancedSettings, T("Advanced settings"), true);
             if (showAdvancedSettings)
             {
                 EditorGUI.indentLevel++;
                 
-                loopAnimation = EditorGUILayout.Toggle("Loop animation", loopAnimation);
-                useCrunchCompression = EditorGUILayout.Toggle("Crunch compression", useCrunchCompression);
+                loopAnimation = EditorGUILayout.Toggle(T("Loop animation"), loopAnimation);
+                useCrunchCompression = EditorGUILayout.Toggle(T("Crunch compression"), useCrunchCompression);
                 
-                useCustomMaterial = EditorGUILayout.Toggle("Use custom material", useCustomMaterial);
+                useCustomMaterial = EditorGUILayout.Toggle(T("Use custom material"), useCustomMaterial);
                 if (useCustomMaterial)
                 {
                     EditorGUI.indentLevel++;
                     
                     EditorGUI.BeginChangeCheck();
-                    customMaterial = (Material)EditorGUILayout.ObjectField("Material", customMaterial, typeof(Material), false);
+                    customMaterial = (Material)EditorGUILayout.ObjectField(T("Material"), customMaterial, typeof(Material), false);
                     if (EditorGUI.EndChangeCheck())
                     {
                         customShaderTextures = GetCustomShaderTextures(customMaterial);
@@ -583,11 +585,11 @@ namespace KawaiiStudio
                     
                     if (customMaterial == null)
                     {
-                        EditorGUILayout.HelpBox("If there is no custom material, KSVideoDecoder shader will be used", MessageType.Info);
+                        EditorGUILayout.HelpBox(T("If there is no custom material, KSVideoDecoder shader will be used"), MessageType.Info);
                     }
                     else if (customShaderTextures.Names.Length == 0)
                     {
-                        EditorGUILayout.HelpBox("Shader has not 2D textures, KSVideoDecoder shader will be used", MessageType.Warning);
+                        EditorGUILayout.HelpBox(T("The shader has no 2D texture: the KSVideoDecoder shader will be used"), MessageType.Warning);
                     }
                     else
                     {
@@ -597,23 +599,23 @@ namespace KawaiiStudio
                     EditorGUI.indentLevel--;
                 }
                 
-                saveAsJPEG = EditorGUILayout.Toggle("Save in JPEG", saveAsJPEG);
+                saveAsJPEG = EditorGUILayout.Toggle(T("Save in JPEG"), saveAsJPEG);
                 if (saveAsJPEG)
                 {
                     EditorGUI.indentLevel++;
-                    jpegQuality = EditorGUILayout.IntSlider("Quality", jpegQuality, 1, 100);
+                    jpegQuality = EditorGUILayout.IntSlider(T("Quality"), jpegQuality, 1, 100);
                     EditorGUI.indentLevel--;
                 }
                 
-                useAtlasMode = EditorGUILayout.Toggle("Use atlases", useAtlasMode);
+                useAtlasMode = EditorGUILayout.Toggle(T("Use atlases"), useAtlasMode);
                 
                 EditorGUI.BeginDisabledGroup(!useAtlasMode);
-                useSingleAtlas = EditorGUILayout.Toggle("Single atlas", useSingleAtlas);
-                limitAtlasSize = EditorGUILayout.Vector2IntField("Limit Atlas size", limitAtlasSize);
+                useSingleAtlas = EditorGUILayout.Toggle(T("Single atlas"), useSingleAtlas);
+                limitAtlasSize = EditorGUILayout.Vector2IntField(T("Limit Atlas size"), limitAtlasSize);
                 limitAtlasSize.x = Mathf.Clamp(limitAtlasSize.x, 512, MAX_TEXTURE_SIZE);
                 limitAtlasSize.y = Mathf.Clamp(limitAtlasSize.y, 512, MAX_TEXTURE_SIZE);
                 EditorGUI.BeginDisabledGroup(useSingleAtlas);
-                maxAtlases = EditorGUILayout.IntSlider(new GUIContent("Max atlases", "Frames are scaled down so the whole video fits in this many atlases. 8 is a sane avatar budget; the KSVideoDecoder shader supports up to 64."), maxAtlases, 1, MAX_ATLAS_COUNT);
+                maxAtlases = EditorGUILayout.IntSlider(new GUIContent(T("Max atlases"), T("Frames are scaled down so the whole video fits in this many atlases. 8 is a sane avatar budget; the KSVideoDecoder shader supports up to 64.")), maxAtlases, 1, MAX_ATLAS_COUNT);
                 EditorGUI.EndDisabledGroup();
                 EditorGUI.EndDisabledGroup();
                 
@@ -630,36 +632,36 @@ namespace KawaiiStudio
                 normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
             };
             
-            EditorGUILayout.LabelField($"Total frames = {totalFrames}", statsStyle);
+            EditorGUILayout.LabelField(TF("Total frames = {0}", totalFrames), statsStyle);
             
             if (useAtlasMode)
             {
-                EditorGUILayout.LabelField($"Columns|Rows = {slices.x}x{slices.y}", statsStyle);
-                EditorGUILayout.LabelField($"Result frame size = {actualFrameSize.x}x{actualFrameSize.y}", statsStyle);
-                EditorGUILayout.LabelField($"Atlas size = {atlasSize.x}x{atlasSize.y}x{atlasCount}", statsStyle);
+                EditorGUILayout.LabelField(TF("Columns|Rows = {0}x{1}", slices.x, slices.y), statsStyle);
+                EditorGUILayout.LabelField(TF("Result frame size = {0}x{1}", actualFrameSize.x, actualFrameSize.y), statsStyle);
+                EditorGUILayout.LabelField(TF("Atlas size = {0}x{1}x{2}", atlasSize.x, atlasSize.y, atlasCount), statsStyle);
                 if (actualFrameSize.x < targetFrameSize.x || actualFrameSize.y < targetFrameSize.y)
-                    EditorGUILayout.HelpBox($"Frames scaled from {targetFrameSize.x}x{targetFrameSize.y} to {actualFrameSize.x}x{actualFrameSize.y} so the {totalFrames} frames fit in {atlasCount} atlas(es) of {limitAtlasSize.x}x{limitAtlasSize.y}. Raise \"Max atlases\" or the atlas size limit for sharper frames, shorten the clip or lower the frame rate for fewer of them.", MessageType.Info);
+                    EditorGUILayout.HelpBox(TF("Frames scaled from {0}x{1} to {2}x{3} so the {4} frames fit in {5} atlas(es) of {6}x{7}. Raise \"Max atlases\" or the atlas size limit for sharper frames, shorten the clip or lower the frame rate for fewer of them.", targetFrameSize.x, targetFrameSize.y, actualFrameSize.x, actualFrameSize.y, totalFrames, atlasCount, limitAtlasSize.x, limitAtlasSize.y), MessageType.Info);
             }
             
             long vram = (long)atlasSize.x * atlasSize.y * atlasCount / 2;
             float vramMB = vram / (1024f * 1024f);
-            EditorGUILayout.LabelField($"Using VRAM = {FormatBytes(vram)}", statsStyle);
+            EditorGUILayout.LabelField(TF("Using VRAM = {0}", FormatBytes(vram)), statsStyle);
             
             if (vramMB > 512f)
             {
-                EditorGUILayout.HelpBox("Too much memory use. May cause performance drop on some systems. Try to reduce frame size, frame rate or length of strip", MessageType.Warning);
+                EditorGUILayout.HelpBox(T("Too much memory use. May cause performance drop on some systems. Try to reduce frame size, frame rate or length of strip"), MessageType.Warning);
             }
             
             if (atlasCount > MAX_ATLAS_COUNT && !useCustomMaterial)
             {
-                EditorGUILayout.HelpBox("Too much textures (max 64). Consider using custom material or reducing video length.", MessageType.Warning);
+                EditorGUILayout.HelpBox(T("Too many textures (max 64). Use a custom material or a shorter video."), MessageType.Warning);
             }
         }
         
         private void DrawOutputSection()
         {
             GUILayout.BeginHorizontal();
-            outputDirectory = EditorGUILayout.TextField("Output folder", outputDirectory);
+            outputDirectory = EditorGUILayout.TextField(T("Output folder"), outputDirectory);
             if (GUILayout.Button("...", GUILayout.Width(30), GUILayout.Height(18)))
             {
                 BrowseOutputFolder();
@@ -675,12 +677,12 @@ namespace KawaiiStudio
             {
                 GUILayout.BeginHorizontal();
 
-                if (KawaiiStudioGUI.SecondaryButton("Preview", GUILayout.Width(120), GUILayout.Height(40)))
+                if (KawaiiStudioGUI.SecondaryButton(T("Preview"), GUILayout.MinWidth(120), GUILayout.ExpandWidth(false), GUILayout.Height(40)))
                 {
                     PreviewVideo();
                 }
 
-                if (KawaiiStudioGUI.ActionButton("▶  Create Animation", KawaiiStudioGUI.AccentPink))
+                if (KawaiiStudioGUI.ActionButton("▶  " + T("Create Animation"), KawaiiStudioGUI.AccentPink))
                 {
                     StartConversion();
                 }
@@ -694,14 +696,14 @@ namespace KawaiiStudio
             Rect rect = GUILayoutUtility.GetRect(position.width - 40, 24);
             float progress = totalFrames > 0 ? (float)(currentFrame + 1) / totalFrames : 0f;
             int percents = Mathf.FloorToInt(progress * 100f);
-            EditorGUI.ProgressBar(rect, progress, $"{percents}% Frame {currentFrame + 1}/{totalFrames}");
+            EditorGUI.ProgressBar(rect, progress, TF("{0}% Frame {1}/{2}", percents, currentFrame + 1, totalFrames));
         }
         
         private void DrawLog()
         {
             // Header now comes from the enclosing coloured section; just the log body here.
             logScrollPosition = GUILayout.BeginScrollView(logScrollPosition, GUILayout.Height(120));
-            GUILayout.Label(string.IsNullOrEmpty(logOutput) ? "No output yet." : logOutput, logStyle);
+            GUILayout.Label(string.IsNullOrEmpty(logOutput) ? T("No output yet.") : logOutput, logStyle);
             GUILayout.EndScrollView();
         }
         
@@ -728,7 +730,7 @@ namespace KawaiiStudio
         
         private void BrowseVideoFile()
         {
-            string path = EditorUtility.OpenFilePanel("Select Video", lastOpenedDirectory, "mp4,m4v,webm,mkv,mov,ogv,swf,flv,3gp,mjpeg,avi,ts,gif");
+            string path = EditorUtility.OpenFilePanel(T("Select Video"), lastOpenedDirectory, "mp4,m4v,webm,mkv,mov,ogv,swf,flv,3gp,mjpeg,avi,ts,gif");
             if (!string.IsNullOrEmpty(path))
             {
                 inputVideoPath = path;
@@ -739,7 +741,7 @@ namespace KawaiiStudio
         
         private void BrowseOutputFolder()
         {
-            string folder = EditorUtility.SaveFolderPanel("Save to", string.IsNullOrEmpty(outputDirectory) ? "Assets" : outputDirectory, "");
+            string folder = EditorUtility.SaveFolderPanel(T("Save to"), string.IsNullOrEmpty(outputDirectory) ? "Assets" : outputDirectory, "");
             if (!string.IsNullOrEmpty(folder))
             {
                 if (folder.StartsWith(Application.dataPath))
@@ -748,7 +750,7 @@ namespace KawaiiStudio
                 }
                 else
                 {
-                    EditorUtility.DisplayDialog("Invalid folder path", "Selected folder must be in unity assets", "Ok");
+                    EditorUtility.DisplayDialog(T("Invalid folder path"), T("Selected folder must be in unity assets"), "Ok");
                 }
             }
         }
@@ -759,7 +761,7 @@ namespace KawaiiStudio
                 return;
             
             AddLog("╔════════════════════════════════════");
-            AddLog("🔍 Analyzing video...");
+            AddLog("🔍 " + T("Analyzing video..."));
             
             videoInfo = GetVideoInfo(inputVideoPath);
             
@@ -781,20 +783,20 @@ namespace KawaiiStudio
                 string videoName = OutputName();
                 outputDirectory = DEFAULT_OUTPUT_PATH + "/" + videoName;
 
-                AddLog($"✓ Video: {videoInfo.Width}x{videoInfo.Height}");
-                AddLog($"✓ Duration: {videoInfo.Duration:F2}s");
-                AddLog($"✓ Frame Rate: {videoInfo.FrameRate:F3} FPS (target {frameRate:F3})");
-                AddLog($"✓ Frame size set to {targetFrameSize.x}x{targetFrameSize.y}");
+                AddLog("✓ " + TF("Video: {0}x{1}", videoInfo.Width, videoInfo.Height));
+                AddLog("✓ " + TF("Duration: {0:F2}s", videoInfo.Duration));
+                AddLog("✓ " + TF("Frame Rate: {0:F3} FPS (target {1:F3})", videoInfo.FrameRate, frameRate));
+                AddLog("✓ " + TF("Frame size set to {0}x{1}", targetFrameSize.x, targetFrameSize.y));
                 if (useCustomMaterial && customMaterial != null)
-                    AddLog($"✓ Custom material: {customMaterial.name} ({(customMaterial.shader != null ? customMaterial.shader.name : "no shader")})");
+                    AddLog("✓ " + TF("Custom material: {0} ({1})", customMaterial.name, (customMaterial.shader != null ? customMaterial.shader.name : T("no shader"))));
                 else
-                    AddLog("✓ Output: quad with the KSVideoDecoder material (tick \"Use custom material\" for the screen overlay)");
-                AddLog($"📁 Output: {outputDirectory}");
+                    AddLog("✓ " + T("Output: quad with the KSVideoDecoder material (tick \"Use custom material\" for the screen overlay)"));
+                AddLog("📁 " + TF("Output: {0}", outputDirectory));
                 AddLog("╚════════════════════════════════════");
             }
             else
             {
-                AddLog("✗ Failed to analyze video!");
+                AddLog("✗ " + T("Failed to analyze video!"));
                 AddLog("╚════════════════════════════════════");
             }
         }
@@ -839,7 +841,7 @@ namespace KawaiiStudio
             string ffprobePath = ResolveFFProbe();
             if (string.IsNullOrEmpty(ffprobePath))
             {
-                AddLog("✗ ffprobe not found! Please install FFmpeg/ffprobe or add it to PATH.");
+                AddLog("✗ " + T("ffprobe not found! Please install FFmpeg/ffprobe or add it to PATH."));
                 return new VideoInfo();
             }
 
@@ -893,7 +895,7 @@ namespace KawaiiStudio
                 return info;
             }
 
-            AddLog($"✗ Could not parse video info (w={width},h={height},fps={fps},dur={duration}).");
+            AddLog("✗ " + TF("Could not parse video info (w={0},h={1},fps={2},dur={3}).", width, height, fps, duration));
             return new VideoInfo();
         }
 
@@ -949,7 +951,7 @@ namespace KawaiiStudio
                 {
                     if (p == null)
                     {
-                        stderr = $"Could not start '{fileName}'.";
+                        stderr = TF("Could not start '{0}'.", fileName);
                         return string.Empty;
                     }
 
@@ -1308,9 +1310,9 @@ namespace KawaiiStudio
             
             if (!File.Exists(ffplayPath))
             {
-                AddLog("✗ ffplay not found!");
-                EditorUtility.DisplayDialog("Preview Error", 
-                    $"ffplay not found at:\n{ffmpegPath}\n\nMake sure FFMPEG is installed correctly.", 
+                AddLog("✗ " + T("ffplay not found!"));
+                EditorUtility.DisplayDialog(T("Preview Error"), 
+                    TF("ffplay not found at:\n{0}\n\nMake sure FFMPEG is installed correctly.", ffmpegPath), 
                     "OK");
                 return;
             }
@@ -1342,11 +1344,11 @@ namespace KawaiiStudio
                 ffplay.StartInfo.CreateNoWindow = true;
                 ffplay.Start();
                 
-                AddLog("▶ Preview started!");
+                AddLog("▶ " + T("Preview started!"));
             }
             catch (Exception ex)
             {
-                AddLog($"✗ Preview error: {ex.Message}");
+                AddLog("✗ " + TF("Preview error: {0}", ex.Message));
             }
         }
         
@@ -1354,28 +1356,28 @@ namespace KawaiiStudio
         {
             if (!videoInfo.IsValid)
             {
-                EditorUtility.DisplayDialog("Error", "Please select a valid video file first!", "OK");
+                EditorUtility.DisplayDialog(T("Error"), T("Please select a valid video file first!"), "OK");
                 return;
             }
             
             if (string.IsNullOrEmpty(outputDirectory))
             {
-                EditorUtility.DisplayDialog("Error", "Please select a valid output folder in Assets!", "OK");
+                EditorUtility.DisplayDialog(T("Error"), T("Please select a valid output folder in Assets!"), "OK");
                 return;
             }
             
             AddLog("╔════════════════════════════════════");
-            AddLog("🚀 Starting video conversion...");
-            AddLog($"🎹 Input: {Path.GetFileName(inputVideoPath)}");
-            AddLog($"⏱️ Duration: {FormatTime(timeEnd - timeStart)}");
-            AddLog($"📊 Frames: {totalFrames} @ {frameRate} fps");
+            AddLog("🚀 " + T("Starting video conversion..."));
+            AddLog("🎹 " + TF("Input: {0}", Path.GetFileName(inputVideoPath)));
+            AddLog("⏱️ " + TF("Duration: {0}", FormatTime(timeEnd - timeStart)));
+            AddLog("📊 " + TF("Frames: {0} @ {1} fps", totalFrames, frameRate));
             AddLog("╚════════════════════════════════════");
             
             CalculateAtlasLayout();
             if (useAtlasMode && atlasCount > MAX_ATLAS_COUNT && !(useCustomMaterial && customMaterial != null))
             {
-                AddLog($"✗ {atlasCount} atlases: the KSVideoDecoder shader plays at most {MAX_ATLAS_COUNT}. Lower \"Max atlases\", shorten the clip or use a custom material.");
-                if (!headless) EditorUtility.DisplayDialog("Too many atlases", $"{atlasCount} atlases would be needed; the KSVideoDecoder shader plays at most {MAX_ATLAS_COUNT}.\n\nLower \"Max atlases\" (frames get smaller), shorten the clip, lower the frame rate, or use a custom material.", "OK");
+                AddLog("✗ " + TF("{0} atlases: the KSVideoDecoder shader plays at most {1}. Lower \"Max atlases\", shorten the clip or use a custom material.", atlasCount, MAX_ATLAS_COUNT));
+                if (!headless) EditorUtility.DisplayDialog(T("Too many atlases"), TF("{0} atlases would be needed; the KSVideoDecoder shader plays at most {1}.\n\nLower \"Max atlases\" (frames get smaller), shorten the clip, lower the frame rate, or use a custom material.", atlasCount, MAX_ATLAS_COUNT), "OK");
                 return;
             }
 
@@ -1452,7 +1454,7 @@ namespace KawaiiStudio
             string ffmpegExe = GetFFMPEGExecutable("ffmpeg");
             if (!File.Exists(ffmpegExe))
             {
-                AddLog("✗ ffmpeg not found!");
+                AddLog("✗ " + T("ffmpeg not found!"));
                 return;
             }
             
@@ -1491,11 +1493,11 @@ namespace KawaiiStudio
                 
                 EditorApplication.update += UpdateFFMPEGEncoding;
                 
-                AddLog("▶ Atlas conversion started...");
+                AddLog("▶ " + T("Atlas conversion started..."));
             }
             catch (Exception ex)
             {
-                AddLog($"✗ FFMPEG error: {ex.Message}");
+                AddLog("✗ " + TF("FFMPEG error: {0}", ex.Message));
                 StopEncoding();
             }
         }
@@ -1530,11 +1532,11 @@ namespace KawaiiStudio
                 
                 isEncoding = true;
                 
-                AddLog("▶ Frame conversion started...");
+                AddLog("▶ " + T("Frame conversion started..."));
             }
             catch (Exception ex)
             {
-                AddLog($"✗ FFMPEG error: {ex.Message}");
+                AddLog("✗ " + TF("FFMPEG error: {0}", ex.Message));
                 StopEncoding();
             }
         }
@@ -1564,7 +1566,7 @@ namespace KawaiiStudio
                 }
                 catch (Exception ex)
                 {
-                    AddLog($"✗ Stream read error: {ex.Message}");
+                    AddLog("✗ " + TF("Stream read error: {0}", ex.Message));
                     StopEncoding();
                     return;
                 }
@@ -1627,7 +1629,7 @@ namespace KawaiiStudio
                 }
                 
                 File.WriteAllBytes(atlasPaths[currentAtlas], bytes);
-                AddLog($"✓ Atlas {currentAtlas + 1}/{atlasCount} saved");
+                AddLog("✓ " + TF("Atlas {0}/{1} saved", currentAtlas + 1, atlasCount));
                 
                 if (endOfStream)
                 {
@@ -1635,7 +1637,7 @@ namespace KawaiiStudio
                     if (headless)
                     {
                         AssetDatabase.Refresh();
-                        AddLog("✅ Atlas conversion completed!");
+                        AddLog("✅ " + T("Atlas conversion completed!"));
                         FinalizeConversion();
                     }
                     else
@@ -1643,7 +1645,7 @@ namespace KawaiiStudio
                         EditorApplication.delayCall += () =>
                         {
                             AssetDatabase.Refresh();
-                            AddLog("✅ Atlas conversion completed!");
+                            AddLog("✅ " + T("Atlas conversion completed!"));
                             FinalizeConversion();
                         };
                     }
@@ -1656,7 +1658,7 @@ namespace KawaiiStudio
             }
             catch (Exception ex)
             {
-                AddLog($"✗ Error flushing atlas: {ex.Message}");
+                AddLog("✗ " + TF("Error flushing atlas: {0}", ex.Message));
                 StopEncoding();
             }
         }
@@ -1724,7 +1726,7 @@ namespace KawaiiStudio
                 if (isEncoding)
                 {
                     StopEncoding();
-                    AddLog("✅ FFMPEG process completed.");
+                    AddLog("✅ " + T("FFMPEG process completed."));
                 }
             };
         }
@@ -1738,7 +1740,7 @@ namespace KawaiiStudio
             {
                 StopEncoding();
                 AssetDatabase.Refresh();
-                AddLog("✅ Frame conversion completed!");
+                AddLog("✅ " + T("Frame conversion completed!"));
                 FinalizeConversion();
             };
         }
@@ -1750,7 +1752,7 @@ namespace KawaiiStudio
                 string videoName = OutputName();
                 string basePath = outputDirectory + "/" + videoName;
                 
-                AddLog("📦 Creating animation assets...");
+                AddLog("📦 " + T("Creating animation assets..."));
 
                 InjectVideoMetadataIntoOverlayMaterial();
                 AnimationClip animClip = CreateAnimationClip(basePath);
@@ -1758,13 +1760,13 @@ namespace KawaiiStudio
                 
                 Selection.activeObject = videoPrefab;
                 
-                AddLog($"🎉 Conversion finished! Prefab created at: {basePath}.prefab");
-                if (!headless) EditorUtility.DisplayDialog("Success! 🎉", "Video conversion completed successfully!\n\nPrefab: " + basePath + ".prefab", "OK");
+                AddLog("🎉 " + TF("Conversion finished! Prefab created at: {0}.prefab", basePath));
+                if (!headless) EditorUtility.DisplayDialog(T("Success! 🎉"), TF("Video conversion completed successfully!\n\nPrefab: {0}.prefab", basePath), "OK");
             }
             catch (Exception ex)
             {
-                AddLog($"✗ Error finalizing: {ex}");
-                if (!headless) EditorUtility.DisplayDialog("Error", "Failed to finalize conversion: " + ex.Message, "OK");
+                AddLog("✗ " + TF("Error finalizing: {0}", ex));
+                if (!headless) EditorUtility.DisplayDialog(T("Error"), TF("Failed to finalize conversion: {0}", ex.Message), "OK");
             }
         }
         
@@ -1828,7 +1830,7 @@ namespace KawaiiStudio
             Shader decoderShader = KawaiiStudioPaths.Shader(DECODER_SHADER);
             if (decoderShader == null)
             {
-                AddLog($"✗ {DECODER_SHADER} shader not found in {KawaiiStudioPaths.Shaders} -- run Kawaii Studio > Workspace > Install or Repair");
+                AddLog("✗ " + TF("{0} shader not found in {1} -- run Kawaii Studio > Workspace > Install or Repair", DECODER_SHADER, KawaiiStudioPaths.Shaders));
                 return;
             }
             
@@ -1877,18 +1879,18 @@ namespace KawaiiStudio
             Material overlay = KawaiiStudioPaths.Material(OVERLAY_MATERIAL);
             if (overlay == null)
             {
-                AddLog($"⚠️ {OVERLAY_MATERIAL}.mat not found in {KawaiiStudioPaths.Materials}; video size not written.");
+                AddLog("⚠️ " + TF("{0}.mat not found in {1}; video size not written.", OVERLAY_MATERIAL, KawaiiStudioPaths.Materials));
                 return;
             }
             if (!overlay.HasProperty("_VideoWidth") || !overlay.HasProperty("_VideoHeight"))
             {
-                AddLog($"⚠️ {OVERLAY_MATERIAL}.mat does not use KSScreenShader; video size not written.");
+                AddLog("⚠️ " + TF("{0}.mat does not use KSScreenShader; video size not written.", OVERLAY_MATERIAL));
                 return;
             }
             overlay.SetFloat("_VideoWidth", videoInfo.Width);
             overlay.SetFloat("_VideoHeight", videoInfo.Height);
             EditorUtility.SetDirty(overlay);
-            AddLog($"✓ Video size {videoInfo.Width}x{videoInfo.Height} written into {OVERLAY_MATERIAL}.mat");
+            AddLog("✓ " + TF("Video size {0}x{1} written into {2}.mat", videoInfo.Width, videoInfo.Height, OVERLAY_MATERIAL));
         }
 
         private GameObject CreateVideoPrefab(string basePath, AnimationClip anim)

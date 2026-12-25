@@ -11,6 +11,7 @@ using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -124,46 +125,48 @@ namespace KawaiiStudio
 
             KawaiiStudioGUI.DrawBanner(
                 "STUDIO MANAGER",
-                "Your Kawaii Studio toolbox",
+                T("Your Kawaii Studio toolbox"),
                 VERSION,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner);
 
-            KawaiiStudioGUI.DrawSection("Workspace", KawaiiStudioGUI.AccentPurple, DrawWorkspace);
+            LanguagePopup();
+            GUILayout.Space(4);
 
-            KawaiiStudioGUI.DrawSection("Tools", KawaiiStudioGUI.AccentCyan, () =>
+            KawaiiStudioGUI.DrawSection(T("Workspace"), KawaiiStudioGUI.AccentPurple, DrawWorkspace);
+
+            KawaiiStudioGUI.DrawSection(T("Tools"), KawaiiStudioGUI.AccentCyan, () =>
             {
                 foreach (var tool in CoreTools)
                     DrawToolRow(tool, true);
             });
 
-            KawaiiStudioGUI.DrawSection("VRChat Tools", KawaiiStudioGUI.AccentPink, () =>
+            KawaiiStudioGUI.DrawSection(T("VRChat Tools"), KawaiiStudioGUI.AccentPink, () =>
             {
                 if (!_sdkPresent)
                     KawaiiStudioGUI.Banner(
-                        "These tools need the VRChat SDK. Install it (via VCC) and they light up here.",
+                        T("These tools need the VRChat SDK. Install it (via VCC) and they light up here."),
                         KawaiiStudioGUI.MessageKind.Info);
 
                 foreach (var tool in VrcTools)
                     DrawToolRow(tool, _sdkPresent);
             });
 
-            KawaiiStudioGUI.DrawSection("Updates", KawaiiStudioGUI.AccentOrange, () =>
+            KawaiiStudioGUI.DrawSection(T("Updates"), KawaiiStudioGUI.AccentOrange, () =>
             {
                 KawaiiStudioGUI.Banner(
-                    "Updates are handled by the VRChat Creator Companion. When a new version " +
-                    "ships, VCC offers it automatically -- nothing to download here.",
+                    T("Updates are handled by the VRChat Creator Companion. When a new version ships, VCC offers it automatically -- nothing to download here."),
                     KawaiiStudioGUI.MessageKind.Info);
 
                 EditorGUILayout.BeginHorizontal();
-                if (KawaiiStudioGUI.SecondaryButton("Open Install Page"))
+                if (KawaiiStudioGUI.SecondaryButton(T("Open Install Page")))
                     Application.OpenURL(LISTING_URL);
                 if (KawaiiStudioGUI.SecondaryButton("GitHub"))
                     Application.OpenURL(GITHUB_URL);
                 EditorGUILayout.EndHorizontal();
             });
 
-            KawaiiStudioGUI.DrawSection("Community", KawaiiStudioGUI.AccentGreen, () =>
+            KawaiiStudioGUI.DrawSection(T("Community"), KawaiiStudioGUI.AccentGreen, () =>
             {
                 EditorGUILayout.BeginHorizontal();
                 if (KawaiiStudioGUI.PrimaryButton("Discord"))
@@ -182,24 +185,22 @@ namespace KawaiiStudio
         private void DrawWorkspace()
         {
             bool upToDate = _wsInstalled && _wsVersion == VERSION;
-            string status = !_wsInstalled ? "Not installed"
-                : upToDate ? "Installed, up to date"
-                : $"Installed from {_wsVersion}, package is {VERSION}";
+            string status = !_wsInstalled ? T("Not installed")
+                : upToDate ? T("Installed, up to date")
+                : TF("Installed from {0}, package is {1}", _wsVersion, VERSION);
 
-            KawaiiStudioGUI.KeyValueRow("Folder", KawaiiStudioPaths.Workspace);
-            KawaiiStudioGUI.KeyValueRow("Status", status, upToDate ? KawaiiStudioGUI.SuccessColor : KawaiiStudioGUI.WarningColor);
-            KawaiiStudioGUI.KeyValueRow("Package",
-                KawaiiStudioPaths.IsLegacyLayout ? ".unitypackage install (the package is the workspace)" : KawaiiStudioPaths.PackageRoot);
+            KawaiiStudioGUI.KeyValueRow(T("Folder"), KawaiiStudioPaths.Workspace);
+            KawaiiStudioGUI.KeyValueRow(T("Status"), status, upToDate ? KawaiiStudioGUI.SuccessColor : KawaiiStudioGUI.WarningColor);
+            KawaiiStudioGUI.KeyValueRow(T("Package"),
+                KawaiiStudioPaths.IsLegacyLayout ? T(".unitypackage install (the package is the workspace)") : KawaiiStudioPaths.PackageRoot);
 
             GUILayout.Space(4);
             KawaiiStudioGUI.Banner(
-                "Shaders, materials and every tool's output live here: Videos, Animations, Prefabs, Models, " +
-                "KS Exported, Optimized, Protected and ThirdParty/FFMPEG (drop ffmpeg there for the Video Animator). " +
-                "Shaders follow package updates; materials are yours and are never replaced.",
+                T("Shaders, materials and every tool's output live here: Videos, Animations, Prefabs, Models, KS Exported, Optimized, Protected and ThirdParty/FFMPEG (drop ffmpeg there for the Video Animator). Shaders follow package updates; materials are yours and are never replaced."),
                 KawaiiStudioGUI.MessageKind.Info);
 
             if (_wsReport != null && _wsReport.Errors.Count > 0)
-                KawaiiStudioGUI.Banner("Last check reported: " + string.Join(" | ", _wsReport.Errors), KawaiiStudioGUI.MessageKind.Error);
+                KawaiiStudioGUI.Banner(TF("Last check reported: {0}", string.Join(" | ", _wsReport.Errors)), KawaiiStudioGUI.MessageKind.Error);
 
             // what the last look inside the project found (older installs, duplicate shaders,
             // pink materials, stray output folders, FFMPEG in the old place)
@@ -209,32 +210,34 @@ namespace KawaiiStudio
                 KawaiiStudioGUI.Banner(scan.Summary(),
                     scan.FixableCount > 0 ? KawaiiStudioGUI.MessageKind.Warning : KawaiiStudioGUI.MessageKind.Info);
                 foreach (var f in scan.Findings.Take(8))
-                    GUILayout.Label("• " + f.Path + (f.Fixable ? "" : "  (left as is)"), KawaiiStudioGUI.InfoLabelStyle);
+                    GUILayout.Label("• " + f.Path + (f.Fixable ? "" : "  " + T("(left as is)")), KawaiiStudioGUI.InfoLabelStyle);
                 if (scan.Findings.Count > 8)
-                    GUILayout.Label($"… and {scan.Findings.Count - 8} more (the Console has the full list)", KawaiiStudioGUI.InfoLabelStyle);
+                    GUILayout.Label("… " + TF("and {0} more (the Console has the full list)", scan.Findings.Count - 8), KawaiiStudioGUI.InfoLabelStyle);
             }
             else if (scan != null)
             {
-                KawaiiStudioGUI.Banner("Project scan: nothing left behind by older installs.", KawaiiStudioGUI.MessageKind.Success);
+                KawaiiStudioGUI.Banner(T("Project scan: nothing left behind by older installs."), KawaiiStudioGUI.MessageKind.Success);
             }
 
             GUILayout.Space(4);
             EditorGUILayout.BeginHorizontal();
-            if (KawaiiStudioGUI.PrimaryButton(_wsInstalled ? "Repair / Update" : "Install"))
+            if (KawaiiStudioGUI.PrimaryButton(_wsInstalled ? T("Repair / Update") : T("Install")))
             {
                 _wsReport = KawaiiStudioWorkspace.Reinstall();
                 _wsInstalled = KawaiiStudioWorkspace.IsInstalled;
                 _wsVersion = KawaiiStudioWorkspace.InstalledVersion;
                 Debug.Log(_wsReport.ToString());
             }
-            if (KawaiiStudioGUI.SecondaryButton("Scan Project"))
+            if (KawaiiStudioGUI.SecondaryButton(T("Scan Project")))
             {
                 var s = KawaiiStudioProjectRepair.Scan();
                 Debug.Log("[Kawaii Studio] " + s);
             }
+            EditorGUILayout.EndHorizontal();
+            EditorGUILayout.BeginHorizontal();   // two rows: four buttons do not fit side by side in every language
             using (new EditorGUI.DisabledScope(scan == null || scan.FixableCount == 0))
             {
-                if (KawaiiStudioGUI.SecondaryButton(scan != null && scan.FixableCount > 0 ? $"Repair {scan.FixableCount}" : "Repair"))
+                if (KawaiiStudioGUI.SecondaryButton(scan != null && scan.FixableCount > 0 ? TF("Repair {0}", scan.FixableCount) : T("Repair")))
                 {
                     var rep = KawaiiStudioProjectRepair.Repair(scan);
                     KawaiiStudioProjectRepair.Scan();
@@ -243,7 +246,7 @@ namespace KawaiiStudio
             }
             using (new EditorGUI.DisabledScope(!_wsInstalled))
             {
-                if (KawaiiStudioGUI.SecondaryButton("Open Folder"))
+                if (KawaiiStudioGUI.SecondaryButton(T("Open Folder")))
                     KawaiiStudioWorkspace.MenuOpenFolder();
             }
             EditorGUILayout.EndHorizontal();
@@ -257,14 +260,14 @@ namespace KawaiiStudio
 
             EditorGUILayout.BeginVertical();
             GUILayout.Label(tool.Name, KawaiiStudioGUI.H3);
-            GUILayout.Label(tool.Description, KawaiiStudioGUI.InfoLabelStyle);
+            GUILayout.Label(T(tool.Description), KawaiiStudioGUI.InfoLabelStyle);
             EditorGUILayout.EndVertical();
 
             GUILayout.FlexibleSpace();
 
             using (new EditorGUI.DisabledScope(!enabled))
             {
-                if (KawaiiStudioGUI.SecondaryButton("Open", GUILayout.Width(84)))
+                if (KawaiiStudioGUI.SecondaryButton(T("Open"), GUILayout.MinWidth(84), GUILayout.ExpandWidth(false)))
                 {
                     if (!EditorApplication.ExecuteMenuItem(tool.MenuPath))
                         Debug.LogWarning($"[Kawaii Studio] Could not open \"{tool.Name}\". " +

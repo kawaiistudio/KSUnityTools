@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
@@ -14,7 +15,16 @@ public class KS_ScreenLineGUI : ShaderGUI
 
     public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
     {
-        base.OnGUI(materialEditor, properties);
+        ShaderHeadings.Translate(materialEditor, properties);
+        // the same list as Unity's own panel, with the names in the tool's language
+        materialEditor.SetDefaultGUIWidths();
+        foreach (var prop in properties)
+            if ((prop.flags & (MaterialProperty.PropFlags.HideInInspector | MaterialProperty.PropFlags.PerRendererData)) == 0)
+                materialEditor.ShaderProperty(prop, T(prop.displayName));
+        EditorGUILayout.Space();
+        materialEditor.RenderQueueField();
+        materialEditor.EnableInstancingField();
+        materialEditor.DoubleSidedGIField();
 
         EditorGUILayout.Space(15);
         DrawFooter();
@@ -47,7 +57,7 @@ public class KS_ScreenLineGUI : ShaderGUI
         }
 
         GUILayout.Space(5);
-        GUILayout.Label("Join the Community", EditorStyles.centeredGreyMiniLabel);
+        GUILayout.Label(T("Join the Community"), EditorStyles.centeredGreyMiniLabel);
         GUILayout.Space(5);
 
         GUILayout.BeginHorizontal();
@@ -64,12 +74,12 @@ public class KS_ScreenLineGUI : ShaderGUI
 
         GUILayout.BeginHorizontal();
         GUILayout.FlexibleSpace();
-        if (GUILayout.Button("VRChat Group", GUILayout.Width(120))) Application.OpenURL(VRCHAT_URL);
+        if (GUILayout.Button(T("VRChat Group"), GUILayout.Width(120))) Application.OpenURL(VRCHAT_URL);
         GUILayout.FlexibleSpace();
         GUILayout.EndHorizontal();
 
         GUILayout.Space(5);
-        GUILayout.Label("This shader is made for AKCESSIVE <3", EditorStyles.centeredGreyMiniLabel);
+        GUILayout.Label(T("This shader is made for AKCESSIVE <3"), EditorStyles.centeredGreyMiniLabel);
         GUILayout.EndVertical();
     }
 

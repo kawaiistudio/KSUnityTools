@@ -366,11 +366,13 @@ namespace KawaiiStudio
             float textW = Mathf.Max(40f, banner.xMax - textX - Space4);
 
             // Vertically centre the title + subtitle block within the taller banner.
-            float blockH = string.IsNullOrEmpty(subtitle) ? 30f : 54f;
+            // a subtitle that needs two lines, as some languages do, gets them
+            float subH = string.IsNullOrEmpty(subtitle) ? 0f : Mathf.Clamp(SubTitleStyle.CalcHeight(new GUIContent(subtitle), textW), 20f, 36f);
+            float blockH = 30f + (subH > 0f ? subH + 4f : 0f);
             float blockY = banner.y + (BannerHeight - blockH) * 0.5f;
             GUI.Label(new Rect(textX, blockY, textW, 30f), title ?? string.Empty, H1);
             if (!string.IsNullOrEmpty(subtitle))
-                GUI.Label(new Rect(textX, blockY + 30f, textW, 20f), subtitle, SubTitleStyle);
+                GUI.Label(new Rect(textX, blockY + 30f, textW, subH), subtitle, SubTitleStyle);
 
             if (!string.IsNullOrEmpty(version))
             {
@@ -537,7 +539,7 @@ namespace KawaiiStudio
             EditorGUILayout.EndHorizontal();
 
             GUILayout.Space(Space1);
-            GUILayout.Label("Powered by Kawaii Studio",
+            GUILayout.Label(KawaiiStudioLocalization.T("Powered by Kawaii Studio"),
                 new GUIStyle(EditorStyles.centeredGreyMiniLabel) { normal = { textColor = MutedTextColor } });
             GUILayout.Space(Space2);
         }

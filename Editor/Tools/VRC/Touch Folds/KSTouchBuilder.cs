@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using VRC.SDK3.Dynamics.Contact.Components;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.VRC.TouchFolds
 {
@@ -326,7 +327,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         {
             var report = new KSTouchReport();
             var sk = report.Skeleton = ReadSkeleton(avatar);
-            if (!sk.Humanoid) report.Warnings.Add("This avatar has no humanoid rig: it can be touched, but its clothes do not fold.");
+            if (!sk.Humanoid) report.Warnings.Add(T("This avatar has no humanoid rig: it can be touched, but its clothes do not fold."));
             parts = parts.Where(p => p.Renderer != null && MeshOf(p.Renderer) != null && p.Slot < p.Renderer.sharedMaterials.Length &&
                                      p.Renderer.sharedMaterials[p.Slot] != null && (p.Surface.touch || (p.Surface.folds && sk.Humanoid))).ToList();
 
@@ -354,7 +355,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                     maps.Add(map);
                 }
                 var channels = KSChannels.Pick(mesh, maps, isProtected);
-                if (channels == null) { report.Warnings.Add($"{g.Key.name}: its mesh has no free UV channel, so it is left as it is."); continue; }
+                if (channels == null) { report.Warnings.Add(TF("{0}: its mesh has no free UV channel, so it is left as it is.", g.Key.name)); continue; }
                 bool any = false;
                 foreach (var part in g)
                 {
@@ -366,7 +367,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                         string cost = isProtected && patch.Patched != null ? KSSeventh.Cost(shader) : null;
                         if (cost != null) report.Warnings.Add($"{shader.name}: {cost}.");
                     }
-                    if (patch.Patched == null) { report.Warnings.Add($"{g.Key.name} ({shader.name}): left as it is, {patch.Problem}."); continue; }
+                    if (patch.Patched == null) { report.Warnings.Add(TF("{0} ({1}): left as it is, {2}.", g.Key.name, shader.name, T(patch.Problem))); continue; }
                     done.Add((part, patch));
                     any = true;
                 }
@@ -437,7 +438,7 @@ namespace KawaiiStudio.VRC.TouchFolds
 #if KS_HAS_MATERIAL_CONTACTS
             AddContacts(avatar, settings, sk, done.Select(d => d.part).ToList(), skins.ToDictionary(k => k.Key, k => k.Value.skin), report);
 #else
-            report.Warnings.Add("This project's VRChat SDK is older than 3.10.6: nothing moves until it is updated.");
+            report.Warnings.Add(T("This project's VRChat SDK is older than 3.10.6: nothing moves until it is updated."));
 #endif
             return report;
         }

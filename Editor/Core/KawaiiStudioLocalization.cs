@@ -68,6 +68,17 @@ namespace KawaiiStudio
             return _translations.TryGetValue(key, out string value) ? value : key;
         }
 
+        /// <summary>The same for a sentence with values: {0}, {1}...</summary>
+        public static string TF(string key, params object[] values) => string.Format(T(key), values);
+
+        /// <summary>The language popup, shared by the windows that offer it.</summary>
+        public static void LanguagePopup()
+        {
+            int current = Mathf.Max(0, Array.IndexOf(AvailableLanguages, CurrentLanguage));
+            int picked = EditorGUILayout.Popup(T("mc_language"), current, LanguageDisplayNames);
+            if (picked != current) CurrentLanguage = AvailableLanguages[picked];
+        }
+
         private static void EnsureLoaded()
         {
             string language = CurrentLanguage;

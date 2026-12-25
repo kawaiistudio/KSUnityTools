@@ -14,6 +14,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLinkText;
 
 namespace KawaiiStudio
 {
@@ -108,17 +109,17 @@ namespace KawaiiStudio
 
             KawaiiStudioLinkGUI.DrawBanner(
                 "KAWAII STUDIO LINK",
-                "This project and the Kawaii Studio app, linked",
+                T("This project and the Kawaii Studio app, linked"),
                 VERSION,
                 KawaiiStudioLinkPaths.Logo,
                 KawaiiStudioLinkPaths.Banner);   // the app's own galaxy, so the window looks like Kawaii Studio
 
-            KawaiiStudioLinkGUI.DrawSection("Connection", KawaiiStudioLinkGUI.AccentPurple, DrawConnection);
-            KawaiiStudioLinkGUI.DrawSection("Account", KawaiiStudioLinkGUI.AccentPink, DrawAccount);
-            KawaiiStudioLinkGUI.DrawSection("Send to Unity", KawaiiStudioLinkGUI.AccentCyan, DrawSend);
-            KawaiiStudioLinkGUI.DrawSection("Test in Kawaii Studio", KawaiiStudioLinkGUI.AccentBlue, DrawTest);
-            KawaiiStudioLinkGUI.DrawSection("Recent", KawaiiStudioLinkGUI.AccentGreen, DrawRecent);
-            KawaiiStudioLinkGUI.DrawSection("Log", KawaiiStudioLinkGUI.AccentOrange, DrawLog);
+            KawaiiStudioLinkGUI.DrawSection(T("Connection"), KawaiiStudioLinkGUI.AccentPurple, DrawConnection);
+            KawaiiStudioLinkGUI.DrawSection(T("Account"), KawaiiStudioLinkGUI.AccentPink, DrawAccount);
+            KawaiiStudioLinkGUI.DrawSection(T("Send to Unity"), KawaiiStudioLinkGUI.AccentCyan, DrawSend);
+            KawaiiStudioLinkGUI.DrawSection(T("Test in Kawaii Studio"), KawaiiStudioLinkGUI.AccentBlue, DrawTest);
+            KawaiiStudioLinkGUI.DrawSection(T("Recent"), KawaiiStudioLinkGUI.AccentGreen, DrawRecent);
+            KawaiiStudioLinkGUI.DrawSection(T("Log"), KawaiiStudioLinkGUI.AccentOrange, DrawLog);
 
             KawaiiStudioLinkGUI.DrawFooter();
             EditorGUILayout.EndScrollView();
@@ -135,41 +136,41 @@ namespace KawaiiStudio
             switch (state)
             {
                 case KawaiiStudioLink.LinkState.Linked:
-                    label = "Linked";
+                    label = T("Linked");
                     color = KawaiiStudioLinkGUI.SuccessColor;
                     break;
                 case KawaiiStudioLink.LinkState.NoApp:
-                    label = "Waiting for Kawaii Studio";
+                    label = T("Waiting for Kawaii Studio");
                     color = KawaiiStudioLinkGUI.WarningColor;
                     break;
                 case KawaiiStudioLink.LinkState.Failed:
-                    label = "Refused";
+                    label = T("Refused");
                     color = KawaiiStudioLinkGUI.ErrorColor;
                     break;
                 default:
-                    label = _vEnabled ? "Connecting" : "Not connected";
+                    label = _vEnabled ? T("Connecting") : T("Not connected");
                     color = KawaiiStudioLinkGUI.MutedTextColor;
                     break;
             }
 
-            KawaiiStudioLinkGUI.KeyValueRow("Status", label, color);
-            KawaiiStudioLinkGUI.KeyValueRow("Project", _vProject);
+            KawaiiStudioLinkGUI.KeyValueRow(T("Status"), label, color);
+            KawaiiStudioLinkGUI.KeyValueRow(T("Project"), _vProject);
             if (state == KawaiiStudioLink.LinkState.Linked && status != null)
             {
-                KawaiiStudioLinkGUI.KeyValueRow("App", (string.IsNullOrEmpty(status.app) ? "Kawaii Studio" : status.app) + " v" + status.version);
-                KawaiiStudioLinkGUI.KeyValueRow("Bridge", "127.0.0.1:" + _vPort);
+                KawaiiStudioLinkGUI.KeyValueRow(T("App"), (string.IsNullOrEmpty(status.app) ? "Kawaii Studio" : status.app) + " v" + status.version);
+                KawaiiStudioLinkGUI.KeyValueRow(T("Bridge"), "127.0.0.1:" + _vPort);
             }
             if (!string.IsNullOrEmpty(_vDetail))
-                KawaiiStudioLinkGUI.Banner(_vDetail,
+                KawaiiStudioLinkGUI.Banner(Reason(_vDetail),
                     state == KawaiiStudioLink.LinkState.Failed ? KawaiiStudioLinkGUI.MessageKind.Error : KawaiiStudioLinkGUI.MessageKind.Warning);
 
             GUILayout.Space(4);
             EditorGUILayout.BeginHorizontal();
             if (!_vEnabled)
             {
-                if (KawaiiStudioLinkGUI.PrimaryButton("Connect")) KawaiiStudioLink.Connect();
+                if (KawaiiStudioLinkGUI.PrimaryButton(T("Connect"))) KawaiiStudioLink.Connect();
             }
-            else if (KawaiiStudioLinkGUI.SecondaryButton("Disconnect"))
+            else if (KawaiiStudioLinkGUI.SecondaryButton(T("Disconnect")))
             {
                 KawaiiStudioLink.Disconnect();
             }
@@ -178,8 +179,8 @@ namespace KawaiiStudio
 
             GUILayout.Space(2);
             GUILayout.Label(_vEnabled
-                ? "This project links itself whenever it is open and Kawaii Studio runs. Nothing leaves this PC: the link is local."
-                : "Disconnected: this project stays apart from Kawaii Studio until you click Connect.",
+                ? T("This project links itself whenever it is open and Kawaii Studio runs. Nothing leaves this PC: the link is local.")
+                : T("Disconnected: this project stays apart from Kawaii Studio until you click Connect."),
                 KawaiiStudioLinkGUI.InfoLabelStyle);
         }
 
@@ -188,17 +189,17 @@ namespace KawaiiStudio
             var status = _vStatus;
             if (_vState != KawaiiStudioLink.LinkState.Linked || status == null)
             {
-                GUILayout.Label("Shown once the link is up.", KawaiiStudioLinkGUI.InfoLabelStyle);
+                GUILayout.Label(T("Shown once the link is up."), KawaiiStudioLinkGUI.InfoLabelStyle);
                 return;
             }
             if (!status.signedIn)
             {
-                KawaiiStudioLinkGUI.Banner("Nobody is signed in to Kawaii Studio. Sign in there to use the Scene Editor.", KawaiiStudioLinkGUI.MessageKind.Warning);
+                KawaiiStudioLinkGUI.Banner(T("Nobody is signed in to Kawaii Studio. Sign in there to use the Scene Editor."), KawaiiStudioLinkGUI.MessageKind.Warning);
                 return;
             }
-            KawaiiStudioLinkGUI.KeyValueRow("Signed in", status.user);
+            KawaiiStudioLinkGUI.KeyValueRow(T("Signed in"), status.user);
             EditorGUILayout.BeginHorizontal();
-            GUILayout.Label("Level", KawaiiStudioLinkGUI.LabelStyle, GUILayout.Width(110));
+            GUILayout.Label(T("Level"), KawaiiStudioLinkGUI.LabelStyle, GUILayout.Width(110));
             KawaiiStudioLinkGUI.Badge(status.levelName + (status.admin ? "  (admin)" : ""), KawaiiStudioLinkGUI.AccentPink);
             GUILayout.FlexibleSpace();
             EditorGUILayout.EndHorizontal();
@@ -208,71 +209,68 @@ namespace KawaiiStudio
                 GUILayout.Space(4);
                 foreach (var gate in status.gates)
                 {
-                    KawaiiStudioLinkGUI.KeyValueRow(gate.name, gate.ok ? "Included in your level" : "Needs " + gate.need,
+                    KawaiiStudioLinkGUI.KeyValueRow(gate.name, gate.ok ? T("Included in your level") : TF("Needs {0}", gate.need),
                         gate.ok ? KawaiiStudioLinkGUI.SuccessColor : KawaiiStudioLinkGUI.MutedTextColor);
                 }
             }
             GUILayout.Space(2);
-            GUILayout.Label("The server decides what opens. This window only shows what the app reports.", KawaiiStudioLinkGUI.InfoLabelStyle);
+            GUILayout.Label(T("The server decides what opens. This window only shows what the app reports."), KawaiiStudioLinkGUI.InfoLabelStyle);
         }
 
         private void DrawSend()
         {
             var status = _vStatus;
-            GUILayout.Label("In the Kawaii Studio Scene Editor, click Send to Unity. The export lands in " +
-                            KawaiiStudioLinkPaths.Exported + " and is selected here.", KawaiiStudioLinkGUI.InfoLabelStyle);
+            GUILayout.Label(TF("In the Kawaii Studio Scene Editor, click Send to Unity. The export lands in {0} and is selected here.", KawaiiStudioLinkPaths.Exported), KawaiiStudioLinkGUI.InfoLabelStyle);
             GUILayout.Space(4);
 
             if (_vImporting)
             {
                 string wait = _vImportingWait;
-                KawaiiStudioLinkGUI.Banner("Importing " + _vImportingName +
-                                       (string.IsNullOrEmpty(wait) ? "." : ". Waiting for Unity to finish " + wait + "."),
+                KawaiiStudioLinkGUI.Banner(TF("Importing {0}{1}", _vImportingName, (string.IsNullOrEmpty(wait) ? "." : TF(". Waiting for Unity to finish {0}.", T(wait)))),
                     KawaiiStudioLinkGUI.MessageKind.Info);
             }
             else if (_vState == KawaiiStudioLink.LinkState.Linked && status != null)
             {
                 if (status.target)
-                    KawaiiStudioLinkGUI.Banner("Send to Unity reaches this project.", KawaiiStudioLinkGUI.MessageKind.Success);
+                    KawaiiStudioLinkGUI.Banner(T("Send to Unity reaches this project."), KawaiiStudioLinkGUI.MessageKind.Success);
                 else
-                    KawaiiStudioLinkGUI.Banner("Another linked project was used last. Click in this Unity to make it the target.", KawaiiStudioLinkGUI.MessageKind.Info);
+                    KawaiiStudioLinkGUI.Banner(T("Another linked project was used last. Click in this Unity to make it the target."), KawaiiStudioLinkGUI.MessageKind.Info);
                 if (!status.editorReady)
-                    GUILayout.Label("The Scene Editor opens from the app's Scene Editor page.", KawaiiStudioLinkGUI.InfoLabelStyle);
+                    GUILayout.Label(T("The Scene Editor opens from the app's Scene Editor page."), KawaiiStudioLinkGUI.InfoLabelStyle);
             }
 
-            bool front = KawaiiStudioLinkGUI.DrawToggle("Bring Unity to the front when an export arrives", KawaiiStudioLink.BringToFront);
+            bool front = KawaiiStudioLinkGUI.DrawToggle(T("Bring Unity to the front when an export arrives"), KawaiiStudioLink.BringToFront);
             if (front != KawaiiStudioLink.BringToFront) KawaiiStudioLink.BringToFront = front;
         }
 
         private void DrawTest()
         {
             var status = _vStatus;
-            GUILayout.Label("Builds the selected avatar, or the open world scene, and opens it in the Kawaii Studio Scene Editor. " +
-                            "An avatar starts in Play mode, a world on the Photon sim.", KawaiiStudioLinkGUI.InfoLabelStyle);
+            GUILayout.Label(T("Builds the selected avatar, or the open world scene, and opens it in the Kawaii Studio Scene Editor. An avatar starts in Play mode, a world on the Photon sim."), KawaiiStudioLinkGUI.InfoLabelStyle);
             GUILayout.Space(4);
             switch (_testKind)
             {
                 case KawaiiStudioTestBuild.TargetKind.Avatar:
-                    KawaiiStudioLinkGUI.KeyValueRow("Avatar", _testLabel);
+                    KawaiiStudioLinkGUI.KeyValueRow(T("Avatar"), _testLabel);
                     break;
                 case KawaiiStudioTestBuild.TargetKind.World:
-                    KawaiiStudioLinkGUI.KeyValueRow("World", _testLabel);
+                    KawaiiStudioLinkGUI.KeyValueRow(T("World"), _testLabel);
                     break;
                 default:
-                    KawaiiStudioLinkGUI.Banner("Select an avatar (a GameObject with a VRC Avatar Descriptor), or open a VRChat world scene.", KawaiiStudioLinkGUI.MessageKind.Info);
+                    KawaiiStudioLinkGUI.Banner(T("Select an avatar (a GameObject with a VRC Avatar Descriptor), or open a VRChat world scene."), KawaiiStudioLinkGUI.MessageKind.Info);
                     break;
             }
             if (_vIsLinked && status != null && !status.testInApp)
-                KawaiiStudioLinkGUI.Banner("This Kawaii Studio cannot open bundles from Unity yet. Update the app.", KawaiiStudioLinkGUI.MessageKind.Warning);
+                KawaiiStudioLinkGUI.Banner(T("This Kawaii Studio cannot open bundles from Unity yet. Update the app."), KawaiiStudioLinkGUI.MessageKind.Warning);
 
-            bool play = KawaiiStudioLinkGUI.DrawToggle("Start playing as soon as it opens", KawaiiStudioTestBuild.PlayOnOpen);
+            bool play = KawaiiStudioLinkGUI.DrawToggle(T("Start playing as soon as it opens"), KawaiiStudioTestBuild.PlayOnOpen);
             if (play != KawaiiStudioTestBuild.PlayOnOpen) KawaiiStudioTestBuild.PlayOnOpen = play;
 
             GUILayout.Space(4);
             bool ready = _vIsLinked && _testKind != KawaiiStudioTestBuild.TargetKind.None && !_testRunning;
             using (new EditorGUI.DisabledScope(!ready))
             {
-                if (KawaiiStudioLinkGUI.PrimaryButton(_testRunning ? "Building" : "Test in Kawaii Studio"))
+                if (KawaiiStudioLinkGUI.PrimaryButton(_testRunning ? T("Building") : T("Test in Kawaii Studio")))
                 {
                     _testRunning = true;
                     // after this frame: the build blocks the editor, the button should not stay pressed meanwhile
@@ -280,13 +278,13 @@ namespace KawaiiStudio
                         KawaiiStudioTestBuild.Run(_testKind, _testAvatar, _testLabel, KawaiiStudioTestBuild.PlayOnOpen, (ok, message) =>
                         {
                             _testRunning = false;
-                            ShowNotification(new GUIContent(ok ? "Sent to Kawaii Studio" : "Not opened"));
+                            ShowNotification(new GUIContent(ok ? T("Sent to Kawaii Studio") : T("Not opened")));
                             Repaint();
                         });
                 }
             }
             if (!_vIsLinked)
-                GUILayout.Label("Connect first: the build goes to the linked app.", KawaiiStudioLinkGUI.InfoLabelStyle);
+                GUILayout.Label(T("Connect first: the build goes to the linked app."), KawaiiStudioLinkGUI.InfoLabelStyle);
         }
 
         private void DrawRecent()
@@ -294,7 +292,7 @@ namespace KawaiiStudio
             var items = _vRecent;
             if (items.Length == 0)
             {
-                GUILayout.Label("Nothing received yet.", KawaiiStudioLinkGUI.InfoLabelStyle);
+                GUILayout.Label(T("Nothing received yet."), KawaiiStudioLinkGUI.InfoLabelStyle);
                 return;
             }
             foreach (var t in items.Take(8))
@@ -303,20 +301,20 @@ namespace KawaiiStudio
                 EditorGUILayout.BeginHorizontal();
                 EditorGUILayout.BeginVertical();
                 GUILayout.Label(t.name + "  (" + t.type + ")", KawaiiStudioLinkGUI.H3);
-                GUILayout.Label(t.when + "  " + (t.ok ? t.message : "Failed: " + t.message), KawaiiStudioLinkGUI.InfoLabelStyle);
+                GUILayout.Label(t.when + "  " + (t.ok ? Summary(t) : TF("Failed: {0}", t.message)), KawaiiStudioLinkGUI.InfoLabelStyle);
                 EditorGUILayout.EndVertical();
                 GUILayout.FlexibleSpace();
                 bool exists = t.ok && !string.IsNullOrEmpty(t.asset) && (File.Exists(t.asset) || AssetDatabase.IsValidFolder(t.asset));
                 using (new EditorGUI.DisabledScope(!exists))
                 {
-                    if (KawaiiStudioLinkGUI.SecondaryButton("Select", GUILayout.Width(70)))
+                    if (KawaiiStudioLinkGUI.SecondaryButton(T("Select"), GUILayout.MinWidth(70), GUILayout.ExpandWidth(false)))
                     {
                         var obj = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(t.asset);
                         Selection.activeObject = obj;
                         EditorGUIUtility.PingObject(obj);
                     }
                     if (t.type == "world" && t.asset != null && t.asset.EndsWith(".unity") &&
-                        KawaiiStudioLinkGUI.SecondaryButton("Open", GUILayout.Width(70)) &&
+                        KawaiiStudioLinkGUI.SecondaryButton(T("Open"), GUILayout.MinWidth(70), GUILayout.ExpandWidth(false)) &&
                         EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                     {
                         EditorSceneManager.OpenScene(t.asset);
@@ -327,12 +325,16 @@ namespace KawaiiStudio
             }
         }
 
+        // what the Link keeps in English for the app, said from its numbers
+        private static string Summary(KawaiiStudioLink.Transfer t) => string.IsNullOrEmpty(t.folder) ? t.message
+            : TF("{0} assets in {1}", t.files, t.folder) + (t.missingScripts > 0 ? ", " + TF("{0} missing script(s)", t.missingScripts) : t.missingScripts == 0 ? ", " + T("no missing script") : "");
+
         private void DrawLog()
         {
             var lines = _vLog;
             if (lines.Length == 0)
             {
-                GUILayout.Label("Empty.", KawaiiStudioLinkGUI.InfoLabelStyle);
+                GUILayout.Label(T("Empty."), KawaiiStudioLinkGUI.InfoLabelStyle);
                 return;
             }
             foreach (string line in lines.Skip(Math.Max(0, lines.Length - 10)))

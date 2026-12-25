@@ -349,15 +349,15 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 if (EditorGUI.EndChangeCheck()) _preview.SetSlide(_slide);
                 GUILayout.Space(4);
                 EditorGUI.BeginChangeCheck();
-                _hips = EditorGUILayout.Slider("Hips", _hips, 0f, 1f);
-                _knees = EditorGUILayout.Slider("Knees", _knees, 0f, 1f);
-                _arms = EditorGUILayout.Slider("Arms down", _arms, 0f, 1f);
-                _elbows = EditorGUILayout.Slider("Elbows", _elbows, 0f, 1f);
+                _hips = EditorGUILayout.Slider(T("Hips"), _hips, 0f, 1f);
+                _knees = EditorGUILayout.Slider(T("Knees"), _knees, 0f, 1f);
+                _arms = EditorGUILayout.Slider(T("Arms down"), _arms, 0f, 1f);
+                _elbows = EditorGUILayout.Slider(T("Elbows"), _elbows, 0f, 1f);
                 bool posed = EditorGUI.EndChangeCheck();
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("Stand", EditorStyles.miniButtonLeft)) { _hips = _knees = _elbows = 0f; _arms = 0.8f; posed = true; }
-                if (GUILayout.Button("Sit", EditorStyles.miniButtonMid)) { _hips = _knees = 0.85f; _elbows = 0.4f; _arms = 0.7f; posed = true; }
-                if (GUILayout.Button("Walk", EditorStyles.miniButtonRight)) { _hips = 0.4f; _knees = 0.3f; _elbows = 0.2f; _arms = 0.75f; posed = true; }
+                if (GUILayout.Button(T("Stand"), EditorStyles.miniButtonLeft)) { _hips = _knees = _elbows = 0f; _arms = 0.8f; posed = true; }
+                if (GUILayout.Button(T("Sit"), EditorStyles.miniButtonMid)) { _hips = _knees = 0.85f; _elbows = 0.4f; _arms = 0.7f; posed = true; }
+                if (GUILayout.Button(T("Walk"), EditorStyles.miniButtonRight)) { _hips = 0.4f; _knees = 0.3f; _elbows = 0.2f; _arms = 0.75f; posed = true; }
                 EditorGUILayout.EndHorizontal();
                 if (posed) { _preview.Pose(_hips, _knees, _elbows, _arms); _preview.SetSlide(_slide); }
                 foreach (string b in _preview.Report.Built) KawaiiStudioGUI.Banner(b, KawaiiStudioGUI.MessageKind.Success);
@@ -412,7 +412,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             _error = null;
             try
             {
-                EditorUtility.DisplayProgressBar("Clothes Slide", "Building the slide...", 0.4f);
+                EditorUtility.DisplayProgressBar("Clothes Slide", T("Building the slide..."), 0.4f);
                 _preview = new KSSlidePreview(_avatar.gameObject, s);
                 _preview.Pose(_hips, _knees, _elbows, _arms);
                 _preview.SetSlide(_slide);

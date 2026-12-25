@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
@@ -122,6 +123,7 @@ namespace KawaiiStudio.Shaders.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
+            ShaderHeadings.Translate(materialEditor, properties);
             if ((logoTexture == null || bannerTexture == null) && !isDownloading)
             {
                 DownloadAssets();
@@ -135,148 +137,148 @@ namespace KawaiiStudio.Shaders.Editor
             EditorGUILayout.Space(10);
 
             // ---------------- MAIN ----------------
-            DrawSection("✨ MAIN SETTINGS", ref showMain, kPink, () => {
+            DrawSection("✨ " + T("MAIN SETTINGS"), ref showMain, kPink, () => {
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
-                    materialEditor.TexturePropertySingleLine(new GUIContent("Main Texture", "Albedo (RGB) Alpha (A)"), _MainTex, _Color);
-                    materialEditor.TexturePropertySingleLine(new GUIContent("Normal Map"), _BumpMap, _BumpScale);
-                    materialEditor.TexturePropertySingleLine(new GUIContent("Occlusion"), _OcclusionMap, _OcclusionScale);
+                    materialEditor.TexturePropertySingleLine(new GUIContent(T("Main Texture"), T("Albedo (RGB) Alpha (A)")), _MainTex, _Color);
+                    materialEditor.TexturePropertySingleLine(new GUIContent(T("Normal Map")), _BumpMap, _BumpScale);
+                    materialEditor.TexturePropertySingleLine(new GUIContent(T("Occlusion")), _OcclusionMap, _OcclusionScale);
                     
                     GUILayout.Space(5);
-                    DrawProperty(materialEditor, properties, "_Cutoff", "Alpha Cutoff");
-                    DrawProperty(materialEditor, properties, "_ClampCutoff", "Transparency Threshold");
-                    DrawProperty(materialEditor, properties, "_AlphaSharp", "Alpha Sharpness");
-                    DrawProperty(materialEditor, properties, "_Culling", "Culling Mode");
+                    DrawProperty(materialEditor, properties, "_Cutoff", T("Alpha Cutoff"));
+                    DrawProperty(materialEditor, properties, "_ClampCutoff", T("Transparency Threshold"));
+                    DrawProperty(materialEditor, properties, "_AlphaSharp", T("Alpha Sharpness"));
+                    DrawProperty(materialEditor, properties, "_Culling", T("Culling Mode"));
                 }
             });
 
             // ---------------- LIGHTING ----------------
-            DrawSection("💡 LIGHTING & ANISOTROPY", ref showLighting, kGold, () => {
-                DrawProperty(materialEditor, properties, "_Metallic", "Metallic");
-                DrawProperty(materialEditor, properties, "_Smoothness", "Smoothness (Reflectivity)");
+            DrawSection("💡 " + T("LIGHTING & ANISOTROPY"), ref showLighting, kGold, () => {
+                DrawProperty(materialEditor, properties, "_Metallic", T("Metallic"));
+                DrawProperty(materialEditor, properties, "_Smoothness", T("Smoothness (Reflectivity)"));
                 
                 GUILayout.Space(5);
-                GUILayout.Label("Anisotropy (Angel Ring)", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_AnisotropyA", "Anisotropy");
+                GUILayout.Label(T("Anisotropy (Angel Ring)"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_AnisotropyA", T("Anisotropy"));
                 
-                EditorGUILayout.LabelField("Primary Highlight", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(T("Primary Highlight"), EditorStyles.boldLabel);
                 EditorGUI.indentLevel++;
-                DrawProperty(materialEditor, properties, "_SpecularColor", "Color A");
-                DrawProperty(materialEditor, properties, "_SpecularStrengthA", "Strength A");
-                DrawProperty(materialEditor, properties, "_TangentA", "Position A");
-                DrawProperty(materialEditor, properties, "_GlossA", "Gloss/Width A");
+                DrawProperty(materialEditor, properties, "_SpecularColor", T("Color A"));
+                DrawProperty(materialEditor, properties, "_SpecularStrengthA", T("Strength A"));
+                DrawProperty(materialEditor, properties, "_TangentA", T("Position A"));
+                DrawProperty(materialEditor, properties, "_GlossA", T("Gloss/Width A"));
                 EditorGUI.indentLevel--;
 
                 GUILayout.Space(5);
-                EditorGUILayout.LabelField("Secondary Highlight", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(T("Secondary Highlight"), EditorStyles.boldLabel);
                 EditorGUI.indentLevel++;
-                DrawProperty(materialEditor, properties, "_SpecularColorB", "Color B");
-                DrawProperty(materialEditor, properties, "_SpecularStrengthB", "Strength B");
-                DrawProperty(materialEditor, properties, "_TangentB", "Position B");
-                DrawProperty(materialEditor, properties, "_GlossB", "Gloss/Width B");
-                materialEditor.TexturePropertySingleLine(new GUIContent("Shift Texture (Noise)"), _TangentShiftTex);
+                DrawProperty(materialEditor, properties, "_SpecularColorB", T("Color B"));
+                DrawProperty(materialEditor, properties, "_SpecularStrengthB", T("Strength B"));
+                DrawProperty(materialEditor, properties, "_TangentB", T("Position B"));
+                DrawProperty(materialEditor, properties, "_GlossB", T("Gloss/Width B"));
+                materialEditor.TexturePropertySingleLine(new GUIContent(T("Shift Texture (Noise)")), _TangentShiftTex);
                 EditorGUI.indentLevel--;
             });
 
             // ---------------- STRANDS ----------------
-            DrawSection("💇 HAIR STRANDS", ref showStrands, kPurple, () => {
-                DrawProperty(materialEditor, properties, "_UseStrands", "Enable Strands");
+            DrawSection("💇 " + T("HAIR STRANDS"), ref showStrands, kPurple, () => {
+                DrawProperty(materialEditor, properties, "_UseStrands", T("Enable Strands"));
                 
                 if (_UseStrands.floatValue > 0.5f)
                 {
                     EditorGUI.indentLevel++;
-                    DrawProperty(materialEditor, properties, "_StrandColor", "Strand Color");
-                    DrawProperty(materialEditor, properties, "_StrandStrength", "Strength");
-                    DrawProperty(materialEditor, properties, "_StrandTiling", "Density (Tiling)");
-                    DrawProperty(materialEditor, properties, "_StrandWidth", "Thickness");
-                    DrawProperty(materialEditor, properties, "_StrandSoftness", "Softness");
-                    DrawProperty(materialEditor, properties, "_StrandNoise", "Variation Noise");
+                    DrawProperty(materialEditor, properties, "_StrandColor", T("Strand Color"));
+                    DrawProperty(materialEditor, properties, "_StrandStrength", T("Strength"));
+                    DrawProperty(materialEditor, properties, "_StrandTiling", T("Density (Tiling)"));
+                    DrawProperty(materialEditor, properties, "_StrandWidth", T("Thickness"));
+                    DrawProperty(materialEditor, properties, "_StrandSoftness", T("Softness"));
+                    DrawProperty(materialEditor, properties, "_StrandNoise", T("Variation Noise"));
                     EditorGUI.indentLevel--;
                 }
             });
 
             // ---------------- BLOOD / LIQUID ----------------
-            DrawSection("🩸 BLOOD & LIQUID", ref showBlood, kRed, () => {
-                DrawProperty(materialEditor, properties, "_UseBlood", "Enable Liquid Layer");
+            DrawSection("🩸 " + T("BLOOD & LIQUID"), ref showBlood, kRed, () => {
+                DrawProperty(materialEditor, properties, "_UseBlood", T("Enable Liquid Layer"));
 
                 if (_UseBlood != null && _UseBlood.floatValue > 0.5f)
                 {
                     EditorGUI.indentLevel++;
                     // Optional: may not exist in the shader, so don't force it
                     if (_BloodIsWater != null)
-                        DrawProperty(materialEditor, properties, "_BloodIsWater", "Is Water (Clear)");
-                    DrawProperty(materialEditor, properties, "_BloodColor", "Liquid Color");
-                    DrawProperty(materialEditor, properties, "_BloodStrength", "Coverage");
-                    DrawProperty(materialEditor, properties, "_BloodScale", "Scale");
-                    DrawProperty(materialEditor, properties, "_BloodThickness", "Thickness (Bump)");
-                    DrawProperty(materialEditor, properties, "_BloodSmoothness", "Smoothness");
-                    DrawProperty(materialEditor, properties, "_BloodFlow", "Flow Speed");
+                        DrawProperty(materialEditor, properties, "_BloodIsWater", T("Is Water (Clear)"));
+                    DrawProperty(materialEditor, properties, "_BloodColor", T("Liquid Color"));
+                    DrawProperty(materialEditor, properties, "_BloodStrength", T("Coverage"));
+                    DrawProperty(materialEditor, properties, "_BloodScale", T("Scale"));
+                    DrawProperty(materialEditor, properties, "_BloodThickness", T("Thickness (Bump)"));
+                    DrawProperty(materialEditor, properties, "_BloodSmoothness", T("Smoothness"));
+                    DrawProperty(materialEditor, properties, "_BloodFlow", T("Flow Speed"));
                     EditorGUI.indentLevel--;
                 }
             });
 
             // ---------------- ADVANCED EFFECTS ----------------
-            DrawSection("🌟 CINEMATIC EFFECTS", ref showEffects, kBlue, () => {
-                GUILayout.Label("Rim Light", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_RimColor", "Rim Color");
-                DrawProperty(materialEditor, properties, "_RimStrength", "Intensity");
-                DrawProperty(materialEditor, properties, "_RimPower", "Sharpness");
+            DrawSection("🌟 " + T("CINEMATIC EFFECTS"), ref showEffects, kBlue, () => {
+                GUILayout.Label(T("Rim Light"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_RimColor", T("Rim Color"));
+                DrawProperty(materialEditor, properties, "_RimStrength", T("Intensity"));
+                DrawProperty(materialEditor, properties, "_RimPower", T("Sharpness"));
 
                 GUILayout.Space(5);
-                GUILayout.Label("Backlight (Translucency)", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_BacklightColor", "Color");
-                DrawProperty(materialEditor, properties, "_BacklightStrength", "Intensity");
-                DrawProperty(materialEditor, properties, "_BacklightPower", "Sharpness");
+                GUILayout.Label(T("Backlight (Translucency)"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_BacklightColor", T("Color"));
+                DrawProperty(materialEditor, properties, "_BacklightStrength", T("Intensity"));
+                DrawProperty(materialEditor, properties, "_BacklightPower", T("Sharpness"));
             });
 
             // ---------------- EMISSION / BLOOM ----------------
-            DrawSection("✨ EMISSION / BLOOM", ref showEmission, kGold, () => {
-                DrawProperty(materialEditor, properties, "_UseEmission", "Enable Emission");
+            DrawSection("✨ " + T("EMISSION / BLOOM"), ref showEmission, kGold, () => {
+                DrawProperty(materialEditor, properties, "_UseEmission", T("Enable Emission"));
 
                 if (_UseEmission != null && _UseEmission.floatValue > 0.5f)
                 {
                     EditorGUI.indentLevel++;
 
-                    DrawProperty(materialEditor, properties, "_UseEmissionMask", "Use Emission Mask");
+                    DrawProperty(materialEditor, properties, "_UseEmissionMask", T("Use Emission Mask"));
                     if (_UseEmissionMask == null || _UseEmissionMask.floatValue > 0.5f)
                     {
                         EditorGUI.indentLevel++;
-                        DrawProperty(materialEditor, properties, "_EmissionMaskSource", "Mask Source");
-                        DrawProperty(materialEditor, properties, "_EmissionMaskInvert", "Invert Mask");
-                        DrawProperty(materialEditor, properties, "_EmissionMaskStrength", "Mask Strength");
-                        DrawProperty(materialEditor, properties, "_EmissionMaskPower", "Mask Power");
+                        DrawProperty(materialEditor, properties, "_EmissionMaskSource", T("Mask Source"));
+                        DrawProperty(materialEditor, properties, "_EmissionMaskInvert", T("Invert Mask"));
+                        DrawProperty(materialEditor, properties, "_EmissionMaskStrength", T("Mask Strength"));
+                        DrawProperty(materialEditor, properties, "_EmissionMaskPower", T("Mask Power"));
 
                         // Only really needed when source=EmissionMask, but harmless to show
                         if (_EmissionMask != null)
-                            materialEditor.TexturePropertySingleLine(new GUIContent("Emission Mask (R)"), _EmissionMask);
+                            materialEditor.TexturePropertySingleLine(new GUIContent(T("Emission Mask (R)")), _EmissionMask);
                         EditorGUI.indentLevel--;
                     }
 
-                    DrawProperty(materialEditor, properties, "_EmissionColor", "Emission Color (HDR)");
-                    DrawProperty(materialEditor, properties, "_EmissionStrength", "Emission Strength");
-                    DrawProperty(materialEditor, properties, "_EmissionBloomBoost", "Bloom Boost (HDR)");
-                    DrawProperty(materialEditor, properties, "_EmissionClamp", "Emission Clamp (0 = Off)");
+                    DrawProperty(materialEditor, properties, "_EmissionColor", T("Emission Color (HDR)"));
+                    DrawProperty(materialEditor, properties, "_EmissionStrength", T("Emission Strength"));
+                    DrawProperty(materialEditor, properties, "_EmissionBloomBoost", T("Bloom Boost (HDR)"));
+                    DrawProperty(materialEditor, properties, "_EmissionClamp", T("Emission Clamp (0 = Off)"));
                     EditorGUI.indentLevel--;
                 }
             });
 
             // ---------------- TIP TRANSPARENCY ----------------
-            DrawSection("👻 TIP TRANSPARENCY", ref showTransparency, kGreen, () => {
-                DrawProperty(materialEditor, properties, "_UseTipTransparency", "Enable Transparency");
+            DrawSection("👻 " + T("TIP TRANSPARENCY"), ref showTransparency, kGreen, () => {
+                DrawProperty(materialEditor, properties, "_UseTipTransparency", T("Enable Transparency"));
                 
                 if (_UseTipTransparency.floatValue > 0.5f)
                 {
                     EditorGUI.indentLevel++;
-                    DrawProperty(materialEditor, properties, "_TipTransparency", "Transparency Amount");
-                    DrawProperty(materialEditor, properties, "_TransparencyRoot", "Start Height (UV.y)");
-                    DrawProperty(materialEditor, properties, "_TransparencyCurve", "Fade Curve");
-                    DrawProperty(materialEditor, properties, "_TransparencyInvert", "Invert Direction");
+                    DrawProperty(materialEditor, properties, "_TipTransparency", T("Transparency Amount"));
+                    DrawProperty(materialEditor, properties, "_TransparencyRoot", T("Start Height (UV.y)"));
+                    DrawProperty(materialEditor, properties, "_TransparencyCurve", T("Fade Curve"));
+                    DrawProperty(materialEditor, properties, "_TransparencyInvert", T("Invert Direction"));
                     
                     GUILayout.Space(5);
-                    DrawProperty(materialEditor, properties, "_UseTransparencyMask", "Use Mask Texture");
+                    DrawProperty(materialEditor, properties, "_UseTransparencyMask", T("Use Mask Texture"));
                     if (_UseTransparencyMask.floatValue > 0.5f)
                     {
-                        materialEditor.TexturePropertySingleLine(new GUIContent("Mask (R)"), _TransparencyMask);
+                        materialEditor.TexturePropertySingleLine(new GUIContent(T("Mask (R)")), _TransparencyMask);
                     }
                     EditorGUI.indentLevel--;
                 }
@@ -286,15 +288,15 @@ namespace KawaiiStudio.Shaders.Editor
             // Shader-feature toggles that were declared in the shader but never shown here:
             // metalness vs specular-colour mode, energy conservation, the tangent-shift
             // texture, and the specular / reflection kill switches.
-            DrawSection("⚙️ ADVANCED", ref showAdvanced, new Color(0.55f, 0.55f, 0.6f), () => {
+            DrawSection("⚙️ " + T("ADVANCED"), ref showAdvanced, new Color(0.55f, 0.55f, 0.6f), () => {
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
-                    DrawProperty(materialEditor, properties, "_UseSpecColor", "Use Specular Color");
-                    DrawProperty(materialEditor, properties, "_UseEnergyConserv", "Use Energy Conservation");
-                    DrawProperty(materialEditor, properties, "_UseTangentTexture", "Use Tangent Shift Texture");
+                    DrawProperty(materialEditor, properties, "_UseSpecColor", T("Use Specular Color"));
+                    DrawProperty(materialEditor, properties, "_UseEnergyConserv", T("Use Energy Conservation"));
+                    DrawProperty(materialEditor, properties, "_UseTangentTexture", T("Use Tangent Shift Texture"));
                     GUILayout.Space(5);
-                    DrawProperty(materialEditor, properties, "_SpecularHighlights", "Specular Highlights");
-                    DrawProperty(materialEditor, properties, "_GlossyReflections", "Glossy Reflections");
+                    DrawProperty(materialEditor, properties, "_SpecularHighlights", T("Specular Highlights"));
+                    DrawProperty(materialEditor, properties, "_GlossyReflections", T("Glossy Reflections"));
                 }
             });
 
@@ -444,7 +446,7 @@ namespace KawaiiStudio.Shaders.Editor
             };
             
             Rect subtitleRect = new Rect(bannerRect.x, bannerRect.y + 50, bannerRect.width, 20);
-            GUI.Label(subtitleRect, "by Kawaii Studio", subtitleStyle);
+            GUI.Label(subtitleRect, T("by Kawaii Studio"), subtitleStyle);
             
             // Version badge
             Rect versionRect = new Rect(bannerRect.x + bannerRect.width - 70, bannerRect.y + bannerRect.height - 25, 60, 18);
@@ -487,8 +489,8 @@ namespace KawaiiStudio.Shaders.Editor
                 fontSize = 10,
                 normal = { textColor = new Color(0.6f, 0.6f, 0.6f) }
             };
-            EditorGUILayout.LabelField("Made with ❤️ by Kawaii Studio", creditStyle);
-            EditorGUILayout.LabelField("Join our community!", creditStyle);
+            EditorGUILayout.LabelField(T("Made with ❤️ by Kawaii Studio"), creditStyle);
+            EditorGUILayout.LabelField(T("Join our community!"), creditStyle);
             
             EditorGUILayout.Space(5);
         }

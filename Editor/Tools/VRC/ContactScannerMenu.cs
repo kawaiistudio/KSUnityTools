@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEditor;
 using VRC.SDK3.Dynamics.Contact.Components;
 using System.Collections.Generic;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -32,7 +33,7 @@ namespace KawaiiStudio
 
             KawaiiStudioGUI.DrawBanner(
                 "CONTACT SCANNER",
-                "VRChat Contact Receiver Finder",
+                T("VRChat Contact Receiver Finder"),
                 VERSION,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner
@@ -40,16 +41,16 @@ namespace KawaiiStudio
 
             GUILayout.Space(10);
 
-            KawaiiStudioGUI.DrawSection("HOW TO USE", () =>
+            KawaiiStudioGUI.DrawSection(T("HOW TO USE"), () =>
             {
-                EditorGUILayout.LabelField("1. Select your avatar/prefab in the Hierarchy", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("2. Click the Scan button below", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("1. Select your avatar/prefab in the Hierarchy"), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("2. Click the Scan button below"), KawaiiStudioGUI.InfoLabelStyle);
             });
 
-            KawaiiStudioGUI.DrawSection("SCAN", () =>
+            KawaiiStudioGUI.DrawSection(T("SCAN"), () =>
             {
                 GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("🔍 SCAN SELECTED OBJECT", KawaiiStudioGUI.ButtonStyle))
+                if (GUILayout.Button("🔍 " + T("SCAN SELECTED OBJECT"), KawaiiStudioGUI.ButtonStyle))
                 {
                     Scan();
                 }
@@ -58,11 +59,11 @@ namespace KawaiiStudio
                 if (lastScannedObject != null)
                 {
                     GUILayout.Space(5);
-                    EditorGUILayout.LabelField($"Results for: {lastScannedObject.name}", KawaiiStudioGUI.LabelStyle);
+                    EditorGUILayout.LabelField(TF("Results for: {0}", lastScannedObject.name), KawaiiStudioGUI.LabelStyle);
                 }
             });
 
-            KawaiiStudioGUI.DrawSection($"RESULTS ({foundReceivers.Count})", () =>
+            KawaiiStudioGUI.DrawSection(TF("RESULTS ({0})", foundReceivers.Count), () =>
             {
                 if (foundReceivers.Count > 0)
                 {
@@ -72,15 +73,15 @@ namespace KawaiiStudio
 
                         EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
 
-                        string tagInfo = receiver.collisionTags.Count > 0 ? receiver.collisionTags[0] : "No Tag";
+                        string tagInfo = receiver.collisionTags.Count > 0 ? receiver.collisionTags[0] : T("No Tag");
 
-                        if (GUILayout.Button($"{receiver.gameObject.name} (Tag: {tagInfo})", EditorStyles.label))
+                        if (GUILayout.Button(TF("{0} (Tag: {1})", receiver.gameObject.name, tagInfo), EditorStyles.label))
                         {
                             Selection.activeGameObject = receiver.gameObject;
                             EditorGUIUtility.PingObject(receiver.gameObject);
                         }
 
-                        if (GUILayout.Button("Focus", GUILayout.Width(50)))
+                        if (GUILayout.Button(T("Focus"), GUILayout.MinWidth(50), GUILayout.ExpandWidth(false)))
                         {
                             Selection.activeGameObject = receiver.gameObject;
                             SceneView.FrameLastActiveSceneView();
@@ -91,7 +92,7 @@ namespace KawaiiStudio
                 }
                 else
                 {
-                    EditorGUILayout.LabelField("No contacts found or scan not started.", KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("No contacts found or scan not started."), KawaiiStudioGUI.InfoLabelStyle);
                 }
             });
 
@@ -106,7 +107,7 @@ namespace KawaiiStudio
 
             if (selected == null)
             {
-                EditorUtility.DisplayDialog("Warning", "Please select an object in the hierarchy.", "OK");
+                EditorUtility.DisplayDialog(T("Warning"), T("Please select an object in the hierarchy."), "OK");
                 return;
             }
 

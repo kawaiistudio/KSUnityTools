@@ -505,7 +505,7 @@ namespace KawaiiStudio
             EditorGUILayout.EndHorizontal();
 
             GUILayout.Space(Space1);
-            GUILayout.Label("Powered by Kawaii Studio",
+            GUILayout.Label(KawaiiStudioLinkText.T("Powered by Kawaii Studio"),
                 new GUIStyle(EditorStyles.centeredGreyMiniLabel) { normal = { textColor = MutedTextColor } });
             GUILayout.Space(Space2);
         }

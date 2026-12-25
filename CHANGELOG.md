@@ -32,10 +32,15 @@ Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the c
 - For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking, more for a
   detailed sleeve). An avatar protected by KS Anti-Rip is uploaded without the slide.
 
-**Languages**
-- The PC to Quest Converter and the Prefab Optimizer are fully translated: 122 sentences that still showed in English are now in
-  French, Spanish, German, Japanese, Russian and Chinese.
-- Their longer texts are no longer cut: the preset cards, the buttons and the coloured banners grow with what they say.
+**Languages: every window is translated.** More than a thousand sentences that still showed in English are now in French, Spanish,
+German, Japanese, Russian and Chinese.
+- That is the PC to Quest Converter, the Prefab Optimizer, Skin Touch, Clothes Folds, KS Anti-Rip, the NSFW Detector, the Constraint
+  Tool, the Contact Scanner, Tail to PhysBones, the Studio Manager with its project scan, the Missing Script Remover, Kawaii
+  Studio Link, Controller To Anim, Texture Asset To PNG, the Video Animator, GLB to FBX and the material panels of the shaders.
+- The language can be picked in the Studio Manager, for all the tools at once.
+- Longer texts are no longer cut: buttons, labels, cards and coloured banners make room for them.
+- Fixed: GLB to FBX showed "ready" and "converting" as code names, and a few French sentences showed in every language.
+- Tool names, menu paths and the lines written in Unity's Console stay in English.
 
 ## [3.23.1]
 

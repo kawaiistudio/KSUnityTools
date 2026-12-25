@@ -2,6 +2,7 @@ using System;
 using UnityEditor;
 using UnityEngine;
 using VRC.SDKBase.Editor.BuildPipeline;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.VRC.AntiRip
 {
@@ -65,9 +66,7 @@ namespace KawaiiStudio.VRC.AntiRip
                 KSAntiRipClient.Report("the protection is unavailable, so the upload was stopped: " + why);
                 if (!Application.isBatchMode)
                     EditorUtility.DisplayDialog("KS Anti-Rip",
-                        "This avatar is set to be protected, but the protection could not be loaded, so the upload " +
-                        "was stopped:\n\n" + why +
-                        "\n\nKS Anti-Rip never uploads an avatar you marked as protected without its protection.", "OK");
+                        TF("This avatar is set to be protected, but the protection could not be loaded, so the upload was stopped:\n\n{0}\n\nKS Anti-Rip never uploads an avatar you marked as protected without its protection.", T(why)), "OK");
                 return false;
             }
 

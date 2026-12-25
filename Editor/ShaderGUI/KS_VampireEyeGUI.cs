@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
@@ -45,6 +46,7 @@ namespace KawaiiStudio.Shaders.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
+            ShaderHeadings.Translate(materialEditor, properties);
             if (logoTexture == null || bannerTexture == null)
             {
                 LoadAssets();
@@ -56,84 +58,84 @@ namespace KawaiiStudio.Shaders.Editor
             EditorGUILayout.Space(10);
             
             // Draw sections
-            DrawSection("👁️ MAIN SETTINGS", ref showMainSettings, colMain, () => {
-                DrawProperty(materialEditor, properties, "_MainColor", "Eye Color");
+            DrawSection("👁️ " + T("MAIN SETTINGS"), ref showMainSettings, colMain, () => {
+                DrawProperty(materialEditor, properties, "_MainColor", T("Eye Color"));
                 // DrawProperty(materialEditor, properties, "_MainTex", "Texture (Optional)"); // Removed as requested
-                DrawProperty(materialEditor, properties, "_SnakePupil", "Snake Pupil Blend");
-                DrawProperty(materialEditor, properties, "_PupilSize", "Pupil Size");
-                DrawProperty(materialEditor, properties, "_PupilThickness", "Pupil Thickness");
+                DrawProperty(materialEditor, properties, "_SnakePupil", T("Snake Pupil Blend"));
+                DrawProperty(materialEditor, properties, "_PupilSize", T("Pupil Size"));
+                DrawProperty(materialEditor, properties, "_PupilThickness", T("Pupil Thickness"));
             });
 
-            DrawSection("🔥 PUPIL SMOKE & FILL", ref showPupilSettings, colPupil, () => {
-                EditorGUILayout.LabelField("Global Smoke", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_SmokeSpeed", "Global Smoke Speed");
-                DrawProperty(materialEditor, properties, "_SmokeFrequency", "Global Smoke Freq");
+            DrawSection("🔥 " + T("PUPIL SMOKE & FILL"), ref showPupilSettings, colPupil, () => {
+                EditorGUILayout.LabelField(T("Global Smoke"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_SmokeSpeed", T("Global Smoke Speed"));
+                DrawProperty(materialEditor, properties, "_SmokeFrequency", T("Global Smoke Freq"));
                 
                 EditorGUILayout.Space(5);
-                EditorGUILayout.LabelField("Pupil Smoke", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_PupilSmokeColor", "Smoke Color");
-                DrawProperty(materialEditor, properties, "_PupilSmokeSize", "Smoke Size");
-                DrawProperty(materialEditor, properties, "_PupilSmokeSpeed", "Smoke Speed");
+                EditorGUILayout.LabelField(T("Pupil Smoke"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_PupilSmokeColor", T("Smoke Color"));
+                DrawProperty(materialEditor, properties, "_PupilSmokeSize", T("Smoke Size"));
+                DrawProperty(materialEditor, properties, "_PupilSmokeSpeed", T("Smoke Speed"));
                 
                 EditorGUILayout.Space(5);
-                EditorGUILayout.LabelField("Solid Fill", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_PupilSolidColor", "Solid Color");
-                DrawProperty(materialEditor, properties, "_PupilSolidOpacity", "Solid Opacity");
+                EditorGUILayout.LabelField(T("Solid Fill"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_PupilSolidColor", T("Solid Color"));
+                DrawProperty(materialEditor, properties, "_PupilSolidOpacity", T("Solid Opacity"));
             });
             
-            DrawSection("✨ PUPIL SHAPE", ref showShapeSettings, colShape, () => {
-                DrawProperty(materialEditor, properties, "_PupilShape", "Shape Selection");
-                DrawProperty(materialEditor, properties, "_PupilShapeLerp", "Shape Influence");
+            DrawSection("✨ " + T("PUPIL SHAPE"), ref showShapeSettings, colShape, () => {
+                DrawProperty(materialEditor, properties, "_PupilShape", T("Shape Selection"));
+                DrawProperty(materialEditor, properties, "_PupilShapeLerp", T("Shape Influence"));
                 EditorGUILayout.Space(5);
-                EditorGUILayout.LabelField("Shape Visibility", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_PupilShapeSize", "Shape Size");
-                DrawProperty(materialEditor, properties, "_PupilShapeSharpness", "Shape Sharpness");
+                EditorGUILayout.LabelField(T("Shape Visibility"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_PupilShapeSize", T("Shape Size"));
+                DrawProperty(materialEditor, properties, "_PupilShapeSharpness", T("Shape Sharpness"));
                 EditorGUILayout.Space(5);
-                EditorGUILayout.LabelField("Glow (Visible de loin)", EditorStyles.boldLabel);
-                DrawProperty(materialEditor, properties, "_PupilGlowColor", "Glow Color");
-                DrawProperty(materialEditor, properties, "_PupilGlowIntensity", "Glow Intensity");
+                EditorGUILayout.LabelField(T("Glow (seen from afar)"), EditorStyles.boldLabel);
+                DrawProperty(materialEditor, properties, "_PupilGlowColor", T("Glow Color"));
+                DrawProperty(materialEditor, properties, "_PupilGlowIntensity", T("Glow Intensity"));
                 EditorGUILayout.Space(5);
-                DrawProperty(materialEditor, properties, "_PupilParallax", "Pupil Depth (Parallax)");
-                DrawProperty(materialEditor, properties, "_PupilVerticalOffset", "Vertical Offset");
-                DrawProperty(materialEditor, properties, "_PupilAspectRatio", "Aspect Ratio");
+                DrawProperty(materialEditor, properties, "_PupilParallax", T("Pupil Depth (Parallax)"));
+                DrawProperty(materialEditor, properties, "_PupilVerticalOffset", T("Vertical Offset"));
+                DrawProperty(materialEditor, properties, "_PupilAspectRatio", T("Aspect Ratio"));
             });
 
-            DrawSection("🌟 SPARKLES", ref showSparkleSettings, colSparkle, () => {
-                DrawProperty(materialEditor, properties, "_SparkleColor", "Glow Color");
-                DrawProperty(materialEditor, properties, "_SparkleHueShift", "Glow Hueshift");
-                DrawProperty(materialEditor, properties, "_SparkleBrightness", "Brightness");
+            DrawSection("🌟 " + T("SPARKLES"), ref showSparkleSettings, colSparkle, () => {
+                DrawProperty(materialEditor, properties, "_SparkleColor", T("Glow Color"));
+                DrawProperty(materialEditor, properties, "_SparkleHueShift", T("Glow Hueshift"));
+                DrawProperty(materialEditor, properties, "_SparkleBrightness", T("Brightness"));
                 EditorGUILayout.Space(5);
-                DrawProperty(materialEditor, properties, "_SparkleSize", "Size");
-                DrawProperty(materialEditor, properties, "_SparkleCount", "Particle Number");
-                DrawProperty(materialEditor, properties, "_SparkleSpeed", "Speed");
-                DrawProperty(materialEditor, properties, "_SparkleTwinkle", "Twinkle Speed");
+                DrawProperty(materialEditor, properties, "_SparkleSize", T("Size"));
+                DrawProperty(materialEditor, properties, "_SparkleCount", T("Particle Number"));
+                DrawProperty(materialEditor, properties, "_SparkleSpeed", T("Speed"));
+                DrawProperty(materialEditor, properties, "_SparkleTwinkle", T("Twinkle Speed"));
                 EditorGUILayout.Space(5);
-                DrawProperty(materialEditor, properties, "_SparkleFOV", "FOV (Spread)");
-                DrawProperty(materialEditor, properties, "_SparkleSeed", "Seed");
+                DrawProperty(materialEditor, properties, "_SparkleFOV", T("FOV (Spread)"));
+                DrawProperty(materialEditor, properties, "_SparkleSeed", T("Seed"));
             });
 
-            DrawSection("🌈 HUE ANIMATION", ref showHueSettings, colHue, () => {
-                DrawProperty(materialEditor, properties, "_MainHueShift", "Hue Offset");
-                DrawProperty(materialEditor, properties, "_MainHueSpeed", "Hue Speed");
+            DrawSection("🌈 " + T("HUE ANIMATION"), ref showHueSettings, colHue, () => {
+                DrawProperty(materialEditor, properties, "_MainHueShift", T("Hue Offset"));
+                DrawProperty(materialEditor, properties, "_MainHueSpeed", T("Hue Speed"));
             });
             
-            DrawSection("💫 RINGS", ref showRingSettings, colRing, () => {
-                DrawProperty(materialEditor, properties, "_LimbusMode", "Use Limbus/Border Mode");
-                DrawProperty(materialEditor, properties, "_RingCount", "Layer Count");
-                DrawProperty(materialEditor, properties, "_RingThickness", "Thickness");
+            DrawSection("💫 " + T("RINGS"), ref showRingSettings, colRing, () => {
+                DrawProperty(materialEditor, properties, "_LimbusMode", T("Use Limbus/Border Mode"));
+                DrawProperty(materialEditor, properties, "_RingCount", T("Layer Count"));
+                DrawProperty(materialEditor, properties, "_RingThickness", T("Thickness"));
                 DrawProperty(materialEditor, properties, "_RingSize", "Radius/Size");
             });
 
-            DrawSection("🌑 VIGNETTE", ref showVignetteSettings, colVignette, () => {
-                DrawProperty(materialEditor, properties, "_SurfaceVignette", "Surface Vignette");
-                DrawProperty(materialEditor, properties, "_ParallaxVignette", "Parallax Vignette");
+            DrawSection("🌑 " + T("VIGNETTE"), ref showVignetteSettings, colVignette, () => {
+                DrawProperty(materialEditor, properties, "_SurfaceVignette", T("Surface Vignette"));
+                DrawProperty(materialEditor, properties, "_ParallaxVignette", T("Parallax Vignette"));
             });
             
-            DrawSection("🌌 PARALLAX", ref showParallaxSettings, colParallax, () => {
-                DrawProperty(materialEditor, properties, "_MainParallax", "Parallax Strength");
-                DrawProperty(materialEditor, properties, "_ParallaxCenter", "Parallax Center (X, Y)");
-                DrawProperty(materialEditor, properties, "_ParallaxMirror", "Mirror for Right Eye");
-                DrawProperty(materialEditor, properties, "_DistanceBasedParallaxScaling", "Distance Scaling");
+            DrawSection("🌌 " + T("PARALLAX"), ref showParallaxSettings, colParallax, () => {
+                DrawProperty(materialEditor, properties, "_MainParallax", T("Parallax Strength"));
+                DrawProperty(materialEditor, properties, "_ParallaxCenter", T("Parallax Center (X, Y)"));
+                DrawProperty(materialEditor, properties, "_ParallaxMirror", T("Mirror for Right Eye"));
+                DrawProperty(materialEditor, properties, "_DistanceBasedParallaxScaling", T("Distance Scaling"));
             });
             
             EditorGUILayout.Space(15);
@@ -225,8 +227,8 @@ namespace KawaiiStudio.Shaders.Editor
             };
             
             Rect subtitleRect = new Rect(bannerRect.x, bannerRect.y + 60, bannerRect.width, 20);
-             GUI.Label(new Rect(subtitleRect.x + 1, subtitleRect.y + 1, subtitleRect.width, subtitleRect.height), "by Kawaii Studio", new GUIStyle(subtitleStyle){ normal = { textColor = Color.black } });
-            GUI.Label(subtitleRect, "by Kawaii Studio", subtitleStyle);
+             GUI.Label(new Rect(subtitleRect.x + 1, subtitleRect.y + 1, subtitleRect.width, subtitleRect.height), T("by Kawaii Studio"), new GUIStyle(subtitleStyle){ normal = { textColor = Color.black } });
+            GUI.Label(subtitleRect, T("by Kawaii Studio"), subtitleStyle);
             
             // Version badge
             Rect versionRect = new Rect(bannerRect.x + bannerRect.width - 80, bannerRect.y + bannerRect.height - 30, 60, 20);
@@ -339,8 +341,8 @@ namespace KawaiiStudio.Shaders.Editor
                 fontSize = 10,
                 normal = { textColor = new Color(0.6f, 0.6f, 0.6f) }
             };
-            EditorGUILayout.LabelField("Made with ❤️ by Kawaii Studio", creditStyle);
-            EditorGUILayout.LabelField("Join our community!", creditStyle);
+            EditorGUILayout.LabelField(T("Made with ❤️ by Kawaii Studio"), creditStyle);
+            EditorGUILayout.LabelField(T("Join our community!"), creditStyle);
             
             EditorGUILayout.Space(5);
         }

@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -55,13 +56,14 @@ namespace KawaiiStudio
         {
             KawaiiStudioGUI.Initialize();
             KawaiiStudioGUI.DrawWindowBackground(position);
+            EditorGUIUtility.labelWidth = 190f;
 
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
 
             KawaiiStudioGUI.DrawBanner(
                 "CONTROLLER TO ANIM",
-                "Bake safe clip chains from a controller layer",
+                T("Bake safe clip chains from a controller layer"),
                 VERSION,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner
@@ -85,31 +87,29 @@ namespace KawaiiStudio
 
         private void DrawTutorialSection()
         {
-            KawaiiStudioGUI.DrawSection("HOW THIS TOOL WORKS", () =>
+            KawaiiStudioGUI.DrawSection(T("HOW THIS TOOL WORKS"), () =>
             {
-                EditorGUILayout.LabelField("1. Drop an Animator Controller.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("2. Pick one layer to inspect.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("3. Auto-fill or manually build the clip order.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("4. Review clip order, controller speed and bake duration.", KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField("5. Generate one .anim built from that sequence.", KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("1. Drop an Animator Controller."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("2. Pick one layer to inspect."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("3. Auto-fill or manually build the clip order."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("4. Review clip order, controller speed and bake duration."), KawaiiStudioGUI.InfoLabelStyle);
+                EditorGUILayout.LabelField(T("5. Generate one .anim built from that sequence."), KawaiiStudioGUI.InfoLabelStyle);
 
                 GUILayout.Space(8);
 
                 EditorGUILayout.HelpBox(
-                    "SAFE BY DESIGN: this tool is for dance / motion controllers made of AnimationClips. " +
-                    "It does NOT rebuild full controller logic, FX systems, Any State logic, Blend Trees, parameter-driven speed, or avatar layer merges.",
+                    T("SAFE BY DESIGN: this tool is for dance / motion controllers made of AnimationClips. It does NOT rebuild full controller logic, FX systems, Any State logic, Blend Trees, parameter-driven speed, or avatar layer merges."),
                     MessageType.Warning);
 
                 EditorGUILayout.HelpBox(
-                    "Do NOT use this as a generic VRChat FX-to-clip converter. If people feed avatar FX layers into it, results can be wrong. " +
-                    "This tool is meant for simple clip chains like dance controllers.",
+                    T("Do NOT use this as a generic VRChat FX-to-clip converter. If people feed avatar FX layers into it, results can be wrong. This tool is meant for simple clip chains like dance controllers."),
                     MessageType.Error);
             });
         }
 
         private void DrawSourceSection()
         {
-            KawaiiStudioGUI.DrawSection("SOURCE CONTROLLER", () =>
+            KawaiiStudioGUI.DrawSection(T("SOURCE CONTROLLER"), () =>
             {
                 EditorGUI.BeginChangeCheck();
                 sourceController = (AnimatorController)EditorGUILayout.ObjectField(
@@ -127,7 +127,7 @@ namespace KawaiiStudio
                 using (new EditorGUI.DisabledScope(sourceController == null || layerNames.Length == 0))
                 {
                     EditorGUI.BeginChangeCheck();
-                    selectedLayerIndex = EditorGUILayout.Popup("Layer", selectedLayerIndex, layerNames);
+                    selectedLayerIndex = EditorGUILayout.Popup(T("Layer"), selectedLayerIndex, layerNames);
                     if (EditorGUI.EndChangeCheck())
                     {
                         selectedStateIndex = 0;
@@ -135,22 +135,22 @@ namespace KawaiiStudio
                     }
                 }
 
-                sampleRate = EditorGUILayout.IntSlider("Bake Sample Rate", sampleRate, 15, 120);
-                includeObjectReferenceCurves = EditorGUILayout.Toggle("Include Object Reference Curves", includeObjectReferenceCurves);
-                resetMissingCurvesBetweenSteps = EditorGUILayout.Toggle("Reset Missing Curves Between Steps", resetMissingCurvesBetweenSteps);
+                sampleRate = EditorGUILayout.IntSlider(T("Bake Sample Rate"), sampleRate, 15, 120);
+                includeObjectReferenceCurves = EditorGUILayout.ToggleLeft(T("Include Object Reference Curves"), includeObjectReferenceCurves);
+                resetMissingCurvesBetweenSteps = EditorGUILayout.ToggleLeft(T("Reset Missing Curves Between Steps"), resetMissingCurvesBetweenSteps);
 
                 EditorGUILayout.HelpBox(
-                    "Object reference curves are OFF by default because they are common in UI / FX workflows. Leave this off for dance controllers unless you know exactly what you are baking.",
+                    T("Object reference curves are OFF by default because they are common in UI / FX workflows. Leave this off for dance controllers unless you know exactly what you are baking."),
                     MessageType.Info);
 
                 EditorGUILayout.HelpBox(
-                    "Reset Missing Curves Between Steps is ON by default. This makes the baked clip behave more like one clip at a time instead of stacking leftover pose data from the previous step.",
+                    T("Reset Missing Curves Between Steps is ON by default. This makes the baked clip behave more like one clip at a time instead of stacking leftover pose data from the previous step."),
                     MessageType.Info);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                    if (GUILayout.Button("REFRESH ANALYSIS", KawaiiStudioGUI.ButtonStyle))
+                    if (GUILayout.Button(T("REFRESH ANALYSIS"), KawaiiStudioGUI.ButtonStyle))
                     {
                         RefreshControllerData();
                     }
@@ -159,7 +159,7 @@ namespace KawaiiStudio
                     using (new EditorGUI.DisabledScope(!CanAnalyzeCurrentLayer()))
                     {
                         GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                        if (GUILayout.Button("AUTO-FILL FROM DEFAULT PATH", KawaiiStudioGUI.ButtonStyle))
+                        if (GUILayout.Button(T("AUTO-FILL FROM DEFAULT PATH"), KawaiiStudioGUI.ButtonStyle))
                         {
                             AutoFillSequenceFromDefaultPath();
                         }
@@ -171,13 +171,13 @@ namespace KawaiiStudio
 
         private void DrawAnalysisSection()
         {
-            KawaiiStudioGUI.DrawSection("LAYER ANALYSIS", () =>
+            KawaiiStudioGUI.DrawSection(T("LAYER ANALYSIS"), () =>
             {
-                EditorGUILayout.HelpBox(analysisMessage, analysisMessageType);
+                EditorGUILayout.HelpBox(T(analysisMessage), analysisMessageType);
 
                 if (availableStates.Count == 0)
                 {
-                    EditorGUILayout.LabelField("No states loaded for the selected layer.", KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("No states loaded for the selected layer."), KawaiiStudioGUI.InfoLabelStyle);
                     return;
                 }
 
@@ -185,12 +185,12 @@ namespace KawaiiStudio
                 {
                     using (new EditorGUI.DisabledScope(stateNames.Length == 0))
                     {
-                        selectedStateIndex = EditorGUILayout.Popup("Manual Add", selectedStateIndex, stateNames);
+                        selectedStateIndex = EditorGUILayout.Popup(T("Manual Add"), selectedStateIndex, stateNames);
                     }
 
                     using (new EditorGUI.DisabledScope(stateNames.Length == 0 || !availableStates[Mathf.Clamp(selectedStateIndex, 0, availableStates.Count - 1)].IsSupported))
                     {
-                        if (GUILayout.Button("ADD STATE", GUILayout.Width(120)))
+                        if (GUILayout.Button(T("ADD STATE"), GUILayout.MinWidth(120), GUILayout.ExpandWidth(false)))
                         {
                             AddStateToSequence(availableStates[selectedStateIndex]);
                         }
@@ -203,10 +203,10 @@ namespace KawaiiStudio
                 {
                     EditorGUILayout.BeginVertical(KawaiiStudioGUI.BoxStyle);
                     EditorGUILayout.LabelField(stateInfo.StateName, KawaiiStudioGUI.LabelStyle);
-                    EditorGUILayout.ObjectField("Motion", stateInfo.Clip, typeof(AnimationClip), false);
-                    EditorGUILayout.LabelField("Controller Speed", stateInfo.ControllerSpeed.ToString("0.###"), KawaiiStudioGUI.InfoLabelStyle);
-                    EditorGUILayout.LabelField("Suggested Duration", stateInfo.SuggestedBakeDuration.ToString("0.###") + " sec", KawaiiStudioGUI.InfoLabelStyle);
-                    EditorGUILayout.LabelField("Transitions", stateInfo.TransitionSummary, KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.ObjectField(T("Motion"), stateInfo.Clip, typeof(AnimationClip), false);
+                    EditorGUILayout.LabelField(T("Controller Speed"), stateInfo.ControllerSpeed.ToString("0.###"), KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("Suggested Duration"), stateInfo.SuggestedBakeDuration.ToString("0.###") + " " + T("sec"), KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("Transitions"), stateInfo.TransitionSummary, KawaiiStudioGUI.InfoLabelStyle);
 
                     if (stateInfo.IsSupported)
                     {
@@ -228,12 +228,12 @@ namespace KawaiiStudio
 
         private void DrawSequenceSection()
         {
-            KawaiiStudioGUI.DrawSection("SEQUENCE TO BAKE", () =>
+            KawaiiStudioGUI.DrawSection(T("SEQUENCE TO BAKE"), () =>
             {
                 if (sequenceSteps.Count == 0)
                 {
                     EditorGUILayout.HelpBox(
-                        "No bake sequence yet. Use AUTO-FILL FROM DEFAULT PATH or ADD STATE to build the order manually.",
+                        T("No bake sequence yet. Use AUTO-FILL FROM DEFAULT PATH or ADD STATE to build the order manually."),
                         MessageType.Info);
                 }
 
@@ -249,7 +249,7 @@ namespace KawaiiStudio
 
                         using (new EditorGUI.DisabledScope(index == 0))
                         {
-                            if (GUILayout.Button("UP", GUILayout.Width(45)))
+                            if (GUILayout.Button(T("UP"), GUILayout.MinWidth(45), GUILayout.ExpandWidth(false)))
                             {
                                 MoveStep(index, -1);
                             }
@@ -257,24 +257,24 @@ namespace KawaiiStudio
 
                         using (new EditorGUI.DisabledScope(index == sequenceSteps.Count - 1))
                         {
-                            if (GUILayout.Button("DOWN", GUILayout.Width(55)))
+                            if (GUILayout.Button(T("DOWN"), GUILayout.MinWidth(55), GUILayout.ExpandWidth(false)))
                             {
                                 MoveStep(index, 1);
                             }
                         }
 
-                        if (GUILayout.Button("REMOVE", GUILayout.Width(70)))
+                        if (GUILayout.Button(T("REMOVE"), GUILayout.MinWidth(70), GUILayout.ExpandWidth(false)))
                         {
                             sequenceSteps.RemoveAt(index);
                             GUIUtility.ExitGUI();
                         }
                     }
 
-                    EditorGUILayout.ObjectField("Clip", step.Clip, typeof(AnimationClip), false);
-                    EditorGUILayout.LabelField("Controller Speed", step.ControllerSpeed.ToString("0.###"), KawaiiStudioGUI.InfoLabelStyle);
-                    EditorGUILayout.LabelField("Clip Length", step.Clip.length.ToString("0.###") + " sec", KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.ObjectField(T("Clip"), step.Clip, typeof(AnimationClip), false);
+                    EditorGUILayout.LabelField(T("Controller Speed"), step.ControllerSpeed.ToString("0.###"), KawaiiStudioGUI.InfoLabelStyle);
+                    EditorGUILayout.LabelField(T("Clip Length"), step.Clip.length.ToString("0.###") + " " + T("sec"), KawaiiStudioGUI.InfoLabelStyle);
 
-                    step.BakeDuration = Mathf.Max(0.001f, EditorGUILayout.FloatField("Bake Duration", step.BakeDuration));
+                    step.BakeDuration = Mathf.Max(0.001f, EditorGUILayout.FloatField(T("Bake Duration"), step.BakeDuration));
 
                     if (!string.IsNullOrEmpty(step.Note))
                     {
@@ -288,9 +288,9 @@ namespace KawaiiStudio
                 if (sequenceSteps.Count > 0)
                 {
                     GUILayout.Space(4);
-                    EditorGUILayout.LabelField("Estimated Result Length", GetTotalBakeDuration().ToString("0.###") + " sec", KawaiiStudioGUI.LabelStyle);
+                    EditorGUILayout.LabelField(T("Estimated Result Length"), GetTotalBakeDuration().ToString("0.###") + " " + T("sec"), KawaiiStudioGUI.LabelStyle);
 
-                    if (GUILayout.Button("CLEAR SEQUENCE", GUILayout.Height(28)))
+                    if (GUILayout.Button(T("CLEAR SEQUENCE"), GUILayout.Height(28)))
                     {
                         sequenceSteps.Clear();
                     }
@@ -300,20 +300,20 @@ namespace KawaiiStudio
 
         private void DrawOutputSection()
         {
-            KawaiiStudioGUI.DrawSection("OUTPUT", () =>
+            KawaiiStudioGUI.DrawSection(T("OUTPUT"), () =>
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    outputAssetPath = EditorGUILayout.TextField("Output .anim", outputAssetPath);
+                    outputAssetPath = EditorGUILayout.TextField(T("Output .anim"), outputAssetPath);
 
-                    if (GUILayout.Button("BROWSE", GUILayout.Width(90)))
+                    if (GUILayout.Button(T("BROWSE"), GUILayout.MinWidth(90), GUILayout.ExpandWidth(false)))
                     {
                         PickOutputAssetPath();
                     }
                 }
 
                 EditorGUILayout.HelpBox(
-                    "The generated clip is a new asset. This tool does not modify the controller, the avatar, or the original clips.",
+                    T("The generated clip is a new asset. This tool does not modify the controller, the avatar, or the original clips."),
                     MessageType.Info);
 
                 if (!string.IsNullOrEmpty(generationMessage))
@@ -325,12 +325,12 @@ namespace KawaiiStudio
 
         private void DrawGenerateSection()
         {
-            KawaiiStudioGUI.DrawSection("GENERATE", () =>
+            KawaiiStudioGUI.DrawSection(T("GENERATE"), () =>
             {
                 using (new EditorGUI.DisabledScope(!CanGenerateClip()))
                 {
                     GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                    if (GUILayout.Button("CREATE BAKED .ANIM", KawaiiStudioGUI.ButtonStyle))
+                    if (GUILayout.Button(T("CREATE BAKED .ANIM"), KawaiiStudioGUI.ButtonStyle))
                     {
                         GenerateAnimationClip();
                     }
@@ -338,8 +338,7 @@ namespace KawaiiStudio
                 }
 
                 EditorGUILayout.HelpBox(
-                    "Best results: use simple dance controllers, one chosen layer, direct AnimationClip motions, and a reviewed sequence. " +
-                    "If the controller is branchy or FX-heavy, bake it manually or with a recorder workflow instead.",
+                    T("Best results: use simple dance controllers, one chosen layer, direct AnimationClip motions, and a reviewed sequence. If the controller is branchy or FX-heavy, bake it manually or with a recorder workflow instead."),
                     MessageType.Warning);
             });
         }
@@ -364,7 +363,7 @@ namespace KawaiiStudio
 
             if (sourceController == null)
             {
-                analysisMessage = "Drop a controller to inspect its layers.";
+                analysisMessage = T("Drop a controller to inspect its layers.");
                 analysisMessageType = MessageType.Info;
                 return;
             }
@@ -372,7 +371,7 @@ namespace KawaiiStudio
             layerNames = sourceController.layers.Select(layer => layer.name).ToArray();
             if (layerNames.Length == 0)
             {
-                analysisMessage = "This controller has no layers.";
+                analysisMessage = T("This controller has no layers.");
                 analysisMessageType = MessageType.Warning;
                 return;
             }
@@ -386,22 +385,22 @@ namespace KawaiiStudio
 
             if (layer.avatarMask != null)
             {
-                warnings.Add("Avatar Mask detected: the tool ignores layer masks and only bakes the chosen sequence.");
+                warnings.Add(T("Avatar Mask detected: the tool ignores layer masks and only bakes the chosen sequence."));
             }
 
             if (layer.syncedLayerIndex >= 0)
             {
-                warnings.Add("Synced layer detected: this tool only reads the visible state list and does not rebuild sync behavior.");
+                warnings.Add(T("Synced layer detected: this tool only reads the visible state list and does not rebuild sync behavior."));
             }
 
             if (stateMachine.anyStateTransitions.Length > 0)
             {
-                warnings.Add("Any State transitions exist: they are not reproduced in the baked clip.");
+                warnings.Add(T("Any State transitions exist: they are not reproduced in the baked clip."));
             }
 
             if (stateMachine.stateMachines.Length > 0)
             {
-                warnings.Add("Sub-state machines detected: only top-level states are listed by this tool.");
+                warnings.Add(T("Sub-state machines detected: only top-level states are listed by this tool."));
             }
 
             foreach (var childState in stateMachine.states)
@@ -411,14 +410,13 @@ namespace KawaiiStudio
 
             stateNames = availableStates.Count == 0
                 ? Array.Empty<string>()
-                : availableStates.Select(state => state.StateName + (state.IsSupported ? string.Empty : " [UNSUPPORTED]")).ToArray();
+                : availableStates.Select(state => state.StateName + (state.IsSupported ? string.Empty : " " + T("[UNSUPPORTED]"))).ToArray();
 
             int supportedCount = availableStates.Count(state => state.IsSupported);
-            string warningBlock = warnings.Count == 0 ? string.Empty : "\n\nWarnings:\n- " + string.Join("\n- ", warnings);
+            string warningBlock = warnings.Count == 0 ? string.Empty : "\n\n" + TF("Warnings:\n- {0}", string.Join("\n- ", warnings));
 
             analysisMessage =
-                "Layer '" + layer.name + "' loaded. Supported states: " + supportedCount + "/" + availableStates.Count + "." +
-                warningBlock;
+                TF("Layer '{0}' loaded. Supported states: {1}/{2}.{3}", layer.name, supportedCount, availableStates.Count, warningBlock);
             analysisMessageType = warnings.Count == 0 ? MessageType.Info : MessageType.Warning;
         }
 
@@ -433,21 +431,21 @@ namespace KawaiiStudio
 
             if (state.motion == null)
             {
-                info.UnsupportedReason = "This state has no motion.";
+                info.UnsupportedReason = T("This state has no motion.");
                 info.TransitionSummary = BuildTransitionSummary(state);
                 return info;
             }
 
             if (!(state.motion is AnimationClip clip))
             {
-                info.UnsupportedReason = "Only direct AnimationClip motions are supported. Blend Trees and custom motions are blocked.";
+                info.UnsupportedReason = T("Only direct AnimationClip motions are supported. Blend Trees and custom motions are blocked.");
                 info.TransitionSummary = BuildTransitionSummary(state);
                 return info;
             }
 
             if (state.speed <= 0f)
             {
-                info.UnsupportedReason = "Zero or negative state speed is not supported.";
+                info.UnsupportedReason = T("Zero or negative state speed is not supported.");
                 info.Clip = clip;
                 info.TransitionSummary = BuildTransitionSummary(state);
                 return info;
@@ -455,7 +453,7 @@ namespace KawaiiStudio
 
             if (state.speedParameterActive || state.timeParameterActive || state.mirrorParameterActive || state.cycleOffsetParameterActive)
             {
-                info.UnsupportedReason = "Parameter-driven speed / time / mirror / cycle offset is not supported by this baker.";
+                info.UnsupportedReason = T("Parameter-driven speed / time / mirror / cycle offset is not supported by this baker.");
                 info.Clip = clip;
                 info.TransitionSummary = BuildTransitionSummary(state);
                 return info;
@@ -469,7 +467,7 @@ namespace KawaiiStudio
             var objectReferenceBindings = AnimationUtility.GetObjectReferenceCurveBindings(clip);
             if (objectReferenceBindings.Length > 0)
             {
-                info.Note = AppendNote(info.Note, "Object reference curves detected. They are ignored unless 'Include Object Reference Curves' is enabled.");
+                info.Note = AppendNote(info.Note, T("Object reference curves detected. They are ignored unless 'Include Object Reference Curves' is enabled."));
             }
 
             info.IsSupported = true;
@@ -478,37 +476,37 @@ namespace KawaiiStudio
 
         private static float GuessBakeDuration(AnimatorState state, AnimationClip clip, out string note)
         {
-            note = "Uses controller speed and the state's first valid transition when possible.";
+            note = T("Uses controller speed and the state's first valid transition when possible.");
             float clipDuration = clip.length / state.speed;
 
             var outgoingTransitions = state.transitions.Where(transition => transition.destinationState != null).ToArray();
             if (outgoingTransitions.Length == 0)
             {
-                note = "No outgoing transition found. Full clip duration will be used.";
+                note = T("No outgoing transition found. Full clip duration will be used.");
                 return Mathf.Max(clipDuration, 0.001f);
             }
 
             if (outgoingTransitions.Length > 1)
             {
-                note = "Multiple outgoing transitions found. Full clip duration is used by default. Review this step manually.";
+                note = T("Multiple outgoing transitions found. Full clip duration is used by default. Review this step manually.");
                 return Mathf.Max(clipDuration, 0.001f);
             }
 
             var transition = outgoingTransitions[0];
             if (!transition.hasExitTime || transition.exitTime <= 0f)
             {
-                note = "Transition has no usable exit time. Full clip duration is used.";
+                note = T("Transition has no usable exit time. Full clip duration is used.");
                 return Mathf.Max(clipDuration, 0.001f);
             }
 
             float duration = (clip.length * transition.exitTime) / state.speed;
             if (transition.duration > 0f)
             {
-                note = "Exit time found. Transition blend duration is reported but not rebuilt exactly inside the baked clip.";
+                note = T("Exit time found. Transition blend duration is reported but not rebuilt exactly inside the baked clip.");
             }
             else
             {
-                note = "Exit time found. Suggested duration follows the transition's exit time.";
+                note = T("Exit time found. Suggested duration follows the transition's exit time.");
             }
 
             return Mathf.Max(duration, 0.001f);
@@ -523,12 +521,12 @@ namespace KawaiiStudio
 
             if (destinations.Length == 0)
             {
-                return "No outgoing transition.";
+                return T("No outgoing transition.");
             }
 
             return destinations.Length == 1
-                ? "Next: " + destinations[0]
-                : "Branching: " + string.Join(", ", destinations);
+                ? TF("Next: {0}", destinations[0])
+                : TF("Branching: {0}", string.Join(", ", destinations));
         }
 
         private void AutoFillSequenceFromDefaultPath()
@@ -537,7 +535,7 @@ namespace KawaiiStudio
 
             if (!CanAnalyzeCurrentLayer())
             {
-                generationMessage = "Select a valid controller layer first.";
+                generationMessage = T("Select a valid controller layer first.");
                 generationMessageType = MessageType.Warning;
                 return;
             }
@@ -545,20 +543,20 @@ namespace KawaiiStudio
             var stateMachine = sourceController.layers[selectedLayerIndex].stateMachine;
             if (stateMachine.defaultState == null)
             {
-                generationMessage = "This layer has no default state.";
+                generationMessage = T("This layer has no default state.");
                 generationMessageType = MessageType.Warning;
                 return;
             }
 
             var visitedStates = new HashSet<AnimatorState>();
             AnimatorState currentState = stateMachine.defaultState;
-            string stopReason = "Sequence auto-filled.";
+            string stopReason = T("Sequence auto-filled.");
 
             while (currentState != null)
             {
                 if (visitedStates.Contains(currentState))
                 {
-                    stopReason = "Loop detected. Auto-fill stopped before revisiting a state.";
+                    stopReason = T("Loop detected. Auto-fill stopped before revisiting a state.");
                     break;
                 }
 
@@ -567,13 +565,13 @@ namespace KawaiiStudio
                 LayerStateInfo stateInfo = availableStates.FirstOrDefault(info => info.State == currentState);
                 if (stateInfo == null)
                 {
-                    stopReason = "A state from the path is not available in the current top-level analysis.";
+                    stopReason = T("A state from the path is not available in the current top-level analysis.");
                     break;
                 }
 
                 if (!stateInfo.IsSupported)
                 {
-                    stopReason = "Auto-fill stopped on unsupported state: " + stateInfo.StateName + ".";
+                    stopReason = TF("Auto-fill stopped on unsupported state: {0}.", stateInfo.StateName);
                     break;
                 }
 
@@ -582,13 +580,13 @@ namespace KawaiiStudio
                 var nextTransitions = currentState.transitions.Where(transition => transition.destinationState != null).ToArray();
                 if (nextTransitions.Length == 0)
                 {
-                    stopReason = "Reached the end of the path.";
+                    stopReason = T("Reached the end of the path.");
                     break;
                 }
 
                 if (nextTransitions.Length > 1)
                 {
-                    stopReason = "Branch detected on state '" + currentState.name + "'. Auto-fill stopped there so you can choose the rest manually.";
+                    stopReason = TF("Branch detected on state '{0}'. Auto-fill stopped there so you can choose the rest manually.", currentState.name);
                     break;
                 }
 
@@ -603,7 +601,7 @@ namespace KawaiiStudio
         {
             if (stateInfo == null || !stateInfo.IsSupported || stateInfo.Clip == null)
             {
-                generationMessage = "Only supported AnimationClip states can be added to the bake sequence.";
+                generationMessage = T("Only supported AnimationClip states can be added to the bake sequence.");
                 generationMessageType = MessageType.Warning;
                 return;
             }
@@ -653,10 +651,10 @@ namespace KawaiiStudio
             }
 
             string selectedPath = EditorUtility.SaveFilePanelInProject(
-                "Save baked animation clip",
+                T("Save baked animation clip"),
                 SanitizeFileName(suggestedName),
                 "anim",
-                "Choose where to save the generated AnimationClip.",
+                T("Choose where to save the generated AnimationClip."),
                 currentFolder);
 
             if (!string.IsNullOrWhiteSpace(selectedPath))
@@ -671,7 +669,7 @@ namespace KawaiiStudio
 
             if (!CanGenerateClip())
             {
-                generationMessage = "The sequence or output path is not valid yet.";
+                generationMessage = T("The sequence or output path is not valid yet.");
                 generationMessageType = MessageType.Warning;
                 return;
             }
@@ -691,7 +689,7 @@ namespace KawaiiStudio
 
             if (floatBindings.Count == 0 && objectReferenceBindings.Count == 0)
             {
-                generationMessage = "No supported curves were found in the selected sequence.";
+                generationMessage = T("No supported curves were found in the selected sequence.");
                 generationMessageType = MessageType.Error;
                 return;
             }
@@ -753,12 +751,11 @@ namespace KawaiiStudio
             EditorGUIUtility.PingObject(outputClip);
 
             generationMessage =
-                "Baked clip created: " + outputClip.name + " (" + GetTotalBakeDuration().ToString("0.###") + " sec, " +
-                sequenceSteps.Count + " step(s), sample rate " + sampleRate + " fps).";
+                TF("Baked clip created: {0} ({1} sec, {2} step(s), sample rate {3} fps).", outputClip.name, GetTotalBakeDuration().ToString("0.###"), sequenceSteps.Count, sampleRate);
 
             if (!includeObjectReferenceCurves && sequenceSteps.Any(step => AnimationUtility.GetObjectReferenceCurveBindings(step.Clip).Length > 0))
             {
-                generationMessage += " Object reference curves were intentionally ignored for safety.";
+                generationMessage += " " + T("Object reference curves were intentionally ignored for safety.");
             }
 
             generationMessageType = MessageType.Info;

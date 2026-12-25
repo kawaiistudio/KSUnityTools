@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.VRC.AntiRip
 {
@@ -29,27 +30,24 @@ namespace KawaiiStudio.VRC.AntiRip
             KawaiiStudioGUI.DrawWindowBackground(position);
             KawaiiStudioGUI.DrawBanner(
                 "KS ANTI-RIP",
-                "Controlled from the Kawaii Studio app",
+                T("Controlled from the Kawaii Studio app"),
                 KSAntiRipModuleLoader.Version,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner);
 
             GUILayout.Space(8);
 
-            KawaiiStudioGUI.DrawSection("WHERE IT IS NOW", () =>
+            KawaiiStudioGUI.DrawSection(T("WHERE IT IS NOW"), () =>
             {
                 EditorGUILayout.LabelField(
-                    "Open the Kawaii Studio app, then UNITY TOOLS > KS Anti-Rip. Your linked projects and the avatars " +
-                    "in their open scenes appear there by themselves: pick one, check it, protect it.",
+                    T("Open the Kawaii Studio app, then UNITY TOOLS > KS Anti-Rip. Your linked projects and the avatars in their open scenes appear there by themselves: pick one, check it, protect it."),
                     EditorStyles.wordWrappedLabel);
                 GUILayout.Space(4);
                 EditorGUILayout.LabelField(
-                    "Nothing to do in Unity. It only applies what the app decides, through Kawaii Studio Link: when " +
-                    "you turn on Protect on upload for an avatar and upload it, the build is protected -- your avatar " +
-                    "itself is never modified.",
+                    T("Nothing to do in Unity. It only applies what the app decides, through Kawaii Studio Link: when you turn on Protect on upload for an avatar and upload it, the build is protected -- your avatar itself is never modified."),
                     EditorStyles.wordWrappedMiniLabel);
                 GUILayout.Space(8);
-                if (GUILayout.Button("Open Kawaii Studio Link"))
+                if (GUILayout.Button(T("Open Kawaii Studio Link")))
                     EditorApplication.delayCall += OpenLinkWindow;
             });
 

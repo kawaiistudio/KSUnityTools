@@ -10,6 +10,7 @@ using UnityEngine;
 
 #if VRC_SDK_VRCSDK3
 using VRC.SDK3.Dynamics.PhysBone.Components;
+using static KawaiiStudio.KawaiiStudioLocalization;
 #endif
 
 namespace KawaiiStudio
@@ -102,29 +103,30 @@ namespace KawaiiStudio
         {
             KawaiiStudioGUI.Initialize();
             KawaiiStudioGUI.DrawWindowBackground(position);
+            EditorGUIUtility.labelWidth = 180f;
             
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
             GUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
             
             // Banner
-            KawaiiStudioGUI.DrawBanner("TAIL → PHYSBONES CONVERTER", "Convert Tail Animator to VRC PhysBones", VERSION, logoTexture, bannerTexture);
+            KawaiiStudioGUI.DrawBanner(T("TAIL → PHYSBONES CONVERTER"), T("Convert Tail Animator to VRC PhysBones"), VERSION, logoTexture, bannerTexture);
             
             GUILayout.Space(10);
             
             // Play Mode Warning
             if (!Application.isPlaying)
             {
-                KawaiiStudioGUI.DrawSection("⚠️ EDIT MODE DETECTED", () => {
-                    EditorGUILayout.LabelField("For optimal conversion:", GetInfoStyle());
-                    EditorGUILayout.LabelField("1️⃣ Press PLAY ▶️", GetInfoStyle());
-                    EditorGUILayout.LabelField("2️⃣ Let Tail Animator initialize (2-3 seconds)", GetInfoStyle());
-                    EditorGUILayout.LabelField("3️⃣ Then convert to PhysBones", GetInfoStyle());
+                KawaiiStudioGUI.DrawSection("⚠️ " + T("EDIT MODE DETECTED"), () => {
+                    EditorGUILayout.LabelField(T("For optimal conversion:"), GetInfoStyle());
+                    EditorGUILayout.LabelField(T("1. Press PLAY ▶️"), GetInfoStyle());
+                    EditorGUILayout.LabelField(T("2. Let Tail Animator initialize (2-3 seconds)"), GetInfoStyle());
+                    EditorGUILayout.LabelField(T("3. Then convert to PhysBones"), GetInfoStyle());
                 });
             }
             else
             {
-                KawaiiStudioGUI.DrawSection("✅ PLAY MODE ACTIVE", () => {
-                    EditorGUILayout.LabelField("Tail Animator is working! You can now convert.", GetInfoStyle());
+                KawaiiStudioGUI.DrawSection("✅ " + T("PLAY MODE ACTIVE"), () => {
+                    EditorGUILayout.LabelField(T("Tail Animator is working! You can now convert."), GetInfoStyle());
                 });
             }
             
@@ -259,10 +261,10 @@ namespace KawaiiStudio
 
         void DrawSetup()
         {
-            KawaiiStudioGUI.DrawSection("📦 CONFIGURATION", () => {
+            KawaiiStudioGUI.DrawSection("📦 " + T("CONFIGURATION"), () => {
                 GUILayout.Space(5);
                 
-                EditorGUILayout.LabelField("Avatar Root:", GetLabelStyle());
+                EditorGUILayout.LabelField(T("Avatar Root:"), GetLabelStyle());
                 GameObject newAvatar = (GameObject)EditorGUILayout.ObjectField(avatarRoot, typeof(GameObject), true, GUILayout.Height(30));
                 if (newAvatar != avatarRoot)
                 {
@@ -271,18 +273,18 @@ namespace KawaiiStudio
                 }
                 
                 GUILayout.Space(5);
-                autoDetect = DrawToggle("Auto-detection", autoDetect);
+                autoDetect = DrawToggle(T("Auto-detection"), autoDetect);
                 
                 GUILayout.Space(5);
                 if (tailAnimatorComponents.Count > 0)
                 {
-                    EditorGUILayout.LabelField($"✅ {tailAnimatorComponents.Count} Tail Animator(s) found:", GetLabelStyle());
-                    convertAll = DrawToggle("Convert ALL tails", convertAll);
+                    EditorGUILayout.LabelField("✅ " + TF("{0} Tail Animator(s) found:", tailAnimatorComponents.Count), GetLabelStyle());
+                    convertAll = DrawToggle(T("Convert ALL tails"), convertAll);
                     
                     if (!convertAll)
                     {
                         string[] tailNames = tailAnimatorComponents.Select(c => c.gameObject.name).ToArray();
-                        selectedTailIndex = EditorGUILayout.Popup("Select tail:", selectedTailIndex, tailNames);
+                        selectedTailIndex = EditorGUILayout.Popup(T("Select tail:"), selectedTailIndex, tailNames);
                         if (selectedTailIndex >= 0 && selectedTailIndex < tailAnimatorComponents.Count)
                         {
                             selectedTailAnimator = tailAnimatorComponents[selectedTailIndex];
@@ -294,35 +296,35 @@ namespace KawaiiStudio
                         }
                         if (selectedTailAnimator != null)
                         {
-                            EditorGUILayout.LabelField($"📍 Selected tail: {selectedTailAnimator.gameObject.name}", GetInfoStyle());
+                            EditorGUILayout.LabelField("📍 " + TF("Selected tail: {0}", selectedTailAnimator.gameObject.name), GetInfoStyle());
                         }
                     }
                     else
                     {
-                        EditorGUILayout.LabelField("📍 All tails will be converted", GetInfoStyle());
+                        EditorGUILayout.LabelField("📍 " + T("All tails will be converted"), GetInfoStyle());
                     }
                 }
                 else
                 {
-                    EditorGUILayout.LabelField("⚠️ No Tail Animator detected", new GUIStyle(EditorStyles.label) { normal = { textColor = KawaiiStudioGUI.WarningColor } });
+                    EditorGUILayout.LabelField("⚠️ " + T("No Tail Animator detected"), new GUIStyle(EditorStyles.label) { normal = { textColor = KawaiiStudioGUI.WarningColor } });
                     selectedTailAnimator = null;
                 }
                 
                 GUILayout.Space(5);
-                EditorGUILayout.LabelField("Tail Root Bone:", GetLabelStyle());
+                EditorGUILayout.LabelField(T("Tail Root Bone:"), GetLabelStyle());
                 tailRootBone = (Transform)EditorGUILayout.ObjectField(tailRootBone, typeof(Transform), true);
                 if (tailRootBone == null && selectedTailAnimator != null)
                 {
-                    EditorGUILayout.LabelField("💡 Tip: Root Bone is usually the base bone of the tail (e.g. BTailBone)", GetInfoStyle());
+                    EditorGUILayout.LabelField("💡 " + T("Tip: Root Bone is usually the base bone of the tail (e.g. BTailBone)"), GetInfoStyle());
                 }
                 
                 GUILayout.Space(5);
-                usePrefabRootAsBinding = DrawToggle("Use Prefab Root as binding root", usePrefabRootAsBinding);
+                usePrefabRootAsBinding = DrawToggle(T("Use Prefab Root as binding root"), usePrefabRootAsBinding);
                 if (usePrefabRootAsBinding)
                 {
                     if (avatarRoot != null && PrefabUtility.IsPartOfPrefabInstance(avatarRoot))
                     {
-                        if (GUILayout.Button("Set Avatar Root to Prefab Root", GUILayout.Height(22)))
+                        if (GUILayout.Button(T("Set Avatar Root to Prefab Root"), GUILayout.Height(22)))
                         {
                             var root = PrefabUtility.GetNearestPrefabInstanceRoot(avatarRoot);
                             if (root != null) avatarRoot = root;
@@ -331,13 +333,13 @@ namespace KawaiiStudio
                     }
                     else
                     {
-                        if (GUILayout.Button("Find and Set Prefab Root for selected avatar", GUILayout.Height(22)))
+                        if (GUILayout.Button(T("Find and Set Prefab Root for selected avatar"), GUILayout.Height(22)))
                         {
                             if (selectedTailAnimator != null)
                             {
                                 var root = PrefabUtility.GetNearestPrefabInstanceRoot(selectedTailAnimator.gameObject);
                                 if (root != null) { avatarRoot = root; AutoDetectTailAnimator(); }
-                                else EditorUtility.DisplayDialog("No prefab root", "Nearest prefab root not found. Select your avatar root", "OK");
+                                else EditorUtility.DisplayDialog(T("No prefab root"), T("Nearest prefab root not found. Select your avatar root"), "OK");
                             }
                         }
                     }
@@ -346,27 +348,27 @@ namespace KawaiiStudio
                 var br = GetBindingRoot();
                 if (br != null)
                 {
-                    EditorGUILayout.LabelField($"Binding root: {br.name}", GetInfoStyle());
+                    EditorGUILayout.LabelField(TF("Binding root: {0}", br.name), GetInfoStyle());
                 }
                 
                 GUILayout.Space(5);
-                if (GUILayout.Button("🔍 Search Tail Animator", GUILayout.Height(30))) AutoDetectTailAnimator();
+                if (GUILayout.Button("🔍 " + T("Search Tail Animator"), GUILayout.Height(30))) AutoDetectTailAnimator();
                 
                 GUILayout.Space(5);
                 // Bake controls
-                KawaiiStudioGUI.DrawSection("🎬 ANIMATION BAKING", () => {
-                    bakeAnimation = DrawToggle("Bake animation clip", bakeAnimation);
+                KawaiiStudioGUI.DrawSection("🎬 " + T("ANIMATION BAKING"), () => {
+                    bakeAnimation = DrawToggle(T("Bake animation clip"), bakeAnimation);
                     if (bakeAnimation)
                     {
-                        captureDuration = EditorGUILayout.FloatField("Duration (s)", captureDuration);
-                        captureFPS = EditorGUILayout.IntField("Sample FPS", captureFPS);
-                        clipName = EditorGUILayout.TextField("Animation name", clipName);
-                        loopBlendDuration = EditorGUILayout.FloatField("Loop blend duration (s)", loopBlendDuration);
-                        addClipToAnimator = DrawToggle("Add clip to Animator", addClipToAnimator);
-                        createPrefabOnBake = DrawToggle("Create Prefab after bake", createPrefabOnBake);
-                        setIsAnimated = DrawToggle("Set PhysBone 'Is Animated'", setIsAnimated);
+                        captureDuration = EditorGUILayout.FloatField(T("Duration (s)"), captureDuration);
+                        captureFPS = EditorGUILayout.IntField(T("Sample FPS"), captureFPS);
+                        clipName = EditorGUILayout.TextField(T("Animation name"), clipName);
+                        loopBlendDuration = EditorGUILayout.FloatField(T("Loop blend duration (s)"), loopBlendDuration);
+                        addClipToAnimator = DrawToggle(T("Add clip to Animator"), addClipToAnimator);
+                        createPrefabOnBake = DrawToggle(T("Create Prefab after bake"), createPrefabOnBake);
+                        setIsAnimated = DrawToggle(T("Set PhysBone 'Is Animated'"), setIsAnimated);
                         
-                        EditorGUILayout.LabelField("Capture in Play Mode: samples bone transforms while Tail Animator runs.", GetInfoStyle());
+                        EditorGUILayout.LabelField(T("Capture in Play Mode: samples bone transforms while Tail Animator runs."), GetInfoStyle());
                         
                         if (Application.isPlaying)
                         {
@@ -374,21 +376,21 @@ namespace KawaiiStudio
                             {
                                 Color oldBg = GUI.backgroundColor;
                                 GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                                if (GUILayout.Button("▶️ Capture & Bake (Play Mode)", GUILayout.Height(28))) StartCapture();
+                                if (GUILayout.Button("▶️ " + T("Capture & Bake (Play Mode)"), GUILayout.Height(28))) StartCapture();
                                 GUI.backgroundColor = oldBg;
                             }
                             else
                             {
                                 Color oldBg = GUI.backgroundColor;
                                 GUI.backgroundColor = KawaiiStudioGUI.ErrorColor;
-                                if (GUILayout.Button("⏹️ Stop Capture", GUILayout.Height(28))) StopCapture();
+                                if (GUILayout.Button("⏹️ " + T("Stop Capture"), GUILayout.Height(28))) StopCapture();
                                 GUI.backgroundColor = oldBg;
-                                EditorGUILayout.LabelField($"Samples captured: {samplesCaptured}/{totalSamplesExpected}", GetInfoStyle());
+                                EditorGUILayout.LabelField(TF("Samples captured: {0}/{1}", samplesCaptured, totalSamplesExpected), GetInfoStyle());
                             }
                         }
                         else
                         {
-                            EditorGUILayout.LabelField("Start Play Mode before capturing.", new GUIStyle(EditorStyles.label) { normal = { textColor = KawaiiStudioGUI.WarningColor } });
+                            EditorGUILayout.LabelField(T("Start Play Mode before capturing."), new GUIStyle(EditorStyles.label) { normal = { textColor = KawaiiStudioGUI.WarningColor } });
                         }
                     }
                 });
@@ -430,48 +432,48 @@ namespace KawaiiStudio
 
         void DrawPhysBoneSettings()
         {
-            KawaiiStudioGUI.DrawSection("⚙️ PHYSBONES SETTINGS", () => {
+            KawaiiStudioGUI.DrawSection("⚙️ " + T("PHYSBONES SETTINGS"), () => {
                 EditorGUILayout.BeginHorizontal();
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button(advancedSettings ? "Basic" : "Advanced", GUILayout.Width(80))) advancedSettings = !advancedSettings;
+                if (GUILayout.Button(advancedSettings ? T("Basic") : T("Advanced"), GUILayout.MinWidth(80), GUILayout.ExpandWidth(false))) advancedSettings = !advancedSettings;
                 EditorGUILayout.EndHorizontal();
                 
                 GUILayout.Space(5);
                 EditorGUILayout.BeginHorizontal();
-                EditorGUILayout.LabelField("Presets:", KawaiiStudioGUI.LabelStyle, GUILayout.Width(60));
+                EditorGUILayout.LabelField(T("Presets:"), KawaiiStudioGUI.LabelStyle, GUILayout.Width(90));
                 Color oldBg = GUI.backgroundColor;
                 GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                if (GUILayout.Button("🐱 Soft Tail")) ApplyPreset("soft");
+                if (GUILayout.Button("🐱 " + T("Soft Tail"))) ApplyPreset("soft");
                 GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("🦊 Medium Tail")) ApplyPreset("medium");
+                if (GUILayout.Button("🦊 " + T("Medium Tail"))) ApplyPreset("medium");
                 GUI.backgroundColor = KawaiiStudioGUI.WarningColor;
-                if (GUILayout.Button("🐺 Stiff Tail")) ApplyPreset("stiff");
+                if (GUILayout.Button("🐺 " + T("Stiff Tail"))) ApplyPreset("stiff");
                 GUI.backgroundColor = oldBg;
                 EditorGUILayout.EndHorizontal();
                 
                 GUILayout.Space(10);
-                pull = EditorGUILayout.Slider("Pull (Return)", pull, 0f, 1f);
-                EditorGUILayout.LabelField("Force returning to original position", GetInfoStyle());
+                pull = EditorGUILayout.Slider(T("Pull (Return)"), pull, 0f, 1f);
+                EditorGUILayout.LabelField(T("Force returning to original position"), GetInfoStyle());
                 GUILayout.Space(3);
-                spring = EditorGUILayout.Slider("Spring (Bounce)", spring, 0f, 1f);
-                EditorGUILayout.LabelField("Bouncing effect", GetInfoStyle());
+                spring = EditorGUILayout.Slider(T("Spring (Bounce)"), spring, 0f, 1f);
+                EditorGUILayout.LabelField(T("Bouncing effect"), GetInfoStyle());
                 GUILayout.Space(3);
-                stiffness = EditorGUILayout.Slider("Stiffness (Rigidity)", stiffness, 0f, 1f);
-                EditorGUILayout.LabelField("Resistance to movement", GetInfoStyle());
+                stiffness = EditorGUILayout.Slider(T("Stiffness (Rigidity)"), stiffness, 0f, 1f);
+                EditorGUILayout.LabelField(T("Resistance to movement"), GetInfoStyle());
                 GUILayout.Space(3);
-                gravity = EditorGUILayout.Slider("Gravity", gravity, -1f, 1f);
-                EditorGUILayout.LabelField("Gravity force (negative = upward)", GetInfoStyle());
+                gravity = EditorGUILayout.Slider(T("Gravity"), gravity, -1f, 1f);
+                EditorGUILayout.LabelField(T("Gravity force (negative = upward)"), GetInfoStyle());
                 GUILayout.Space(3);
                 
                 if (advancedSettings)
                 {
                     GUILayout.Space(10);
-                    EditorGUILayout.LabelField("Advanced settings:", KawaiiStudioGUI.LabelStyle);
-                    gravityFalloff = EditorGUILayout.Slider("Gravity Falloff", gravityFalloff, 0f, 1f);
-                    EditorGUILayout.LabelField("Gravity attenuation along the chain", GetInfoStyle());
+                    EditorGUILayout.LabelField(T("Advanced settings:"), KawaiiStudioGUI.LabelStyle);
+                    gravityFalloff = EditorGUILayout.Slider(T("Gravity Falloff"), gravityFalloff, 0f, 1f);
+                    EditorGUILayout.LabelField(T("Gravity attenuation along the chain"), GetInfoStyle());
                     GUILayout.Space(3);
-                    immobile = EditorGUILayout.Slider("Immobile", immobile, 0f, 1f);
-                    EditorGUILayout.LabelField("Resistance to avatar movement", GetInfoStyle());
+                    immobile = EditorGUILayout.Slider(T("Immobile"), immobile, 0f, 1f);
+                    EditorGUILayout.LabelField(T("Resistance to avatar movement"), GetInfoStyle());
                 }
             });
         }
@@ -482,10 +484,10 @@ namespace KawaiiStudio
             
             if (!canConvert)
             {
-                KawaiiStudioGUI.DrawSection("❌ ERROR", () => {
-                    EditorGUILayout.LabelField("Please select:", GetInfoStyle());
-                    EditorGUILayout.LabelField("• Avatar Root", GetInfoStyle());
-                    EditorGUILayout.LabelField("• At least one Tail Animator must be detected", GetInfoStyle());
+                KawaiiStudioGUI.DrawSection("❌ " + T("ERROR"), () => {
+                    EditorGUILayout.LabelField(T("Please select:"), GetInfoStyle());
+                    EditorGUILayout.LabelField("• " + T("Avatar Root"), GetInfoStyle());
+                    EditorGUILayout.LabelField("• " + T("At least one Tail Animator must be detected"), GetInfoStyle());
                 });
                 GUILayout.Space(10);
             }
@@ -505,7 +507,7 @@ namespace KawaiiStudio
                 fixedWidth = 300
             };
             
-            if (GUILayout.Button("✨ CONVERT TO PHYSBONES ✨", bigButtonStyle))
+            if (GUILayout.Button("✨ " + T("CONVERT TO PHYSBONES ✨"), bigButtonStyle))
             {
                 ConvertToPhysBones();
             }
@@ -521,34 +523,34 @@ namespace KawaiiStudio
         void DrawInstructions()
         {
             KawaiiStudioGUI.DrawSection("📖 INSTRUCTIONS", () => {
-                EditorGUILayout.LabelField("🎬 RECOMMENDED WORKFLOW:", KawaiiStudioGUI.LabelStyle);
+                EditorGUILayout.LabelField("🎬 " + T("RECOMMENDED WORKFLOW:"), KawaiiStudioGUI.LabelStyle);
                 GUILayout.Space(3);
-                EditorGUILayout.LabelField("1. Open this window", GetInfoStyle());
-                EditorGUILayout.LabelField("2. Select your avatar", GetInfoStyle());
-                EditorGUILayout.LabelField("3. ▶️ START PLAY MODE", KawaiiStudioGUI.LabelStyle);
-                EditorGUILayout.LabelField("4. Wait 2-3 seconds (Tail Animator initializes)", GetInfoStyle());
-                EditorGUILayout.LabelField("5. Adjust PhysBones settings", GetInfoStyle());
-                EditorGUILayout.LabelField("6. Click 'CONVERT'", GetInfoStyle());
-                EditorGUILayout.LabelField("7. ⏸️ Exit Play Mode", GetInfoStyle());
+                EditorGUILayout.LabelField(T("1. Open this window"), GetInfoStyle());
+                EditorGUILayout.LabelField(T("2. Select your avatar"), GetInfoStyle());
+                EditorGUILayout.LabelField(T("3. ▶️ START PLAY MODE"), KawaiiStudioGUI.LabelStyle);
+                EditorGUILayout.LabelField(T("4. Wait 2-3 seconds (Tail Animator initializes)"), GetInfoStyle());
+                EditorGUILayout.LabelField(T("5. Adjust PhysBones settings"), GetInfoStyle());
+                EditorGUILayout.LabelField(T("6. Click 'CONVERT'"), GetInfoStyle());
+                EditorGUILayout.LabelField(T("7. ⏸️ Exit Play Mode"), GetInfoStyle());
             });
             
             GUILayout.Space(10);
             
             if (!Application.isPlaying)
             {
-                KawaiiStudioGUI.DrawSection("💡 WHY IN PLAY MODE?", () => {
-                    EditorGUILayout.LabelField("Tail Animator calculates positions dynamically.", GetInfoStyle());
-                    EditorGUILayout.LabelField("We must capture the tail once it's initialized!", GetInfoStyle());
+                KawaiiStudioGUI.DrawSection("💡 " + T("WHY IN PLAY MODE?"), () => {
+                    EditorGUILayout.LabelField(T("Tail Animator calculates positions dynamically."), GetInfoStyle());
+                    EditorGUILayout.LabelField(T("We must capture the tail once it's initialized!"), GetInfoStyle());
                 });
             }
             
             GUILayout.Space(10);
             
-            KawaiiStudioGUI.DrawSection("⚠️ AFTER CONVERSION", () => {
-                EditorGUILayout.LabelField("• Tail Animator will be REMOVED", GetInfoStyle());
-                EditorGUILayout.LabelField("• PhysBones will be configured automatically", GetInfoStyle());
-                EditorGUILayout.LabelField("• Backup created for safety", GetInfoStyle());
-                EditorGUILayout.LabelField("• Test in VRChat to adjust", GetInfoStyle());
+            KawaiiStudioGUI.DrawSection("⚠️ " + T("AFTER CONVERSION"), () => {
+                EditorGUILayout.LabelField("• " + T("Tail Animator will be REMOVED"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("PhysBones will be configured automatically"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("Backup created for safety"), GetInfoStyle());
+                EditorGUILayout.LabelField("• " + T("Test in VRChat to adjust"), GetInfoStyle());
             });
         }
 
@@ -798,7 +800,7 @@ namespace KawaiiStudio
                     if (child.parent == null || !child.parent.name.ToLower().Contains("tail"))
                     {
                         tailRootBone = child;
-                        Debug.Log($"✅ Tail Root Bone trouvé: {child.name}");
+                        Debug.Log($"✅ Tail Root Bone found: {child.name}");
                         return;
                     }
                 }
@@ -832,21 +834,21 @@ namespace KawaiiStudio
         void ConvertToPhysBones()
         {
 #if VRC_SDK_VRCSDK3
-            if (avatarRoot == null) { EditorUtility.DisplayDialog("Error", "Please select the Avatar Root!", "OK"); return; }
-            if (tailAnimatorComponents.Count == 0) { EditorUtility.DisplayDialog("Error", "No Tail Animator detected!", "OK"); return; }
-            string message = convertAll ? $"Convert ALL {tailAnimatorComponents.Count} TAILS to PhysBones?\n\n" : $"Convert TAIL '{selectedTailAnimator.gameObject.name}' to PhysBones?\n\n";
-            message += "• Tail Animator(s) will be removed\n• PhysBones will be added\n• A backup will be created";
-            if (!EditorUtility.DisplayDialog("Confirm conversion", message, "Convert", "Cancel")) return;
+            if (avatarRoot == null) { EditorUtility.DisplayDialog(T("Error"), T("Please select the Avatar Root!"), "OK"); return; }
+            if (tailAnimatorComponents.Count == 0) { EditorUtility.DisplayDialog(T("Error"), T("No Tail Animator detected!"), "OK"); return; }
+            string message = convertAll ? TF("Convert ALL {0} TAILS to PhysBones?", tailAnimatorComponents.Count) + "\n\n" : TF("Convert TAIL '{0}' to PhysBones?", selectedTailAnimator.gameObject.name) + "\n\n";
+            message += "• " + T("Tail Animator(s) will be removed\n• PhysBones will be added\n• A backup will be created");
+            if (!EditorUtility.DisplayDialog(T("Confirm conversion"), message, T("Convert"), T("Cancel"))) return;
             Undo.RegisterCompleteObjectUndo(avatarRoot, "Convert to PhysBones");
             CreateBackup();
             int convertedCount = 0;
             List<Component> tailsToConvert = convertAll ? new List<Component>(tailAnimatorComponents) : new List<Component> { selectedTailAnimator };
             foreach (Component tailComp in tailsToConvert) if (ConvertSingleTail(tailComp)) convertedCount++;
             AutoDetectTailAnimator(); Repaint(); EditorUtility.SetDirty(avatarRoot);
-            EditorUtility.DisplayDialog("✅ Conversion successful!", $"{convertedCount} tail(s) converted to PhysBones!\n\n💾 Backup created\n\nTest in VRChat and adjust settings if needed!", "Awesome!");
+            EditorUtility.DisplayDialog("✅ " + T("Conversion successful!"), TF("{0} tail(s) converted to PhysBones!\n\n💾 Backup created\n\nTest in VRChat and adjust settings if needed!", convertedCount), T("Awesome!"));
             Debug.Log($"✨ CONVERSION COMPLETED: {convertedCount} tail(s)");
 #else
-            EditorUtility.DisplayDialog("VRChat SDK required", "Please import VRChat SDK3 to use PhysBones!", "OK");
+            EditorUtility.DisplayDialog(T("VRChat SDK required"), T("Please import VRChat SDK3 to use PhysBones!"), "OK");
 #endif
         }
 
