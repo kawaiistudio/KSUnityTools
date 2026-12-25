@@ -22,6 +22,9 @@ namespace KawaiiStudio
     {
         private const string VERSION = KawaiiStudioLinkVersion.Current;
 
+        /// <summary>A place under the banner for a part of the package this assembly does not know (Desktop/Editor: the desktop avatar's switch).</summary>
+        public static Action<EditorWindow> Top;
+
         private Vector2 _scroll;
 
         // what Test in Kawaii Studio would build, recomputed when the selection or the scene changes (a world scan is not free)
@@ -113,6 +116,8 @@ namespace KawaiiStudio
                 VERSION,
                 KawaiiStudioLinkPaths.Logo,
                 KawaiiStudioLinkPaths.Banner);   // the app's own galaxy, so the window looks like Kawaii Studio
+
+            Top?.Invoke(this);
 
             KawaiiStudioLinkGUI.DrawSection(T("Connection"), KawaiiStudioLinkGUI.AccentPurple, DrawConnection);
             KawaiiStudioLinkGUI.DrawSection(T("Account"), KawaiiStudioLinkGUI.AccentPink, DrawAccount);

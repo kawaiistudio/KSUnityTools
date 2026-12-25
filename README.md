@@ -42,6 +42,21 @@
 
 ---
 
+### Desktop Avatar `NEW in 3.26`
+
+Your avatar walks, sits on your windows, dances and talks to you on your own desktop, with its shaders, hair and menu.
+
+- **One big switch** at the top of the Studio Manager and of the Kawaii Studio Link window: turn DESKTOP AVATAR on, press **PUT ON MY DESKTOP**
+- **See it before the build**: its picture, and a list of what works (blink, mouth, PhysBones, menu, shaders, weight). A blink or a mouth that is not found can be chosen from a list
+- **Your tools run on a copy** (VRCFury, Modular Avatar...); your scene is never touched
+- **Dances, gestures and packs**: turn a humanoid animation into a dance, or a folder into one pack to share
+
+<div align="center">
+<img src="screenshots/desktop-avatar.webp" alt="Desktop Avatar" width="620"/>
+</div>
+
+---
+
 ### Kawaii Studio Link `NEW in 3.5`
 > This Unity project and the Kawaii Studio app, linked on your PC.
 
@@ -435,6 +450,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 |------|-----------|
 | Studio Manager | `Kawaii Studio > Studio Manager` |
 | Kawaii Studio Link | `Kawaii Studio > Kawaii Studio Link` |
+| Desktop Avatar | `Kawaii Studio > Desktop Avatar` |
 | Prefab Optimizer | `Kawaii Studio > Prefab Optimizer` |
 | Video Animator | `Kawaii Studio > Video Animator` |
 | GLB to FBX Converter | `Kawaii Studio > GLB to FBX Converter` |
@@ -472,7 +488,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 |-----------|---------|
 | Unity | **2022.3** (the VRChat version). The general tools also run on 2019.4 and newer |
 | VRChat SDK | Avatars SDK 3 for the VRChat tools; **3.9 or newer** for the PC to Quest Converter |
-| Kawaii Studio app | For Kawaii Studio Link, Test in Kawaii Studio and KS Anti-Rip |
+| Kawaii Studio app | For Kawaii Studio Link, Desktop Avatar, Test in Kawaii Studio and KS Anti-Rip |
 | Blender | 2.8 or newer *(GLB to FBX only)* |
 | FFMPEG | Any recent version *(Video Animator only)* |
 | OS | Windows (the app-linked tools); the others also on macOS and Linux |
@@ -488,7 +504,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.25.1**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.26.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

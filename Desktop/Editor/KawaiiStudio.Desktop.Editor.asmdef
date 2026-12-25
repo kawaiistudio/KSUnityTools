@@ -1,0 +1,27 @@
+{
+  "name": "KawaiiStudio.Editor.Desktop",
+  "rootNamespace": "KawaiiStudio",
+  "references": [
+    "KawaiiStudio.Editor",
+    "KawaiiStudio.Editor.Link"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "!KS_SEPARATE_LINK_PACKAGE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.kawaiistudio.link",
+      "expression": "0.0.1",
+      "define": "KS_SEPARATE_LINK_PACKAGE"
+    }
+  ],
+  "noEngineReferences": false
+}

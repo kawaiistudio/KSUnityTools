@@ -38,6 +38,8 @@ namespace KawaiiStudio
         {
             new Tool("Kawaii Studio Link", "Link this project with the Kawaii Studio app: Send to Unity from its Scene Editor",
                 "Kawaii Studio/Kawaii Studio Link"),
+            new Tool("Desktop Avatar", "Your avatar alive on your desktop: check it, build it and send it there in one click",
+                "Kawaii Studio/Desktop Avatar"),
             new Tool("Prefab Optimizer", "Make an avatar lighter without breaking it: textures, audio, polygons",
                 "Kawaii Studio/Prefab Optimizer"),
             new Tool("Video Animator", "Turn a video into a looping animated texture sheet (KSVideoDecoder)",
@@ -74,6 +76,9 @@ namespace KawaiiStudio
             new Tool("NSFW Detector", "Scan an avatar for NSFW content before upload",
                 "Kawaii Studio/VRC/NSFW Detector"),
         };
+
+        /// <summary>A place under the banner for a part of the package this assembly does not know (Desktop/Editor: the desktop avatar's switch).</summary>
+        public static Action<EditorWindow> Top;
 
         private Vector2 _scroll;
         private bool _sdkPresent;
@@ -132,6 +137,8 @@ namespace KawaiiStudio
 
             LanguagePopup();
             GUILayout.Space(4);
+
+            Top?.Invoke(this);
 
             KawaiiStudioGUI.DrawSection(T("Workspace"), KawaiiStudioGUI.AccentPurple, DrawWorkspace);
 

@@ -2,6 +2,24 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.26.0]
+
+**DESKTOP AVATAR: your avatar comes to live on your desktop.** A big switch sits at the top of the Studio Manager and of
+the Kawaii Studio Link window. On, the window shows your avatar and one button, PUT ON MY DESKTOP: it is built and stands
+on your desktop through the Kawaii Studio app, with its own shaders, hair, expressions and menu.
+
+- **Before the build, you see what it will do there**, with its picture: body and eyes, blink, mouth, feelings, PhysBones,
+  menu, shaders, building tools, weight. When the blink or the mouth is not found, you choose its shape from a list; the
+  choice goes in the copy that is built, never in your scene.
+- **Your project's own tools run on that copy** (VRCFury, Modular Avatar and the others), as they do for an upload. Tools
+  that lock an avatar stay out: this file is for you. It is not protected, so share it only if you may share the model.
+- **A new build takes the old one's place**: the size and the outfit you gave it on the desktop stay.
+- **Dances, gestures and packs too** (`Kawaii Studio > Desktop Avatar`): a humanoid animation of the project becomes a
+  dance every desktop avatar can play, a folder of dances, things to wear and sounds becomes one pack.
+- Right click an avatar in the Hierarchy: `Kawaii Studio > Put on my desktop`. "Build to a file" makes a `.ksavatar`.
+- **In the seven languages** of KS Unity Tools: English, French, Spanish, German, Japanese, Russian and Chinese.
+- Needs the Kawaii Studio app with AI MATE, the avatar on your desktop. An older app: the window says to update it.
+
 ## [3.25.1]
 
 **Fixed: with Clothes Slide, an avatar hidden by one of its own animations did not come back whole.** After a "vanish" effect, for

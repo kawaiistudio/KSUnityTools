@@ -70,6 +70,7 @@ namespace KawaiiStudio
             public bool editorPack;
             public bool editorReady;
             public bool testInApp;
+            public bool desktopAvatar; // the app can put an avatar built here on the desktop (/unity/desktop)
             public Gate[] gates;
             public bool target;
             public int links;
@@ -348,6 +349,41 @@ namespace KawaiiStudio
                 {
                     AddLog(ok ? "Kawaii Studio took " + name + ". " + message : "Kawaii Studio refused " + name + ": " + message);
                     Debug.Log("[Kawaii Studio Link] open in Kawaii Studio: " + (ok ? "accepted. " : "refused: ") + message);
+                    done?.Invoke(ok, message);
+                });
+            });
+        }
+
+        /// <summary>Hands a file of this project (.ksavatar, .ksmotion, .kspack) to the app's desktop avatar. The app copies it before it
+        /// answers. source: what it was made from, so that a new build of the same avatar takes the old one's place.
+        /// done(ok, message) runs on the main thread.</summary>
+        public static void SendToDesktop(string file, string name, string source, Action<bool, string> done)
+        {
+            if (!IsLinked)
+            {
+                done?.Invoke(false, "not linked with Kawaii Studio. Open Kawaii Studio > Kawaii Studio Link and click Connect.");
+                return;
+            }
+            string json = "{\"file\":" + Quote(file) + ",\"name\":" + Quote(name) + ",\"source\":" + Quote(source ?? "") + "}";
+            AddLog("Sending " + name + " to your desktop.");
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                bool ok;
+                string message;
+                try
+                {
+                    Reply r = Request("POST", "/unity/desktop", json, 120000, null, false);
+                    ok = r.Status == 200;
+                    message = ok ? MessageOf(r.Body) : ErrorOf(r.Body);
+                }
+                catch (Exception e)
+                {
+                    ok = false;
+                    message = Describe(e);
+                }
+                Post(() =>
+                {
+                    AddLog(ok ? name + ": " + message : "Kawaii Studio did not take " + name + ": " + message);
                     done?.Invoke(ok, message);
                 });
             });
