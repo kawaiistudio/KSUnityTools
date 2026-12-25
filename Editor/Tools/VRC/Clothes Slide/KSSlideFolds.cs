@@ -34,7 +34,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var side = KSSlideGeometry.Sides(g.renderer, KSTouchBuilder.ReadSkeleton(avatar), g.limb, g.piece, out _).FirstOrDefault();
             if (side == null) return slots;
             var mesh = KSTouchBuilder.Readable(g.renderer.sharedMesh);
-            for (int i = 0; i < mesh.subMeshCount; i++) if (mesh.GetTriangles(i).Any(v => side.Mine[v])) slots.Add(i);
+            for (int i = 0; i < mesh.subMeshCount; i++) if (KSTouchBuilder.Faces(mesh, i).Any(v => side.Mine[v])) slots.Add(i);
             Object.DestroyImmediate(mesh);
             return slots;
         }

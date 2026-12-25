@@ -175,7 +175,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 if (pair)
                 {
                     // tights, trousers, a bolero: both sides in one piece of cloth, which would tear in the middle
-                    var of1 = KSSlidePieces.Islands(rest, mesh.triangles);
+                    var of1 = KSSlidePieces.Islands(rest, KSTouchBuilder.Faces(mesh));
                     var both = new Dictionary<int, Vector2>();
                     for (int v = 0; v < rest.Length; v++) { both.TryGetValue(of1[v], out var b); both[of1[v]] = b + new Vector2(weight[v, first], weight[v, first + 1]); }
                     if (both.Values.Any(b => b.x + b.y > (left + right) * 0.2f && Mathf.Min(b.x, b.y) > (b.x + b.y) * 0.1f))
@@ -189,7 +189,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 if (chosen != KSClothesSlide.Limb.Auto) wanted.Add(chosen == KSClothesSlide.Limb.LeftLeg || chosen == KSClothesSlide.Limb.LeftArm ? 0 : 1);
                 else if (pair) { wanted.Add(0); wanted.Add(1); }
                 else wanted.Add(left >= right ? 0 : 1);
-                var triangles = mesh.triangles;
+                var triangles = KSTouchBuilder.Faces(mesh);
                 foreach (int s in wanted)
                 {
                     var mine = new bool[rest.Length];
@@ -365,7 +365,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 w.Rest[i] = m.MultiplyPoint3x4(w.Shaped[i]);
                 w.RestNormals[i] = KSTouchShape.Unit(m.MultiplyVector(w.BaseNormals[i]));
             }
-            w.Triangles = mesh.triangles;
+            w.Triangles = KSTouchBuilder.Faces(mesh);
             return w;
         }
 
@@ -403,7 +403,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             int faces = 0;
             for (int sm = 0; sm < fine.Length; sm++)
             {
-                var t = mesh.GetTriangles(sm);
+                var t = KSTouchBuilder.Faces(mesh, sm);
                 fine[sm] = new List<(int, int, int, int)>(t.Length);
                 for (int f = 0; f + 2 < t.Length; f += 3) fine[sm].Add((f / 3, t[f], t[f + 1], t[f + 2]));
                 faces += t.Length / 3;
@@ -472,7 +472,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     big.SetBoneWeights(a, b);
                 big.bindposes = mesh.bindposes;
                 big.subMeshCount = mesh.subMeshCount;
-                for (int sm = 0; sm < mesh.subMeshCount; sm++) big.SetTriangles(mesh.GetTriangles(sm), sm, false);
+                for (int sm = 0; sm < mesh.subMeshCount; sm++) big.SetTriangles(KSTouchBuilder.Faces(mesh, sm), sm, false);
                 Vector3[] dv = new Vector3[n], dn = new Vector3[n], dt = new Vector3[n];
                 for (int shape = 0; shape < mesh.blendShapeCount; shape++)
                     for (int frame = 0; frame < mesh.GetBlendShapeFrameCount(shape); frame++)
@@ -1182,7 +1182,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var faceMover = new int[mesh0.subMeshCount][];
             for (int sm = 0; sm < mesh0.subMeshCount; sm++)
             {
-                var t = mesh0.GetTriangles(sm);
+                var t = KSTouchBuilder.Faces(mesh0, sm);
                 var of = faceMover[sm] = Enumerable.Repeat(-1, t.Length / 3).ToArray();
                 foreach (var x in w.Fine[sm]) of[x.parent] = Mathf.Max(of[x.parent], mover[x.a], mover[x.b], mover[x.c]);
                 // all of it on bones that stay the right ones: the face as worn slides by itself, there is nothing to swap
@@ -1191,7 +1191,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             }
             for (int sm = 0; sm < mesh0.subMeshCount; sm++)
             {
-                var t = mesh0.GetTriangles(sm);
+                var t = KSTouchBuilder.Faces(mesh0, sm);
                 var of = faceMover[sm];
                 var all = new List<int>(t.Length * 2);
                 // a face that stays needs its own corner where its neighbour goes in

@@ -174,7 +174,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 var o = toLocal.MultiplyPoint3x4(ray.origin);
                 var dir = toLocal.MultiplyVector(ray.direction);
                 var v = mesh.vertices;
-                var t = mesh.triangles;
+                var t = KSTouchBuilder.Faces(mesh);
                 for (int i = 0; i < t.Length; i += 3)
                 {
                     var a = v[t[i]]; var ab = v[t[i + 1]] - a; var ac = v[t[i + 2]] - a;

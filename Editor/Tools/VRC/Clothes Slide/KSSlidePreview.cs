@@ -50,7 +50,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             }
             finally { UnityEngine.Object.DestroyImmediate(inCopy.gameObject); }
             Report.Warnings.AddRange(_foldWarnings);
-            Report.Warnings.RemoveAll(w => w.StartsWith("No avatar descriptor", StringComparison.Ordinal));
+            string expected = KSSlideText.Say("No avatar descriptor: the slide meshes are built, but nothing drives them.");
+            Report.Warnings.RemoveAll(w => w == expected);
             foreach (var t in Copy.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags = HideFlags.DontSave | HideFlags.NotEditable;
             // shown even when a menu of the avatar has them off
             foreach (var item in Report.Items)

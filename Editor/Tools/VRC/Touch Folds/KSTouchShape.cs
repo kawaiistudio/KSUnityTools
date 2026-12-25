@@ -64,7 +64,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         /// or where nothing was found.</summary>
         internal static float[] Thickness(KSTouchBuilder.Skin skin, Mesh mesh, float size)
         {
-            var triangles = mesh.triangles;
+            var triangles = KSTouchBuilder.Faces(mesh);
             var id = Weld(skin.Rest, 1e-5f, out int count);
             var p = new Vector3[count];
             var n = new Vector3[count];
@@ -172,7 +172,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             var id = Weld(skin.Rest, 1e-5f, out int count);
             var parent = Enumerable.Range(0, count).ToArray();
             int Top(int a) { while (parent[a] != a) a = parent[a] = parent[parent[a]]; return a; }
-            var triangles = mesh.triangles;
+            var triangles = KSTouchBuilder.Faces(mesh);
             for (int i = 0; i + 2 < triangles.Length; i += 3)
             {
                 int a = Top(id[triangles[i]]);

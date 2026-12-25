@@ -160,6 +160,17 @@ namespace KawaiiStudio.VRC.TouchFolds
             return copy;
         }
 
+        /// <summary>The faces of a mesh. Unity logs an error when it is asked for those of lines or points (a glitter effect), so they are left out.</summary>
+        internal static int[] Faces(Mesh mesh)
+        {
+            for (int i = 0; i < mesh.subMeshCount; i++)
+                if (!HasFaces(mesh, i)) return Enumerable.Range(0, mesh.subMeshCount).SelectMany(x => Faces(mesh, x)).ToArray();
+            return mesh.triangles;
+        }
+
+        internal static int[] Faces(Mesh mesh, int slot) => HasFaces(mesh, slot) ? mesh.GetTriangles(slot) : new int[0];
+        private static bool HasFaces(Mesh mesh, int slot) => mesh.GetTopology(slot) == MeshTopology.Triangles || mesh.GetTopology(slot) == MeshTopology.Quads;
+
         internal static Skin ReadSkin(Renderer renderer, Mesh mesh, Skeleton sk)
         {
             var v = mesh.vertices;

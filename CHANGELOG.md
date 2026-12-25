@@ -2,6 +2,12 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.24.1]
+
+- **Clothes Slide, Skin Touch and Clothes Folds: no more red lines in the Console** ("Failed getting triangles. Submesh topology is lines
+  or points") on an avatar with a glitter or particle mesh. They were harmless: the slide and the touch were built all the same.
+- **Clothes Slide: the preview no longer shows "No avatar descriptor"** when Kawaii Studio is not in English.
+
 ## [3.24.0]
 
 **Clothes Slide: pull a stocking, a sleeve or a glove down by hand.** The window is in `Kawaii Studio > VRC > Clothes Slide`. Like
