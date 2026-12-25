@@ -124,6 +124,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             public KSClothesSlide.Limb Limb;
             public bool[] Mine;             // the vertices of this side's faces
+            /// <summary>From here down the limb the fabric is a wide cuff that keeps its shape. MaxValue: there is none.</summary>
+            public float Cuff = float.MaxValue;
+            public Flesh Flesh; public Profile Profile;        // the body under it, read once
             public string Suffix = "";
         }
 
@@ -141,6 +144,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             try
             {
                 var bones = garment.bones;
+                var regions = KSSlideRig.Of(sk).Regions;
                 var counts = mesh.GetBonesPerVertex();
                 var all = mesh.GetAllBoneWeights();
                 if (counts.Length != mesh.vertexCount) { why = "it is not skinned to bones"; return sides; }
@@ -151,7 +155,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     for (int j = 0; j < counts[v]; j++, k++)
                     {
                         var w = all[k];
-                        if (w.boneIndex >= bones.Length || bones[w.boneIndex] == null || !sk.Regions.TryGetValue(bones[w.boneIndex], out var r)) continue;
+                        if (w.boneIndex >= bones.Length || bones[w.boneIndex] == null || !regions.TryGetValue(bones[w.boneIndex], out var r)) continue;
                         total += w.weight;
                         int limb;
                         switch (r.region)
@@ -285,6 +289,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public Matrix4x4[] Own;                     // per vertex: mesh space -> avatar space, as it is skinned now
             public Vector3[] Shaped, Rest, BaseNormals, RestNormals;
             public float[] ShapeWeights;                // the garment's own blend shapes, as set in the scene
+            public float[] Keep;                        // per vertex: how much of it is on bones of its own that already are far down the limb
             public int[] Triangles;
             public void Dispose() { if (Mesh != null) UnityEngine.Object.DestroyImmediate(Mesh); }
         }
@@ -312,6 +317,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             // the garment's own blend shapes, as they are set
             w.Shaped = Shaped(mesh, garment, out w.ShapeWeights);
             w.BaseNormals = mesh.normals.Length == n ? mesh.normals : new Vector3[n];
+            var kept = KSSlideRig.Of(sk).Own;
+            var keeps = w.Bones.Select(b => b != null && kept.Contains(b)).ToArray();
+            w.Keep = new float[n];
             w.Start = new int[n]; w.Own = new Matrix4x4[n]; w.Rest = new Vector3[n]; w.RestNormals = new Vector3[n];
             for (int i = 0, k = 0; i < n; i++)
             {
@@ -323,7 +331,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     if (x.boneIndex >= pose.Length) continue;
                     Accumulate(ref m, pose[x.boneIndex], x.weight);
                     total += x.weight;
+                    if (keeps[x.boneIndex]) w.Keep[i] += x.weight;
                 }
+                w.Keep[i] = total < 0.001f ? 0f : w.Keep[i] / total;
                 if (total < 0.001f) m = sk.ToAvatar * w.MeshToWorld;
                 else for (int c = 0; c < 16; c++) m[c] /= total;
                 w.Own[i] = m;
@@ -338,7 +348,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         /// The same garment with enough points in the parts that slide to draw soft folds: edges longer than
         /// <paramref name="longest"/> are cut in two, again and again. The points it had come first and its own faces do not change.
         /// </summary>
-        internal static Worn Refine(Worn w, SkinnedMeshRenderer garment, List<Side> sides, KSTouchBuilder.Skeleton sk, float longest)
+        internal static Worn Refine(Worn w, SkinnedMeshRenderer garment, SkinnedMeshRenderer body, List<Side> sides, KSTouchBuilder.Skeleton sk, float longest)
         {
             const int MostFaces = 48000;
             var mesh = w.Mesh;
@@ -346,6 +356,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var parents = new List<(int a, int b)>();
             var middle = new Dictionary<(int, int), int>();
             var slides = new bool[w.N];
+            var direct = new bool[w.N].ToList();
+            foreach (var side in sides)
+                if (Build(sk, side.Limb) is Chain chain)
+                {
+                    FindCuff(w, body, chain, side, sk);
+                    for (int i = 0; i < w.N; i++) if (side.Mine[i] && w.Keep[i] > 0.999f && side.Cuff < float.MaxValue) { chain.Locate(w.Rest[i], out float at, out _, out _); direct[i] = at >= side.Cuff; }
+                }
             foreach (var side in sides) for (int i = 0; i < w.N; i++) slides[i] |= side.Mine[i];
             int Middle(int a, int b)
             {
@@ -354,6 +371,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 middle[key] = m = rest.Count;
                 rest.Add((rest[a] + rest[b]) * 0.5f);
                 parents.Add(key);
+                direct.Add(false);
                 return m;
             }
             var fine = new List<(int parent, int a, int b, int c)>[mesh.subMeshCount];
@@ -368,7 +386,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             for (int round = 0; round < 6 && faces < MostFaces; round++)
             {
                 bool any = false;
-                bool Long(int a, int b) => (rest[a] - rest[b]).sqrMagnitude > longest * longest;
+                bool Long(int a, int b) => !(direct[a] && direct[b]) && (rest[a] - rest[b]).sqrMagnitude > longest * longest;
                 for (int sm = 0; sm < fine.Length; sm++)
                 {
                     var next = new List<(int, int, int, int)>(fine[sm].Count * 2);
@@ -522,7 +540,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public Vector3[][] Positions;               // [step 1..K][vertex], avatar space; [0] is the rest
             public Vector3[][] Normals;
             public float[] S;                           // per vertex: where it is along the limb as worn
+            public float[] Moved;                       // per vertex: whether it ever moves, 0..1
             public float[] Share;                       // per vertex: how much the bands take over from its own weights
+            public bool[] Direct;                       // per vertex: on its own bones and never folded, the slide only moves it: nothing to swap
+            public float Pivot;                         // where the garment's own bones start
             public float[] Slice;                       // per vertex: where it is among the bands (j + how far to j + 1)
             public Band[] Bands;
             public float Joint;                         // how thick the limb is at the knee or the elbow
@@ -530,9 +551,11 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public Vector3 HandleRest, HandleAlong;
             public Transform HandleBone;
             public readonly List<string> Warnings = new List<string>();
+            /// <summary>The body's shapes that take skin away under this garment, and from what part of the slide on that skin shows.</summary>
+            public readonly List<(string shape, float from)> Bare = new List<(string, float)>();
         }
 
-        private sealed class Flesh
+        internal sealed class Flesh
         {
             public Vector3[] Rest, Normals;
             public float[] Belongs, S;
@@ -720,6 +743,49 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return r;
         }
 
+        /// <summary>From where down to its end the fabric hangs round the limb without gripping it: the wide cuff of a sleeve. Nothing
+        /// holds it, so it is pushed along instead of bunching. MaxValue for a garment that fits the limb down to its end.</summary>
+        private static float Loose(float[] s, float[] above, bool[] mine, float[] hangs, float top, float bottom, float size)
+        {
+            float step = 0.02f * size;
+            int bins = Mathf.CeilToInt((bottom - top) / step);
+            if (bins < 4) return float.MaxValue;
+            var found = Enumerable.Range(0, bins).Select(_ => new List<float>()).ToArray();
+            for (int i = 0; i < s.Length; i++)
+                if (mine[i] && s[i] >= top && s[i] < bottom && (hangs == null || hangs[i] == float.MaxValue)) found[Mathf.Min((int)((s[i] - top) / step), bins - 1)].Add(above[i]);
+            int from = bins;
+            for (int b = bins - 1; b >= 0; b--)
+            {
+                if (found[b].Count < 4) continue;                       // long faces: no point there says nothing
+                found[b].Sort();
+                if (found[b][found[b].Count / 2] < 0.022f * size) break;
+                from = b;
+            }
+            if (bottom - (top + from * step) < 0.05f * size) return float.MaxValue;
+            // wide fabric gathers too, under the hand: its lower part is what goes along untouched
+            return Mathf.Max(top + from * step, top + 0.08f * size, bottom - (bottom - top) * 0.4f);
+        }
+
+        /// <summary>Reads the body under one side of a garment, and where its wide cuff starts.</summary>
+        private static void FindCuff(Worn w, SkinnedMeshRenderer body, Chain chain, Side side, KSTouchBuilder.Skeleton sk)
+        {
+            float size = sk.Size; int n = w.N;
+            side.Flesh = ReadBody(body, sk, chain);
+            side.Profile = Measure(chain, side.Flesh.Rest, side.Flesh.Belongs, size);
+            var s = new float[n]; var above = new float[n];
+            for (int i = 0; i < n; i++) { chain.Locate(w.Rest[i], out s[i], out float r, out float a); above[i] = r - side.Profile.At(s[i], a); }
+            var sorted = Enumerable.Range(0, n).Where(i => side.Mine[i]).Select(i => s[i]).OrderBy(x => x).ToArray();
+            if (sorted.Length < 3) return;
+            Ends(sorted, out float top, out float bottom);
+            var links = Links(w, side.Mine, out var same);
+            side.Cuff = Loose(s, above, side.Mine, Hangs(w, side.Mine, s, links, same, Mathf.Max(Mathf.Min(bottom, chain.End) - top, 0.02f * size)), top, bottom, size);
+        }
+
+        private static void Ends(float[] sorted, out float top, out float bottom)
+        {
+            top = sorted[(int)(sorted.Length * 0.02f)]; bottom = sorted[Mathf.Min(sorted.Length - 1, (int)(sorted.Length * 0.98f))];
+        }
+
         private static float[] Even(float[] v, List<int>[] links, int[] same)
         {
             var r = new float[v.Length];
@@ -746,7 +812,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             for (int f = 0; f + 2 < w.Triangles.Length; f += 3)
             {
                 int a = w.Triangles[f], b = w.Triangles[f + 1], c = w.Triangles[f + 2];
-                if (plan.Share[a] > 0f || plan.Share[b] > 0f || plan.Share[c] > 0f) faces.Add((a, b, c));
+                if (plan.Moved[a] > 0f || plan.Moved[b] > 0f || plan.Moved[c] > 0f) faces.Add((a, b, c));
             }
             Vector3 Need(Vector3 p)
             {
@@ -793,27 +859,39 @@ namespace KawaiiStudio.VRC.ClothesSlide
             int n = w.N;
             var mine = side.Mine;
             var plan = new Plan { Side = side, Chain = chain };
-            var flesh = ReadBody(body, sk, chain);
-            var profile = Measure(chain, flesh.Rest, flesh.Belongs, size);
+            if (side.Flesh == null) FindCuff(w, body, chain, side, sk);
+            var flesh = side.Flesh; var profile = side.Profile;
 
             var S = plan.S = new float[n]; var Rad = new float[n]; var Ang = new float[n];
             for (int i = 0; i < n; i++) chain.Locate(w.Rest[i], out S[i], out Rad[i], out Ang[i]);
             var sorted = Enumerable.Range(0, n).Where(i => mine[i]).Select(i => S[i]).OrderBy(x => x).ToArray();
             if (sorted.Length < 3) throw new InvalidOperationException("no face of the mesh is on this limb");
-            float top = sorted[(int)(sorted.Length * 0.02f)], bottom = sorted[Mathf.Min(sorted.Length - 1, (int)(sorted.Length * 0.98f))];
+            Ends(sorted, out float top, out float bottom);
             // the fabric gathers at the wrist or the ankle: what is on the hand or the foot stays there
             float end = chain.End;
+            var links = Links(w, mine, out var same);
+            var hangs = Hangs(w, mine, S, links, same, Mathf.Max(Mathf.Min(bottom, end) - top, 0.02f * size));
+            var rise = new float[n];
+            for (int i = 0; i < n; i++) if (mine[i]) rise[i] = Rad[i] - profile.At(S[i], Ang[i]);
+            float loose = side.Cuff;
+            bool free = loose < float.MaxValue;
             // the foot starts higher in front of the leg than at the heel: the fabric holds on where it starts, all round
-            var holds = Holds(S, Ang, mine, end, top, size);
+            var holds = free ? null : Holds(S, Ang, mine, end, top, size);
             float EndAt(float angle) => holds == null ? end : Around(holds, angle);
-            float low = Mathf.Min(bottom, end);
+            float low = free ? loose : Mathf.Min(bottom, end);
             float length = Mathf.Max(low - top, 0.02f * size);
-            // folds are as big as the limb is thick
+            // folds are as big as the limb is thick, or as the sleeve is wide
             float thick = Enumerable.Range(0, 8).Average(k => Enumerable.Range(0, 16).Average(a => profile.At(Mathf.Lerp(top, low, (k + 0.5f) / 8f), a * Mathf.PI / 8f)));
+            if (free)
+            {
+                var wide = Enumerable.Range(0, n).Where(i => mine[i] && S[i] > top && S[i] < low && (hangs == null || hangs[i] == float.MaxValue)).Select(i => rise[i]).OrderBy(x => x).ToArray();
+                if (wide.Length > 0) thick += Mathf.Max(wide[wide.Length / 2], 0f);
+            }
             float scale = Mathf.Clamp(thick / KSSlideCloth.Radius, 0.2f, 3f);
             var cloth = KSSlideCloth.For(g.fabric);
-            // it can be pulled until the bunch stands on the wrist or the ankle
+            // it can be pulled until the bunch stands on the wrist or the ankle; a loose cuff, until it is a little over half way down the hand
             float whole = (holds == null ? end : Mathf.Lerp(holds.Min(), end, 0.35f)) - top, room = 0f;
+            if (free) whole = Mathf.Min(whole, length + Mathf.Max(end + (chain.Length - end) * 0.55f - bottom, 0f));
             for (int i = 0; i < 40; i++) { float next = whole * (i + 1) / 41f; if (next + Mathf.Max(new KSSlidePull(cloth, scale, next).Length, 0.03f * size) > whole) break; room = next; }
             float distance = room * Mathf.Clamp(g.distance, 0.2f, 1f);
             plan.Top = top; plan.Bottom = bottom; plan.Distance = distance;
@@ -821,8 +899,12 @@ namespace KawaiiStudio.VRC.ClothesSlide
             if (room < 0.03f * size) plan.Warnings.Add("it sits at the wrist or the ankle already, there is almost nowhere to slide.");
 
             foreach (var kv in flesh.Hidden)
-                if (kv.Value.Count(x => x > top && x < top + distance) >= 6)
-                    plan.Warnings.Add($"the body's shape \"{kv.Key}\" is on: it hides the skin that shows once the garment has slid.");
+            {
+                var under = kv.Value.Where(x => x > top).OrderBy(x => x).ToArray();
+                if (under.Length < 6 || under[5] > top + distance) continue;
+                // just before the edge of the garment gets there: what is still covered stays as the avatar's maker wanted it
+                plan.Bare.Add((kv.Key, Mathf.Clamp((under[0] - 0.02f * size - top) / Mathf.Max(distance, 1e-4f), 0.02f, 0.98f)));
+            }
 
             int K = plan.Steps = Mathf.Clamp(g.steps, 3, 12);
             float gapMin = g.gap * 0.001f * size;
@@ -831,9 +913,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             float around = chain.Side * 2.4f + (int)chain.Limb * 0.9f;
             float To(float s, int k)
             {
-                if (s >= low || s < top) return s < top ? s + distance * k / K : s;
+                if (s < top || (s >= low && !free)) return s < top ? s + distance * k / K : s;
                 float sum = 0f;
-                for (int a = 0; a < 8; a++) sum += pulls[k].At(s - top, low - top, a * Mathf.PI / 4f).x;
+                for (int a = 0; a < 8; a++) sum += pulls[k].At(s - top, low - top, a * Mathf.PI / 4f, free).x;
                 return top + sum / 8f;
             }
 
@@ -842,14 +924,33 @@ namespace KawaiiStudio.VRC.ClothesSlide
             plan.Positions[0] = w.Rest; plan.Normals[0] = w.RestNormals;
             var grid = new Grid(0.02f * size);
             for (int i = 0; i < flesh.Rest.Length; i++) if (flesh.Belongs[i] > 0.3f || (flesh.Rest[i] - chain.Points[2]).magnitude < 0.15f * size) grid.Add(flesh.Rest[i], i);
-            plan.Share = new float[n];
-            var links = Links(w, mine, out var same);
+            plan.Moved = new float[n];
+            // a wide cuff keeps its own shape, and so does a frill that stands off the sleeve: 1 where it is only carried along
+            var asIs = new float[n];
+            // the elastic at the top and what is sewn on it: carried as they are too, but they widen with the arm, all together
+            var elastic = new float[n];
+            float ring = cloth.Hem * scale;
+            if (free)
+            {
+                var stands = new Dictionary<float, List<float>>();
+                if (hangs != null) for (int i = 0; i < n; i++) if (hangs[i] < float.MaxValue) { if (!stands.TryGetValue(hangs[i], out var list)) stands[hangs[i]] = list = new List<float>(); list.Add(rise[i]); }
+                var off = new HashSet<float>(stands.Where(x => x.Value.Count >= 40 && x.Value.OrderBy(y => y).ElementAt(x.Value.Count / 2) > 0.022f * size).Select(x => x.Key));
+                for (int i = 0; i < n; i++)
+                {
+                    if (!mine[i]) continue;
+                    bool piece = hangs != null && hangs[i] < float.MaxValue;
+                    float x = Mathf.Clamp01(((piece ? hangs[i] : S[i]) - low) / (0.03f * size) + 1f);
+                    asIs[i] = piece && off.Contains(hangs[i]) ? 1f : x * x * (3f - 2f * x);
+                    if (piece ? hangs[i] >= top + ring : asIs[i] > 0f) continue;
+                    float edge = piece ? 1f : Mathf.Clamp01(1f - (S[i] - top - ring) / (0.02f * size));
+                    elastic[i] = edge * edge * (3f - 2f * edge);
+                    asIs[i] = Mathf.Max(asIs[i], elastic[i]);
+                }
+            }
             var moves = new float[K + 1][];
             // how far the fabric is from the skin, without the odd point that stands out: it would travel as a spike
             var calm = new float[n];
-            for (int i = 0; i < n; i++) if (mine[i]) calm[i] = Rad[i] - profile.At(S[i], Ang[i]);
-            var hangs = Hangs(w, mine, S, links, same, length);
-            for (int i = 0; i < n; i++) if (hangs != null && hangs[i] < float.MaxValue) calm[i] = Rad[i] - profile.At(S[i], Ang[i]);
+            for (int i = 0; i < n; i++) if (mine[i] || (hangs != null && hangs[i] < float.MaxValue)) calm[i] = Rad[i] - profile.At(S[i], Ang[i]);
             var plain = calm;
             for (int pass = 0; pass < 4; pass++) calm = Even(calm, links, same);
             if (hangs != null) for (int i = 0; i < n; i++) if (hangs[i] < float.MaxValue) calm[i] = plain[i];
@@ -857,7 +958,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             var stays = new bool[n];
             for (int i = 0; i < n; i++)
             {
-                stays[i] = !mine[i] || S[i] >= Mathf.Min(EndAt(Ang[i]), low);
+                stays[i] = !mine[i] || (!free && S[i] >= Mathf.Min(EndAt(Ang[i]), low));
                 if (i >= w.First) { var (a, b) = w.Between[i - w.First]; stays[i] |= stays[a] && stays[b]; }
             }
             for (int k = 1; k <= K; k++)
@@ -870,23 +971,31 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     if (stays[i]) continue;
                     // what stands above the edge (a scallop, a bow) goes with it
                     float over = Mathf.Min(S[i] - top, 0f);
-                    var v = pulls[k].At(S[i] - top - over, here - top, Ang[i] + around);
+                    var v = pulls[k].At(S[i] - top - over, here - top, Ang[i] + around, free);
                     if (hangs != null && hangs[i] < float.MaxValue)
                     {
                         // a chain, a bow, a gem: it hangs from its own highest point, as it is, over the folds
-                        float from = Mathf.Max(hangs[i] - top, 0f), at = pulls[k].At(from, low - top, 0f).x - from + S[i] - top - over;
+                        float from = Mathf.Max(hangs[i] - top, 0f), at = pulls[k].At(from, low - top, 0f, free).x - from + S[i] - top - over;
                         float most = 0f;
-                        for (int x = -2; x <= 2; x++) most = Mathf.Max(most, pulls[k].Out(at + x * 0.006f * size, here - top, Ang[i] + around));
+                        for (int x = -2; x <= 2; x++) most = Mathf.Max(most, pulls[k].Out(at + x * 0.006f * size, here - top, Ang[i] + around, free));
                         v = new Vector2(at, most);
                     }
                     float s = top + v.x + over;
                     float m = moved[i] = Mathf.Clamp01((Mathf.Abs(s - S[i]) + v.y) / (0.02f * size));
-                    plan.Share[i] = Mathf.Max(plan.Share[i], m);
+                    plan.Moved[i] = Mathf.Max(plan.Moved[i], m);
                     if (m <= 0f) continue;
                     float above = Mathf.Lerp(Rad[i] - profile.At(S[i], Ang[i]), calm[i], m);
                     float radius = profile.At(s, Ang[i]) + Mathf.Lerp(above, Mathf.Max(above, gapMin), m) + v.y * g.bunching;
                     var left = w.Rest[i] - chain.At(S[i], Ang[i], Rad[i]);        // what the line and the angle do not say, near a joint
                     pos[i] = chain.At(s, Ang[i], Mathf.Max(radius, 0f)) + left * (1f - m);
+                    if (asIs[i] <= 0f) continue;
+                    var carried = w.Rest[i] + chain.At(s, 0f, 0f) - chain.At(S[i], 0f, 0f);
+                    if (elastic[i] > 0f)
+                    {
+                        float wider = profile.At(top + ring * 0.5f + distance * k / K, Ang[i]) - profile.At(top + ring * 0.5f, Ang[i]);
+                        carried += (chain.At(s, Ang[i], 1f) - chain.At(s, 0f, 0f)) * wider * elastic[i];
+                    }
+                    pos[i] = Vector3.Lerp(pos[i], carried, asIs[i]);
                 }
             }
             // fabric packed tight: its rows stay in order, one under the other
@@ -903,7 +1012,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                         if (S[i] - top < 0.012f * size) continue;
                         var sum = Vector3.zero;
                         foreach (int j in links[i]) sum += p[j];
-                        r[i] = Vector3.Lerp(p[i], sum / links[i].Count, by * moves[k][i]);
+                        r[i] = Vector3.Lerp(p[i], sum / links[i].Count, by * moves[k][i] * (1f - asIs[i]));
                     }
                     for (int i = 0; i < n; i++) p[i] = moves[k][i] > 0f ? r[same[i]] : p[i];
                 }
@@ -912,7 +1021,17 @@ namespace KawaiiStudio.VRC.ClothesSlide
             for (int k = 1; k <= K; k++)
                 for (int i = 0; i < n; i++)
                     if (same[i] != i) { moves[k][i] = moves[k][same[i]]; plan.Positions[k][i] = plan.Positions[k][same[i]]; }
-            for (int i = 0; i < n; i++) if (same[i] != i) plan.Share[i] = plan.Share[same[i]];
+            for (int i = 0; i < n; i++) if (same[i] != i) plan.Moved[i] = plan.Moved[same[i]];
+            // what already has bones of its own down there keeps them
+            plan.Share = new float[n];
+            plan.Direct = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                plan.Share[i] = w.Keep[i] > 0.999f ? 0f : plan.Moved[i] * (1f - w.Keep[i]);
+                plan.Direct[i] = free && mine[i] && w.Keep[i] > 0.999f && S[i] >= low;
+            }
+            plan.Pivot = float.MaxValue;
+            for (int i = 0; i < n; i++) if (mine[i] && w.Keep[i] > 0.5f) plan.Pivot = Mathf.Min(plan.Pivot, S[i]);
             Relax(0.5f); Relax(0.5f);
             Out(plan, w, mine, moves, flesh, grid, gapMin, size, same);
             Relax(0.25f);
@@ -932,14 +1051,16 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 var normals = plan.Normals[k] = new Vector3[n];
                 for (int i = 0; i < n; i++)
                 {
-                    var at = KSTouchShape.Unit(Vector3.Lerp(w.RestNormals[i], even[same[i]], moves[k][i]));
+                    var at = KSTouchShape.Unit(Vector3.Lerp(w.RestNormals[i], even[same[i]], moves[k][i] * (1f - asIs[i])));
                     normals[i] = at == Vector3.zero ? w.RestNormals[i] : at;
                 }
             }
 
             // the bands: slices of the garment from its upper edge to the wrist or ankle
-            int J = Mathf.Clamp(Mathf.CeilToInt((end - top) / (0.035f * size)) + 1, 3, 16);
-            float spacing = Mathf.Max(end - top, 0.02f * size) / (J - 1);
+            float last = end;
+            if (w.Keep.Any(x => x > 0f)) { last = top; for (int i = 0; i < n; i++) if (plan.Share[i] > 0f) last = Mathf.Max(last, S[i]); last = Mathf.Min(last, end); }
+            int J = Mathf.Clamp(Mathf.CeilToInt((last - top) / (0.035f * size)) + 1, 3, 16);
+            float spacing = Mathf.Max(last - top, 0.02f * size) / (J - 1);
             plan.Slice = new float[n];
             for (int i = 0; i < n; i++) plan.Slice[i] = Mathf.Clamp((S[i] - top) / spacing, 0f, J - 1);
             plan.Sources = new[] { chain.Bones[0].parent, chain.Bones[0], chain.Bones[1], chain.Bones[2] };
@@ -986,6 +1107,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
             return chain.At(s, 0f, 0f) + (leg ? Vector3.forward : Vector3.back) * plan.Joint * 0.45f * near * near * (3f - 2f * near);
         }
 
+        /// <summary>The same for one vertex. On bones that swing, it is folded where they turn: nothing of it comes out of the limb.</summary>
+        private static Vector3 Inside(Plan plan, int v, Worn w) => Inside(plan, w.Keep[v] > 0f ? Mathf.Lerp(plan.S[v], Mathf.Min(plan.S[v], plan.Pivot), w.Keep[v]) : plan.S[v]);
+
         /// <summary>The name of the blend shape of a side at a step.</summary>
         internal static string Shape(Plan plan, int step) => "KS_Slide_" + plan.Side.Suffix + step;
         /// <summary>The shape that swaps the fabric as worn for the fabric that slides.</summary>
@@ -1013,7 +1137,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             for (int b = 0; b < bones.Length; b++) pose[b] = bones[b] != null ? sk.ToAvatar * bones[b].localToWorldMatrix * binds[b] : sk.ToAvatar * w.MeshToWorld;
 
             // which faces move, and with which side
-            int Mover(int v) { for (int p = 0; p < plans.Count; p++) if (plans[p].Side.Mine[v] && plans[p].Share[v] > 0f) return p; return -1; }
+            int Mover(int v) { for (int p = 0; p < plans.Count; p++) if (plans[p].Side.Mine[v] && plans[p].Moved[v] > 0f) return p; return -1; }
             var mover = new int[w.N];
             for (int i = 0; i < w.N; i++) mover[i] = Mover(i);
             var source = Enumerable.Range(0, n).ToList();         // new vertex -> the garment's vertex it comes from
@@ -1036,6 +1160,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 var t = mesh0.GetTriangles(sm);
                 var of = faceMover[sm] = Enumerable.Repeat(-1, t.Length / 3).ToArray();
                 foreach (var x in w.Fine[sm]) of[x.parent] = Mathf.Max(of[x.parent], mover[x.a], mover[x.b], mover[x.c]);
+                // all of it on bones that stay the right ones: the face as worn slides by itself, there is nothing to swap
+                for (int f = 0; f < of.Length; f++) if (of[f] >= 0) { var free = plans[of[f]].Direct; if (free[t[f * 3]] && free[t[f * 3 + 1]] && free[t[f * 3 + 2]]) of[f] = -1; }
                 for (int f = 0; f < of.Length; f++) if (of[f] >= 0) for (int c = 0; c < 3; c++) folds[t[f * 3 + c]] = of[f] + 1;
             }
             for (int sm = 0; sm < mesh0.subMeshCount; sm++)
@@ -1101,7 +1227,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 vertices[v] = baseVertices[i]; normals[v] = w.BaseNormals[i];
                 if (p >= 0)
                 {
-                    var axis = inverse[v].MultiplyPoint3x4(Inside(plans[p], plans[p].S[i]));
+                    var axis = inverse[v].MultiplyPoint3x4(Inside(plans[p], i, w));
                     home[v] = inverse[v].MultiplyPoint3x4(w.Rest[i]);
                     vertices[v] = axis - (w.Shaped[i] - baseVertices[i]);          // the garment's own shapes add to it
                     normals[v] = KSTouchShape.Unit(inverse[v].MultiplyVector(w.RestNormals[i]));
@@ -1110,7 +1236,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 else if (v < n && folds[i] > 0)
                 {
                     var plan = plans[folds[i] - 1];
-                    swaps[folds[i] - 1][v] = inverse[v].MultiplyPoint3x4(Inside(plan, plan.S[i])) - w.Shaped[i];
+                    swaps[folds[i] - 1][v] = inverse[v].MultiplyPoint3x4(Inside(plan, i, w)) - w.Shaped[i];
                 }
             }
 
@@ -1152,9 +1278,15 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 for (int k = 1; k <= plans[p].Steps; k++)
                 {
                     var delta = new Vector3[total]; var turned = new Vector3[total];
-                    for (int v = n; v < total; v++)
+                    for (int v = 0; v < total; v++)
                     {
-                        if (side[v] != p || plans[p].Share[source[v]] <= 0f) continue;
+                        int i = source[v];
+                        if (side[v] < 0 && mover[i] == p && plans[p].Direct[i] && (v >= n || folds[i] == 0))
+                        {
+                            delta[v] = inverse[v].MultiplyPoint3x4(plans[p].Positions[k][i]) - w.Shaped[i];
+                            turned[v] = KSTouchShape.Unit(inverse[v].MultiplyVector(plans[p].Normals[k][i])) - normals[v];
+                        }
+                        if (side[v] != p || plans[p].Moved[i] <= 0f) continue;
                         delta[v] = inverse[v].MultiplyPoint3x4(plans[p].Positions[k][source[v]]) - home[v];
                         turned[v] = KSTouchShape.Unit(inverse[v].MultiplyVector(plans[p].Normals[k][source[v]])) - normals[v];
                     }

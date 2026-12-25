@@ -123,11 +123,12 @@
 - **Real fabric**: the folds come from a cloth simulation. The fabric bunches in soft rolls under the hand, and the rest of the garment stays smooth and in place until the roll reaches it. Thin, soft or thick
 - **It finds the garments by their shape**, whatever their name, and fits the folds to your own body and clothes: nothing to draw, no blend shape to make
 - The fabric stays outside the skin, stops at the wrist or the ankle, and **follows the knee and the elbow** when they bend. Chains, gems and bows hang over the folds
+- **Wide sleeves**: the narrow part gathers under the frill, the wide cuff keeps its shape and still swings. Skin the avatar hides under the garment comes back when it is uncovered
 - It follows the hand, can be left where you want (PhysBone posing), and goes back when you let go. Other players can pull it too, or not
 - Not pulled, the garment has **exactly the shape it had**. It keeps its renderer and its material slots, so the avatar's own toggles, colours and effects still work
 - One menu switch per garment, added to the uploaded copy only. No synced parameter for the slide itself
 - For sleeves, gloves, socks and stockings: garments stay on, and tops, skirts and trousers are left alone
-- PC only. It adds triangles to the garment (about 10,000 for a long stocking). Does not work together with KS Anti-Rip yet: a protected avatar is uploaded protected, without the slide
+- PC only. It adds triangles to the garment (about 10,000 for a long stocking, more for a detailed sleeve). Does not work together with KS Anti-Rip yet: a protected avatar is uploaded protected, without the slide
 
 ---
 

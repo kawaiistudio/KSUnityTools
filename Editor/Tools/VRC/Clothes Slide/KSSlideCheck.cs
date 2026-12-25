@@ -35,7 +35,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     try
                     {
                         sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
-                        worn = KSSlideGeometry.Refine(worn, g.renderer, sides, sk, KSSlideBuilder.Longest * sk.Size);
+                        worn = KSSlideGeometry.Refine(worn, g.renderer, s.body, sides, sk, KSSlideBuilder.Longest * sk.Size);
                         faces += worn.Fine.Sum(x => x.Count);
                         foreach (var side in sides)
                         {

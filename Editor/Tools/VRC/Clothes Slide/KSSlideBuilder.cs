@@ -20,7 +20,17 @@ namespace KawaiiStudio.VRC.ClothesSlide
         public readonly List<string> Warnings = new List<string>();
         public readonly List<string> Built = new List<string>();
         public readonly List<Item> Items = new List<Item>();
+        public readonly List<Bare> Skin = new List<Bare>();
         public int Bands, ParameterBits;
+
+        /// <summary>A shape of the body that takes away the skin under the clothes. It lets go while the skin shows.</summary>
+        internal sealed class Bare
+        {
+            public SkinnedMeshRenderer Body;
+            public string Shape;
+            public float Worn;
+            public readonly List<(Item item, Side side, float from)> When = new List<(Item, Side, float)>();
+        }
 
         internal sealed class Item
         {
@@ -38,6 +48,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
             public Transform[] Bands;
             public Transform[][] Anchors;       // per band, the places on the bones it follows
             public int[][] Used;                // per band, which of the plan's sources each anchor is
+            public float Shown;                 // where the preview has it, 0..1
+            public readonly List<Bare> Skin = new List<Bare>();
         }
     }
 
@@ -85,7 +97,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             try
             {
                 sides = KSSlideGeometry.Keep(worn, sides, g.limb, sk);
-                worn = KSSlideGeometry.Refine(worn, g.renderer, sides, sk, Longest * sk.Size);
+                worn = KSSlideGeometry.Refine(worn, g.renderer, body, sides, sk, Longest * sk.Size);
                 var plans = new List<KSSlideGeometry.Plan>();
                 foreach (var side in sides)
                 {
@@ -104,6 +116,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     Bands(avatar, side, toWorld);
                     item.Sides.Add(side);
                     report.Bands += plan.Bands.Length;
+                    foreach (var (shape, from) in plan.Bare)
+                    {
+                        var bare = report.Skin.FirstOrDefault(x => x.Shape == shape);
+                        if (bare == null) report.Skin.Add(bare = new KSSlideReport.Bare { Body = body, Shape = shape, Worn = body.GetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex(shape)) });
+                        bare.When.Add((item, side, from));
+                        side.Skin.Add(bare);
+                    }
                     foreach (string w in plan.Warnings) report.Warnings.Add($"{g.renderer.name}: {w}");
                 }
 
@@ -197,6 +216,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
             r.SetBlendShapeWeight(swap, t >= KSSlideGeometry.Begin ? 100f : 0f);
             for (int k = 1; k <= side.Plan.Steps; k++) r.SetBlendShapeWeight(swap + k, KSSlideGeometry.Weight(t, side.Plan.Steps, k));
             Solve(side, t);
+            side.Shown = t;
+            // the skin a garment has uncovered is there
+            foreach (var bare in side.Skin)
+                bare.Body.SetBlendShapeWeight(bare.Body.sharedMesh.GetBlendShapeIndex(bare.Shape), bare.When.Any(x => x.side.Shown > x.from) ? 0f : bare.Worn);
         }
 
         /// <summary>What the hand grabs. It lives under the garment, so a garment that is switched off cannot be grabbed, and it
@@ -311,6 +334,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                     SideLayer(avatar, fx, item, side, on, writeDefaults);
                 }
             }
+            foreach (var bare in report.Skin) SkinLayer(avatar, fx, bare, menu != null, writeDefaults);
             if (menu != null) AttachMenu(descriptor, menu, keep, report);
             if (parameters != null)
             {
@@ -385,6 +409,38 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 Go(c, slide, off, (AnimatorConditionMode.IfNot, 0f, onParam));
                 Go(c, off, slide, (AnimatorConditionMode.If, 0f, onParam));
             }
+            c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
+        }
+
+        /// <summary>The layer of one body shape: off while a garment is past the skin it hides. The rest of the time, whatever the avatar's
+        /// own layers say of it, or its value in the scene when none does.</summary>
+        private static void SkinLayer(GameObject avatar, AnimatorController c, KSSlideReport.Bare bare, bool menu, bool writeDefaults)
+        {
+            var binding = EditorCurveBinding.FloatCurve(Path(bare.Body.transform, avatar.transform), typeof(SkinnedMeshRenderer), "blendShape." + bare.Shape);
+            bool driven = c.animationClips.Any(x => x != null && AnimationUtility.GetCurveBindings(x).Any(y => y.path == binding.path && y.propertyName == binding.propertyName));
+            string name = "KS Slide Skin " + bare.Shape;
+            var machine = Own(c, new AnimatorStateMachine { name = name });
+            AnimationClip Clip(string what, float? value)
+            {
+                var clip = new AnimationClip { name = name + what, frameRate = 60f };
+                if (value.HasValue) AnimationUtility.SetEditorCurve(clip, binding, Line(new[] { (0f, value.Value), (1f / 60f, value.Value) }));
+                return Own(c, clip);
+            }
+            var covered = State(c, machine, "covered", Clip("", driven ? (float?)null : bare.Worn), 1, writeDefaults && !driven);
+            var bareState = State(c, machine, "bare", Clip(" bare", 0f), 2, writeDefaults && !driven);
+            machine.defaultState = covered;
+            var back = new List<List<(AnimatorConditionMode, float, string)>> { new List<(AnimatorConditionMode, float, string)>() };
+            foreach (var (item, side, from) in bare.When)
+            {
+                string stretch = side.Parameter + "_Stretch", on = menu ? "KS_SlideOn_" + item.Key : null;
+                var past = (AnimatorConditionMode.Greater, from, stretch);
+                if (on != null) Go(c, covered, bareState, past, (AnimatorConditionMode.If, 0f, on)); else Go(c, covered, bareState, past);
+                // back when none of them is past it any more
+                var options = new List<(AnimatorConditionMode, float, string)> { (AnimatorConditionMode.Less, from, stretch) };
+                if (on != null) options.Add((AnimatorConditionMode.IfNot, 0f, on));
+                back = back.SelectMany(x => options.Select(y => x.Contains(y) ? x : x.Append(y).ToList())).ToList();
+            }
+            foreach (var way in back) Go(c, bareState, covered, way.ToArray());
             c.AddLayer(new AnimatorControllerLayer { name = name, stateMachine = machine, defaultWeight = 1f });
         }
 

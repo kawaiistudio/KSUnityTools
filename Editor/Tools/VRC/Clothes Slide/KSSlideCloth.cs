@@ -99,27 +99,31 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
         /// <param name="fromEdge">Along the fabric, metres.</param>
         /// <param name="length">Of the fabric, down to where it holds on.</param>
+        /// <param name="free">Nothing holds it there: once that length is in the bunch, what is below is pushed along as it is.</param>
         /// <returns>x: along the limb from where the edge was, y: how much further out.</returns>
-        internal Vector2 At(float fromEdge, float length, float angle)
+        internal Vector2 At(float fromEdge, float length, float angle, bool free = false)
         {
             if (_pulled <= 0f) return new Vector2(fromEdge, 0f);
             float hem = Mathf.Min(_hem, length * 0.3f), fabric = Mathf.Min(_fabric, length);
-            if (fromEdge >= fabric) return new Vector2(fromEdge, 0f);
-            float bottom = Mathf.Min(_pulled + Length, fabric), top = Mathf.Min(_pulled + hem, bottom);
-            // the hem follows the folds it stands on: a hand never pulls it quite straight
-            if (fromEdge <= hem) return new Vector2(_pulled + fromEdge + _cloth.At(_state, 0f, angle).x * (bottom - top), 0f);
+            float bottom = free ? _pulled + Length : Mathf.Min(_pulled + Length, fabric);
+            if (fromEdge >= fabric) return new Vector2(fromEdge + (free ? bottom - fabric : 0f), 0f);
+            float top = Mathf.Min(_pulled + hem, bottom);
+            // the hem follows the folds it stands on: a hand never pulls it quite straight. The elastic of a wide sleeve stays round
+            float edge = _cloth.At(_state, 0f, angle).x;
+            if (fromEdge <= hem) return new Vector2(_pulled + fromEdge + (free ? 0f : edge * (bottom - top)), 0f);
             var v = _cloth.At(_state, (fromEdge - hem) / Mathf.Max(fabric - hem, 1e-5f), angle);
+            if (free) v.x = Mathf.Max(v.x - edge * Mathf.Clamp01(1f - (fromEdge - hem) / Mathf.Max((fabric - hem) * 0.15f, 1e-5f)), 0f);
             return new Vector2(Mathf.LerpUnclamped(top, bottom, v.x), v.y * _scale);
         }
 
         /// <summary>How far out the folds are at a place along the limb.</summary>
-        internal float Out(float along, float length, float angle)
+        internal float Out(float along, float length, float angle, bool free = false)
         {
-            float fabric = Mathf.Min(_fabric, length), bottom = Mathf.Min(_pulled + Length, fabric);
+            float fabric = Mathf.Min(_fabric, length), bottom = free ? _pulled + Length : Mathf.Min(_pulled + Length, fabric);
             if (_pulled <= 0f || along <= _pulled || along >= bottom) return 0f;
             float lo = _pulled, hi = fabric - 1e-5f; Vector2 v = Vector2.zero;
             lo = Mathf.Min(_hem, length * 0.3f);
-            for (int i = 0; i < 12; i++) { float mid = (lo + hi) * 0.5f; v = At(mid, length, angle); if (v.x < along) lo = mid; else hi = mid; }
+            for (int i = 0; i < 12; i++) { float mid = (lo + hi) * 0.5f; v = At(mid, length, angle, free); if (v.x < along) lo = mid; else hi = mid; }
             return v.y;
         }
     }

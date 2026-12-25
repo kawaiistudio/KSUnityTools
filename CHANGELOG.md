@@ -12,14 +12,17 @@ Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the c
 - **It fits any garment by itself.** Garments are found by their shape, not their name. The folds take the size of the leg
   or the arm, the fabric keeps outside the skin, and it stops at the wrist or the ankle. A stocking and a short sock in the
   same mesh each slide on their own leg.
+- **Wide sleeves too.** A sleeve with bones of its own, hung from the shoulder, is recognised as a sleeve. The narrow part gathers
+  under the frill; the wide cuff keeps its shape, swings as before, and is pushed a little over half way down the hand. When the
+  avatar uses a blend shape to hide the elbow or the knee under the garment, the skin comes back once it is uncovered.
 - **It follows the hand** through a PhysBone at the hem, stays where it is left, and goes back when it is let go. Small
   bones carry it along the thigh and the shin, so it follows a bent knee.
 - **Not pulled, it keeps its exact shape**, its renderer and its material slots, so toggles, colours and effects made for it
   still work. Clothes Folds is on for these garments by default: they crease at the knee and the elbow.
 - **Menu.** One switch per garment. When the first page of the avatar's menu is full, it goes into the last page or a new
   "More" page. The slide itself uses no synced parameter.
-- For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking). An avatar
-  protected by KS Anti-Rip is uploaded without the slide.
+- For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking, more for a
+  detailed sleeve). An avatar protected by KS Anti-Rip is uploaded without the slide.
 
 ## [3.23.1]
 
