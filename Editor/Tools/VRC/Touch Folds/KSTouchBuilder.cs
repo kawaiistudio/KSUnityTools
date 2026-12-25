@@ -141,6 +141,9 @@ namespace KawaiiStudio.VRC.TouchFolds
             public (float hand, float forearm, float[] region)[] Weights;       // region: index by (int)Region * 2 + side
         }
 
+        /// <summary>The channels written in each mesh made here, for the tools that rework it afterwards in the same upload.</summary>
+        internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Mesh, KSChannels> Baked = new System.Runtime.CompilerServices.ConditionalWeakTable<Mesh, KSChannels>();
+
         private static Mesh MeshOf(Renderer r) =>
             r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent(out MeshFilter f) ? f.sharedMesh : null;
 
@@ -398,6 +401,8 @@ namespace KawaiiStudio.VRC.TouchFolds
                 foreach (var l in KSTouchShape.Layers(skin, copy, done.Where(x => x.part.Renderer == kv.Key && x.part.Surface.touch).Select(x => x.part).ToList(), sk.Size)) layers[l.Key] = l.Value;
                 Bake(copy, skin, sk, channels, mask, folds, thick, detail, isProtected, settings);
                 keep(copy);
+                Baked.Remove(copy);
+                Baked.Add(copy, channels);
                 report.Made.Add(copy);
                 if (kv.Key is SkinnedMeshRenderer smr) smr.sharedMesh = copy; else kv.Key.GetComponent<MeshFilter>().sharedMesh = copy;
             }

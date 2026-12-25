@@ -29,8 +29,34 @@ namespace KawaiiStudio.VRC.TouchFolds
             if (avatarGameObject == null) return true;
             Notes.Remove(avatarGameObject.GetInstanceID());
             var c = avatarGameObject.GetComponent<KSTouchFolds>();
-            if (c != null && (c.skin || c.clothes)) Notes[avatarGameObject.GetInstanceID()] = Note(c);
+            var note = c != null && (c.skin || c.clothes) ? Note(c) : null;
+            var sliding = ClothesSlide.KSSlideFolds.Surfaces(avatarGameObject);
+            if (sliding.Count > 0) note = With(note, sliding);
+            if (note != null) Notes[avatarGameObject.GetInstanceID()] = note;
             return true;
+        }
+
+        /// <summary>The folds of the garments that slide, added to what the avatar asks for itself, or alone. A material that
+        /// already folds keeps its own look.</summary>
+        internal static Noted With(Noted note, List<KSTouchFolds.Surface> more)
+        {
+            if (note == null)
+            {
+                var holder = new GameObject("KS Folds settings") { hideFlags = HideFlags.HideAndDontSave };
+                var c = holder.AddComponent<KSTouchFolds>();
+                c.skin = false;
+                note = new Noted { Json = JsonUtility.ToJson(c) };
+                UnityEngine.Object.DestroyImmediate(holder);
+            }
+            foreach (var x in more)
+            {
+                var material = x.renderer.sharedMaterials[x.slot];
+                int at = note.Surfaces.FindIndex(y => y.renderer == x.renderer && y.slot == x.slot);
+                if (at < 0) note.Surfaces.Add((x.renderer, x.slot, material, x));
+                else if (!note.Surfaces[at].surface.folds)
+                    note.Surfaces[at] = (x.renderer, x.slot, material, new KSTouchFolds.Surface { renderer = x.renderer, slot = x.slot, material = material, touch = note.Surfaces[at].surface.touch, folds = true, fabric = x.fabric, custom = x.custom, mask = note.Surfaces[at].surface.mask });
+            }
+            return note;
         }
 
         internal static Noted Note(KSTouchFolds c)

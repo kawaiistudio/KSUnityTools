@@ -139,7 +139,10 @@ namespace KawaiiStudio.VRC.TouchFolds
             }
         }
 
-        private void Bones(string name, Transform root, Transform[] bones)
+        private void Bones(string name, Transform root, Transform[] bones) => WriteBones(_block, name, root, bones, ShowFolds);
+
+        /// <summary>Writes in a block what the contacts of the folds write in game.</summary>
+        internal static void WriteBones(MaterialPropertyBlock _block, string name, Transform root, Transform[] bones, bool ShowFolds)
         {
             var m = new Matrix4x4[9];
             var d = new Vector4[9];

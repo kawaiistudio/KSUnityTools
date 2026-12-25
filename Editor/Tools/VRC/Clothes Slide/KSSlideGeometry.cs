@@ -1,0 +1,1091 @@
+#if UNITY_2022_1_OR_NEWER
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Unity.Collections;
+using UnityEngine;
+using KawaiiStudio.VRC.TouchFolds;
+
+namespace KawaiiStudio.VRC.ClothesSlide
+{
+    /// <summary>
+    /// The shapes a sleeve or a stocking goes through as it is pushed towards the wrist or the ankle: each vertex moves along
+    /// the bones, keeps its place around the limb, stays outside the skin measured there, and takes the body's skinning where
+    /// it lands. What covers the hand or the foot stays where it is. Nothing is drawn by hand.
+    /// </summary>
+    internal static class KSSlideGeometry
+    {
+        // ------------------------------------------------------------------ the chain
+
+        /// <summary>The bones of one arm or leg, as a line through their joints, from the shoulder or the hip to the tip.</summary>
+        internal sealed class Chain
+        {
+            public KSClothesSlide.Limb Limb;
+            public int Side;                              // 0 left, 1 right
+            public Vector3[] Points;                      // avatar space, rest pose; the last one is the tip
+            public Transform[] Bones;                     // one per segment: Points[i] -> Points[i + 1]
+            public float[] S;                             // length along the line at each point
+            public Vector3[] U, N, B;                     // per segment: along, and two sideways directions carried along the line
+            public HashSet<Transform> Region = new HashSet<Transform>();      // every bone of the limb, twist bones included
+            public float Length => S[S.Length - 1];
+            public float End => S[Mathf.Min(2, S.Length - 1)];                // the wrist or the ankle: nothing goes further
+
+            /// <summary>Where <paramref name="p"/> stands along the line and around it.</summary>
+            public void Locate(Vector3 p, out float s, out float radius, out float angle)
+            {
+                int best = 0; float bestT = 0f, bestD = float.MaxValue;
+                for (int i = 0; i < Bones.Length; i++)
+                {
+                    var a = Points[i]; var ab = Points[i + 1] - a;
+                    float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(ab.sqrMagnitude, 1e-9f));
+                    float d = (p - (a + ab * t)).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = i; bestT = t; }
+                }
+                var q = Points[best] + (Points[best + 1] - Points[best]) * bestT;
+                s = S[best] + (S[best + 1] - S[best]) * bestT;
+                var r = p - q;
+                radius = r.magnitude;
+                angle = Mathf.Atan2(Vector3.Dot(r, B[best]), Vector3.Dot(r, N[best]));
+            }
+
+            public int Segment(float s)
+            {
+                for (int i = 0; i < Bones.Length; i++) if (s < S[i + 1]) return i;
+                return Bones.Length - 1;
+            }
+
+            /// <summary>The point of the line at <paramref name="s"/>, turned by <paramref name="angle"/> at <paramref name="radius"/>.</summary>
+            public Vector3 At(float s, float angle, float radius)
+            {
+                int i = Segment(s);
+                return Points[i] + U[i] * (s - S[i]) + (N[i] * Mathf.Cos(angle) + B[i] * Mathf.Sin(angle)) * radius;
+            }
+        }
+
+        internal static Chain Build(KSTouchBuilder.Skeleton sk, KSClothesSlide.Limb limb)
+        {
+            if (!sk.Humanoid || limb == KSClothesSlide.Limb.Auto) return null;
+            var animator = sk.Root.GetComponent<Animator>();
+            Transform Bone(HumanBodyBones b) => animator != null ? animator.GetBoneTransform(b) : null;
+            var c = new Chain { Limb = limb };
+            Transform[] bones;
+            Vector3 tip;
+            var regions = new List<KSTouchBuilder.Region>();
+            int i;
+            if (limb == KSClothesSlide.Limb.LeftLeg || limb == KSClothesSlide.Limb.RightLeg)
+            {
+                i = limb == KSClothesSlide.Limb.LeftLeg ? 0 : 1;
+                bones = new[] { sk.LegUpper[i], sk.LegLower[i], sk.Foot[i] };
+                var ankle = sk.At(sk.Foot[i]);
+                float shin = (ankle - sk.At(sk.LegLower[i])).magnitude;
+                var toes = Bone(i == 0 ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+                tip = toes != null ? sk.At(toes) + (sk.At(toes) - ankle).normalized * shin * 0.12f
+                                   : ankle + Vector3.forward * shin * 0.42f + Vector3.down * Mathf.Max(0f, ankle.y - 0.02f);
+                regions.AddRange(new[] { KSTouchBuilder.Region.LegUpper, KSTouchBuilder.Region.LegLower });
+            }
+            else
+            {
+                i = limb == KSClothesSlide.Limb.LeftArm ? 0 : 1;
+                bones = new[] { sk.ArmUpper[i], sk.ArmLower[i], sk.Hand[i] };
+                var wrist = sk.At(sk.Hand[i]);
+                float fore = (wrist - sk.At(sk.ArmLower[i])).magnitude;
+                var middle = Bone(i == 0 ? HumanBodyBones.LeftMiddleDistal : HumanBodyBones.RightMiddleDistal) ??
+                             Bone(i == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
+                tip = middle != null ? sk.At(middle) + (sk.At(middle) - wrist).normalized * fore * 0.1f
+                                     : wrist + (wrist - sk.At(sk.ArmLower[i])).normalized * fore * 0.7f;
+                regions.AddRange(new[] { KSTouchBuilder.Region.ArmUpper, KSTouchBuilder.Region.ArmLower, KSTouchBuilder.Region.Hand });
+            }
+            c.Side = i;
+            c.Bones = bones;
+            c.Points = bones.Select(sk.At).Concat(new[] { tip }).ToArray();
+            for (int k = 0; k < 3; k++) if ((c.Points[k + 1] - c.Points[k]).magnitude < 0.004f) return null;
+            c.S = new float[4]; c.U = new Vector3[3]; c.N = new Vector3[3]; c.B = new Vector3[3];
+            for (int k = 0; k < 3; k++)
+            {
+                var d = c.Points[k + 1] - c.Points[k];
+                c.S[k + 1] = c.S[k] + d.magnitude;
+                c.U[k] = d.normalized;
+            }
+            // a sideways direction that is the same all along: carried from one segment to the next by the turn between them
+            var first = Vector3.forward - c.U[0] * Vector3.Dot(Vector3.forward, c.U[0]);
+            if (first.sqrMagnitude < 1e-4f) first = Vector3.right - c.U[0] * Vector3.Dot(Vector3.right, c.U[0]);
+            c.N[0] = first.normalized;
+            for (int k = 1; k < 3; k++) c.N[k] = (Quaternion.FromToRotation(c.U[k - 1], c.U[k]) * c.N[k - 1]).normalized;
+            for (int k = 0; k < 3; k++) c.B[k] = Vector3.Cross(c.U[k], c.N[k]).normalized;
+            foreach (var kv in sk.Regions) if (regions.Contains(kv.Value.region) && kv.Value.side == c.Side) c.Region.Add(kv.Key);
+            foreach (var b in c.Bones) c.Region.Add(b);
+            return c;
+        }
+
+        // ------------------------------------------------------------------ which limb, or both
+
+        /// <summary>One arm or leg of a garment. A mesh with the pair of them has two sides.</summary>
+        internal sealed class Side
+        {
+            public KSClothesSlide.Limb Limb;
+            public bool[] Mine;             // the vertices of this side's faces
+            public string Suffix = "";
+        }
+
+        /// <summary>
+        /// The sides a garment slides along, from where its skin weights go. Nothing for a mesh that also covers the hips or
+        /// the chest, or arms and legs at once: this tool is for sleeves, gloves, socks and stockings.
+        /// </summary>
+        internal static List<Side> Sides(SkinnedMeshRenderer garment, KSTouchBuilder.Skeleton sk, KSClothesSlide.Limb chosen, out string why)
+        {
+            why = null;
+            var sides = new List<Side>();
+            if (!sk.Humanoid) { why = "the avatar has no humanoid rig"; return sides; }
+            if (garment == null || garment.sharedMesh == null) { why = "it has no mesh"; return sides; }
+            var mesh = KSTouchBuilder.Readable(garment.sharedMesh);
+            try
+            {
+                var bones = garment.bones;
+                var counts = mesh.GetBonesPerVertex();
+                var all = mesh.GetAllBoneWeights();
+                if (counts.Length != mesh.vertexCount) { why = "it is not skinned to bones"; return sides; }
+                var weight = new float[mesh.vertexCount, 4];      // left leg, right leg, left arm, right arm
+                var sum = new float[4];
+                float trunk = 0f, total = 0f;
+                for (int v = 0, k = 0; v < counts.Length; v++)
+                    for (int j = 0; j < counts[v]; j++, k++)
+                    {
+                        var w = all[k];
+                        if (w.boneIndex >= bones.Length || bones[w.boneIndex] == null || !sk.Regions.TryGetValue(bones[w.boneIndex], out var r)) continue;
+                        total += w.weight;
+                        int limb;
+                        switch (r.region)
+                        {
+                            case KSTouchBuilder.Region.LegUpper: case KSTouchBuilder.Region.LegLower: limb = r.side; break;
+                            case KSTouchBuilder.Region.ArmUpper: case KSTouchBuilder.Region.ArmLower: case KSTouchBuilder.Region.Hand: limb = 2 + r.side; break;
+                            default: trunk += w.weight; continue;
+                        }
+                        weight[v, limb] += w.weight;
+                        sum[limb] += w.weight;
+                    }
+                if (total <= 0f) { why = "its skin weights are on no bone of the body"; return sides; }
+                float legs = sum[0] + sum[1], arms = sum[2] + sum[3];
+                if (trunk > total * 0.25f) { why = "it covers the hips or the chest: Clothes Slide is only for sleeves, gloves, socks and stockings"; return sides; }
+                if (legs > total * 0.2f && arms > total * 0.2f) { why = "it covers arms and legs at once: split it into separate meshes"; return sides; }
+                bool isLeg = legs >= arms;
+                if (chosen != KSClothesSlide.Limb.Auto) isLeg = chosen == KSClothesSlide.Limb.LeftLeg || chosen == KSClothesSlide.Limb.RightLeg;
+                int first = isLeg ? 0 : 2;
+                float left = sum[first], right = sum[first + 1];
+                if (left + right <= 0f) { why = "it is not on the chosen limb"; return sides; }
+                // one side may be much shorter than the other: a stocking and a sock
+                bool pair = Mathf.Min(left, right) > (left + right) * 0.05f;
+
+                var rest = mesh.vertices;
+                var of = new int[rest.Length];
+                for (int v = 0; v < rest.Length; v++)
+                    of[v] = weight[v, first] == weight[v, first + 1] ? (rest[v].x <= 0f ? 0 : 1) : weight[v, first] > weight[v, first + 1] ? 0 : 1;
+
+                var wanted = new List<int>();
+                if (chosen != KSClothesSlide.Limb.Auto) wanted.Add(chosen == KSClothesSlide.Limb.LeftLeg || chosen == KSClothesSlide.Limb.LeftArm ? 0 : 1);
+                else if (pair) { wanted.Add(0); wanted.Add(1); }
+                else wanted.Add(left >= right ? 0 : 1);
+                var triangles = mesh.triangles;
+                foreach (int s in wanted)
+                {
+                    var mine = new bool[rest.Length];
+                    for (int f = 0; f + 2 < triangles.Length; f += 3)
+                    {
+                        int votes = (of[triangles[f]] == s ? 1 : 0) + (of[triangles[f + 1]] == s ? 1 : 0) + (of[triangles[f + 2]] == s ? 1 : 0);
+                        if (votes < 2) continue;
+                        mine[triangles[f]] = mine[triangles[f + 1]] = mine[triangles[f + 2]] = true;
+                    }
+                    var limb = isLeg ? (s == 0 ? KSClothesSlide.Limb.LeftLeg : KSClothesSlide.Limb.RightLeg) : (s == 0 ? KSClothesSlide.Limb.LeftArm : KSClothesSlide.Limb.RightArm);
+                    sides.Add(new Side { Limb = limb, Suffix = wanted.Count > 1 ? (s == 0 ? "L" : "R") : "", Mine = mine });
+                }
+                return sides;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(mesh); }
+        }
+
+        // ------------------------------------------------------------------ the body
+
+        /// <summary>How far the skin is from the line of the limb, all along it and all around it.</summary>
+        internal sealed class Profile
+        {
+            public const int Sectors = 16;
+            public float Step, Start;                       // bins along the line: Start + i * Step
+            public float[,] R;                              // [bin, sector], metres
+            public int Bins;
+
+            public float At(float s, float angle)
+            {
+                float fb = Mathf.Clamp((s - Start) / Step, 0f, Bins - 1.001f);
+                int b0 = (int)fb; float tb = fb - b0;
+                float fa = (angle / (2f * Mathf.PI) + 1f) % 1f * Sectors;
+                int a0 = (int)fa % Sectors, a1 = (a0 + 1) % Sectors; float ta = fa - (int)fa;
+                return Mathf.Lerp(Mathf.Lerp(R[b0, a0], R[b0, a1], ta), Mathf.Lerp(R[b0 + 1, a0], R[b0 + 1, a1], ta), tb);
+            }
+        }
+
+        internal static Profile Measure(Chain chain, Vector3[] rest, float[] belongs, float size)
+        {
+            var p = new Profile { Step = Mathf.Max(0.012f * size, chain.Length / 60f), Start = -0.05f * size };
+            p.Bins = Mathf.Max(2, Mathf.CeilToInt((chain.Length + 0.1f * size - p.Start) / p.Step) + 1);
+            var found = new List<float>[p.Bins, Profile.Sectors];
+            for (int i = 0; i < rest.Length; i++)
+            {
+                if (belongs[i] < 0.5f) continue;
+                chain.Locate(rest[i], out float s, out float r, out float a);
+                int b = Mathf.Clamp(Mathf.RoundToInt((s - p.Start) / p.Step), 0, p.Bins - 1);
+                int sec = Mathf.FloorToInt((a / (2f * Mathf.PI) + 1f) % 1f * Profile.Sectors) % Profile.Sectors;
+                (found[b, sec] ?? (found[b, sec] = new List<float>())).Add(r);
+            }
+            p.R = new float[p.Bins, Profile.Sectors];
+            for (int b = 0; b < p.Bins; b++)
+                for (int sec = 0; sec < Profile.Sectors; sec++)
+                {
+                    var list = found[b, sec];
+                    if (list == null) continue;
+                    list.Sort();
+                    p.R[b, sec] = list[(int)((list.Count - 1) * 0.8f)];            // the skin, not a crease in it
+                }
+            // where nothing was measured: around first (a hole in one direction), then along the line
+            for (int b = 0; b < p.Bins; b++)
+                for (int pass = 0; pass < 3; pass++)
+                    for (int sec = 0; sec < Profile.Sectors; sec++)
+                        if (p.R[b, sec] <= 0f)
+                        {
+                            float l = p.R[b, (sec + Profile.Sectors - 1) % Profile.Sectors], r = p.R[b, (sec + 1) % Profile.Sectors];
+                            if (l > 0f || r > 0f) p.R[b, sec] = l > 0f && r > 0f ? (l + r) * 0.5f : Mathf.Max(l, r);
+                        }
+            for (int sec = 0; sec < Profile.Sectors; sec++)
+            {
+                float last = 0f;
+                for (int b = 0; b < p.Bins; b++) { if (p.R[b, sec] > 0f) last = p.R[b, sec]; else p.R[b, sec] = last; }
+                last = 0f;
+                for (int b = p.Bins - 1; b >= 0; b--) { if (p.R[b, sec] > 0f) last = p.R[b, sec]; else p.R[b, sec] = last; }
+            }
+            var copy = (float[,])p.R.Clone();
+            for (int b = 1; b < p.Bins - 1; b++)
+                for (int sec = 0; sec < Profile.Sectors; sec++)
+                    p.R[b, sec] = Mathf.Max(copy[b, sec], (copy[b - 1, sec] + 2f * copy[b, sec] + copy[b + 1, sec]) * 0.25f);
+            return p;
+        }
+
+        // ------------------------------------------------------------------ the garment as worn
+
+        /// <summary>The garment's mesh, read once for all its sides.</summary>
+        internal sealed class Worn : IDisposable
+        {
+            public Mesh Source;                         // the garment's mesh
+            public Mesh Mesh;                           // a readable copy of it
+            public int N;
+            public byte[] Counts; public int[] Start; public BoneWeight1[] All;
+            public List<Transform> Bones; public List<Matrix4x4> Binds;
+            public Matrix4x4 MeshToWorld;
+            public int Main;                            // the bone that carries the most
+            public Matrix4x4[] Own;                     // per vertex: mesh space -> avatar space, as it is skinned now
+            public Vector3[] Shaped, Rest, BaseNormals, RestNormals;
+            public float[] ShapeWeights;                // the garment's own blend shapes, as set in the scene
+            public int[] Triangles;
+            public void Dispose() { if (Mesh != null) UnityEngine.Object.DestroyImmediate(Mesh); }
+        }
+
+        internal static Worn Read(SkinnedMeshRenderer garment, KSTouchBuilder.Skeleton sk)
+        {
+            var w = new Worn { Source = garment.sharedMesh, Mesh = KSTouchBuilder.Readable(garment.sharedMesh) };
+            var mesh = w.Mesh;
+            int n = w.N = mesh.vertexCount;
+            w.Counts = mesh.GetBonesPerVertex().ToArray();
+            w.All = mesh.GetAllBoneWeights().ToArray();
+            w.Bones = garment.bones.ToList();
+            w.Binds = mesh.bindposes.ToList();
+            if (w.Binds.Count == 0 || w.Counts.Length != n) { w.Dispose(); throw new InvalidOperationException("the mesh is not skinned to bones"); }
+            while (w.Binds.Count < w.Bones.Count) w.Binds.Add(Matrix4x4.identity);
+            var carried = new float[Mathf.Max(w.Bones.Count, 1)];
+            foreach (var x in w.All) if (x.boneIndex < carried.Length) carried[x.boneIndex] += x.weight;
+            w.Main = Array.IndexOf(carried, carried.Max());
+            w.MeshToWorld = w.Main < w.Bones.Count && w.Bones[w.Main] != null ? w.Bones[w.Main].localToWorldMatrix * w.Binds[w.Main] : garment.transform.localToWorldMatrix;
+            var pose = new Matrix4x4[w.Bones.Count];
+            for (int b = 0; b < pose.Length; b++) pose[b] = w.Bones[b] != null ? sk.ToAvatar * w.Bones[b].localToWorldMatrix * w.Binds[b] : sk.ToAvatar * w.MeshToWorld;
+
+            // the garment's own blend shapes, as they are set
+            w.Shaped = Shaped(mesh, garment, out w.ShapeWeights);
+            w.BaseNormals = mesh.normals.Length == n ? mesh.normals : new Vector3[n];
+            w.Start = new int[n]; w.Own = new Matrix4x4[n]; w.Rest = new Vector3[n]; w.RestNormals = new Vector3[n];
+            for (int i = 0, k = 0; i < n; i++)
+            {
+                w.Start[i] = k;
+                var m = Matrix4x4.zero; float total = 0f;
+                for (int j = 0; j < w.Counts[i]; j++, k++)
+                {
+                    var x = w.All[k];
+                    if (x.boneIndex >= pose.Length) continue;
+                    Accumulate(ref m, pose[x.boneIndex], x.weight);
+                    total += x.weight;
+                }
+                if (total < 0.001f) m = sk.ToAvatar * w.MeshToWorld;
+                else for (int c = 0; c < 16; c++) m[c] /= total;
+                w.Own[i] = m;
+                w.Rest[i] = m.MultiplyPoint3x4(w.Shaped[i]);
+                w.RestNormals[i] = KSTouchShape.Unit(m.MultiplyVector(w.BaseNormals[i]));
+            }
+            w.Triangles = mesh.triangles;
+            return w;
+        }
+
+        /// <summary>The vertices of a mesh with its blend shapes as they are set on the renderer.</summary>
+        private static Vector3[] Shaped(Mesh readable, SkinnedMeshRenderer renderer, out float[] weights)
+        {
+            var v = readable.vertices;
+            weights = new float[readable.blendShapeCount];
+            var delta = new Vector3[v.Length];
+            for (int s = 0; s < readable.blendShapeCount; s++)
+            {
+                float value = weights[s] = renderer.GetBlendShapeWeight(s);
+                if (Mathf.Abs(value) < 0.01f) continue;
+                int frame = readable.GetBlendShapeFrameCount(s) - 1;
+                readable.GetBlendShapeFrameVertices(s, frame, delta, null, null);
+                float f = value / Mathf.Max(readable.GetBlendShapeFrameWeight(s, frame), 1e-3f);
+                for (int i = 0; i < v.Length; i++) v[i] += delta[i] * f;
+            }
+            return v;
+        }
+
+        /// <summary>Whether this side is a tube of fabric around the limb, long enough to be pushed down: a sleeve, a glove, a
+        /// sock or a stocking, whatever its name. A bracelet, a belt or a shoe is not.</summary>
+        internal static bool IsTube(Worn w, Chain chain, Side side, KSTouchBuilder.Skeleton sk)
+        {
+            float size = sk.Size, end = chain.End;
+            var s = new List<float>(); var a = new List<float>();
+            for (int i = 0; i < w.N; i++)
+            {
+                if (!side.Mine[i]) continue;
+                chain.Locate(w.Rest[i], out float at, out float radius, out float angle);
+                if (at > end || radius > 0.2f * size) continue;
+                s.Add(at); a.Add(angle);
+            }
+            if (s.Count < 24) return false;
+            var sorted = s.OrderBy(x => x).ToArray();
+            float top = sorted[(int)(sorted.Length * 0.02f)], low = sorted[(int)(sorted.Length * 0.98f)];
+            if (low - top < 0.12f * size) return false;
+            int slices = Mathf.Max(2, Mathf.FloorToInt((low - top) / (0.05f * size)));
+            var seen = new bool[slices, 8];
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (s[i] < top || s[i] > low) continue;
+                seen[Mathf.Min((int)((s[i] - top) / (low - top) * slices), slices - 1), Mathf.FloorToInt((a[i] / (2f * Mathf.PI) + 1f) % 1f * 8f) % 8] = true;
+            }
+            int full = Enumerable.Range(0, slices).Count(k => Enumerable.Range(0, 8).Count(x => seen[k, x]) >= 6);
+            return full >= slices * 0.7f;
+        }
+
+        /// <summary>The sides worth sliding when the limb was not chosen by hand: the ones that are tubes, or all of them when none is.</summary>
+        internal static List<Side> Keep(Worn w, List<Side> sides, KSClothesSlide.Limb chosen, KSTouchBuilder.Skeleton sk)
+        {
+            if (chosen != KSClothesSlide.Limb.Auto || sides.Count < 2) return sides;
+            var tubes = sides.Where(x => Build(sk, x.Limb) is Chain c && IsTube(w, c, x, sk)).ToList();
+            return tubes.Count > 0 ? tubes : sides;
+        }
+
+        // ------------------------------------------------------------------ one side of the slide
+
+        /// <summary>A small bone that stands for a slice of the garment: it follows the thigh, then the shin, as its slice
+        /// moves down. <see cref="Weights"/>[step][source], sources being the trunk, then the three bones of the limb.</summary>
+        internal sealed class Band
+        {
+            public Vector3 Rest;                        // avatar space, on the line of the limb
+            public float[][] Weights;
+        }
+
+        internal sealed class Plan
+        {
+            public Side Side;
+            public Chain Chain;
+            public float Top, Bottom, Distance;          // along the limb as worn, and how far the handle is pulled
+            public int Steps;
+            public Vector3[][] Positions;               // [step 1..K][vertex], avatar space; [0] is the rest
+            public Vector3[][] Normals;
+            public float[] S;                           // per vertex: where it is along the limb as worn
+            public float[] Share;                       // per vertex: how much the bands take over from its own weights
+            public float[] Tight;                       // per vertex: how much of the squeeze it takes, 0 where nothing moves
+            public float[] Squeeze;                     // per step: how much shorter the fabric is, 0..1
+            public float[] Slice;                       // per vertex: where it is among the bands (j + how far to j + 1)
+            public Band[] Bands;
+            public float Joint;                         // how thick the limb is at the knee or the elbow
+            public Transform[] Sources;                 // trunk, upper, lower, end
+            public Vector3 HandleRest, HandleAlong;
+            public Transform HandleBone;
+            public readonly List<string> Warnings = new List<string>();
+        }
+
+        private sealed class Flesh
+        {
+            public Vector3[] Rest, Normals;
+            public float[] Belongs, S;
+            public Vector4[] Group;                      // trunk, upper, lower, end
+            public readonly Dictionary<string, List<float>> Hidden = new Dictionary<string, List<float>>();      // blend shape -> where along the limb it takes the skin away
+        }
+
+        private static Flesh ReadBody(SkinnedMeshRenderer body, KSTouchBuilder.Skeleton sk, Chain chain)
+        {
+            var mesh = KSTouchBuilder.Readable(body.sharedMesh);
+            try
+            {
+                var bones = body.bones;
+                var binds = mesh.bindposes;
+                var pose = new Matrix4x4[bones.Length];
+                var of = new int[bones.Length];
+                for (int b = 0; b < bones.Length; b++)
+                {
+                    pose[b] = bones[b] != null && b < binds.Length ? sk.ToAvatar * bones[b].localToWorldMatrix * binds[b] : sk.ToAvatar * body.transform.localToWorldMatrix;
+                    for (var t = bones[b]; t != null && t != sk.Root; t = t.parent)
+                    {
+                        if (t == chain.Bones[2]) { of[b] = 3; break; }
+                        if (t == chain.Bones[1]) { of[b] = 2; break; }
+                        if (t == chain.Bones[0]) { of[b] = 1; break; }
+                    }
+                }
+                var plain = mesh.vertices;
+                var v = Shaped(mesh, body, out var set);
+                float size = sk.Size;
+                var counts = mesh.GetBonesPerVertex();
+                var all = mesh.GetAllBoneWeights();
+                var bodyNormals = mesh.normals.Length == v.Length ? mesh.normals : new Vector3[v.Length];
+                var flesh = new Flesh { Rest = new Vector3[v.Length], Normals = new Vector3[v.Length], Belongs = new float[v.Length], S = new float[v.Length], Group = new Vector4[v.Length] };
+                for (int i = 0, k = 0; i < v.Length; i++)
+                {
+                    var p = Vector3.zero; float total = 0f, on = 0f;
+                    var group = Vector4.zero;
+                    var turned = Vector3.zero;
+                    for (int j = 0; j < counts[i]; j++, k++)
+                    {
+                        var w = all[k];
+                        if (w.boneIndex >= pose.Length) continue;
+                        p += pose[w.boneIndex].MultiplyPoint3x4(v[i]) * w.weight;
+                        total += w.weight;
+                        turned += pose[w.boneIndex].MultiplyVector(bodyNormals[i]) * w.weight;
+                        group[of[w.boneIndex]] += w.weight;
+                        if (bones[w.boneIndex] != null && chain.Region.Contains(bones[w.boneIndex])) on += w.weight;
+                    }
+                    flesh.Rest[i] = total > 0.001f ? p / total : (sk.ToAvatar * body.transform.localToWorldMatrix).MultiplyPoint3x4(v[i]);
+                    // skin that a shape takes away under the clothes ("Elbow_OFF") still gives the garment its place
+                    if ((v[i] - plain[i]).sqrMagnitude > 1e-12f && total > 0.001f)
+                    {
+                        var q = Vector3.zero;
+                        for (int j = 0, x = k - counts[i]; j < counts[i]; j++, x++) if (all[x].boneIndex < pose.Length) q += pose[all[x].boneIndex].MultiplyPoint3x4(plain[i]) * all[x].weight;
+                        q /= total;
+                        if ((q - flesh.Rest[i]).magnitude > 0.012f * size) flesh.Rest[i] = q;
+                    }
+                    flesh.Normals[i] = KSTouchShape.Unit(turned);
+                    flesh.Belongs[i] = total > 0.001f ? on / total : 0f;
+                    flesh.Group[i] = total > 0.001f ? group / total : new Vector4(1f, 0f, 0f, 0f);
+                    chain.Locate(flesh.Rest[i], out flesh.S[i], out _, out _);
+                }
+                var delta = new Vector3[v.Length];
+                for (int shape = 0; shape < set.Length; shape++)
+                {
+                    if (set[shape] < 50f) continue;
+                    mesh.GetBlendShapeFrameVertices(shape, mesh.GetBlendShapeFrameCount(shape) - 1, delta, null, null);
+                    var where = new List<float>();
+                    for (int i = 0; i < v.Length; i++)
+                        if (flesh.Belongs[i] > 0.5f && pose[0].MultiplyVector(delta[i]).magnitude > 0.012f * size) where.Add(flesh.S[i]);
+                    if (where.Count >= 6) flesh.Hidden[mesh.GetBlendShapeName(shape)] = where;
+                }
+                return flesh;
+            }
+            finally { UnityEngine.Object.DestroyImmediate(mesh); }
+        }
+
+        /// <summary>Points by the cube of space they are in.</summary>
+        private sealed class Grid
+        {
+            private readonly Dictionary<(int, int, int), List<int>> _cells = new Dictionary<(int, int, int), List<int>>();
+            private readonly float _size;
+            public Grid(float size) { _size = size; }
+            private (int, int, int) Cell(Vector3 p) => (Mathf.FloorToInt(p.x / _size), Mathf.FloorToInt(p.y / _size), Mathf.FloorToInt(p.z / _size));
+            public void Add(Vector3 p, int i) { var key = Cell(p); if (!_cells.TryGetValue(key, out var list)) _cells[key] = list = new List<int>(); list.Add(i); }
+            public int Nearest(Vector3[] points, Vector3 p)
+            {
+                var (x, y, z) = Cell(p);
+                int best = -1; float far = float.MaxValue;
+                for (int r = 1; r <= 3 && best < 0; r++)
+                    for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) for (int k = -r; k <= r; k++)
+                        if (_cells.TryGetValue((x + i, y + j, z + k), out var list))
+                            foreach (int c in list) { float d = (points[c] - p).sqrMagnitude; if (d < far) { far = d; best = c; } }
+                return best;
+            }
+        }
+
+        /// <summary>For each direction round the limb, how far down the fabric goes before the part that is on the hand or the
+        /// foot. Nothing for a garment that ends above it.</summary>
+        private static float[] Holds(float[] s, float[] angle, bool[] mine, float end, float top, float size)
+        {
+            const int N = Profile.Sectors;
+            if (!Enumerable.Range(0, s.Length).Any(i => mine[i] && s[i] > end + 0.01f * size)) return null;
+            var most = Enumerable.Repeat(top, N).ToArray();
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (!mine[i] || s[i] >= end - 1e-5f) continue;
+                int sec = Mathf.FloorToInt((angle[i] / (2f * Mathf.PI) + 1f) % 1f * N) % N;
+                most[sec] = Mathf.Max(most[sec], s[i]);
+            }
+            for (int k = 0; k < N; k++) if (most[k] < end - 0.12f * size) most[k] = end;          // a direction with hardly any vertex says nothing
+            var low = Enumerable.Range(0, N).Select(k => Mathf.Min(most[k], most[(k + 1) % N], most[(k + N - 1) % N])).ToArray();
+            return Enumerable.Range(0, N).Select(k => (low[k] * 2f + low[(k + 1) % N] + low[(k + N - 1) % N]) * 0.25f).ToArray();
+        }
+
+        /// <summary>A value given for each direction, at any angle.</summary>
+        private static float Around(float[] v, float angle)
+        {
+            float f = ((angle / (2f * Mathf.PI) + 1f) % 1f * v.Length - 0.5f + v.Length) % v.Length;
+            int a = (int)f % v.Length;
+            return Mathf.Lerp(v[a], v[(a + 1) % v.Length], f - (int)f);
+        }
+
+        /// <summary>The neighbours of each vertex along the faces; <paramref name="same"/> gives the first of the vertices that stand at one place.</summary>
+        private static List<int>[] Links(Worn w, bool[] mine, out int[] same)
+        {
+            same = new int[w.N];
+            var seen = new Dictionary<(int, int, int), int>(w.N);
+            for (int i = 0; i < w.N; i++)
+            {
+                var key = (Mathf.RoundToInt(w.Rest[i].x * 20000f), Mathf.RoundToInt(w.Rest[i].y * 20000f), Mathf.RoundToInt(w.Rest[i].z * 20000f));
+                if (!seen.TryGetValue(key, out same[i])) seen[key] = same[i] = i;
+            }
+            var links = new List<int>[w.N];
+            for (int f = 0; f + 2 < w.Triangles.Length; f += 3)
+                for (int c = 0; c < 3; c++)
+                {
+                    int a = same[w.Triangles[f + c]], b = same[w.Triangles[f + (c + 1) % 3]];
+                    if (a == b || !mine[a]) continue;
+                    if (links[a] == null) links[a] = new List<int>(6);
+                    if (links[b] == null) links[b] = new List<int>(6);
+                    if (!links[a].Contains(b)) links[a].Add(b);
+                    if (!links[b].Contains(a)) links[b].Add(a);
+                }
+            return links;
+        }
+
+        private static float[] Even(float[] v, List<int>[] links, int[] same)
+        {
+            var r = new float[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                if (same[i] != i || links[i] == null) { r[i] = v[i]; continue; }
+                float sum = 0f;
+                foreach (int j in links[i]) sum += v[j];
+                r[i] = v[i] * 0.55f + sum / links[i].Count * 0.45f;
+            }
+            for (int i = 0; i < v.Length; i++) r[i] = r[same[i]];
+            return r;
+        }
+
+        /// <summary>
+        /// The limb is not round everywhere: what is in the skin comes out of it, straight away from the nearest skin. Looked at
+        /// on the corners and in the middle of every face, at each step and half way to the next one, where a straight line
+        /// from one to the other would cut through a knee.
+        /// </summary>
+        private static void Out(Plan plan, Worn w, bool[] mine, float[][] moves, Flesh flesh, Grid grid, float gap, float size, int[] same)
+        {
+            int K = plan.Steps, n = w.N;
+            var faces = new List<(int a, int b, int c)>();
+            for (int f = 0; f + 2 < w.Triangles.Length; f += 3)
+            {
+                int a = w.Triangles[f], b = w.Triangles[f + 1], c = w.Triangles[f + 2];
+                if (plan.Share[a] > 0f || plan.Share[b] > 0f || plan.Share[c] > 0f) faces.Add((a, b, c));
+            }
+            Vector3 Need(Vector3 p)
+            {
+                int near = grid.Nearest(flesh.Rest, p);
+                if (near < 0 || flesh.Normals[near] == Vector3.zero) return Vector3.zero;
+                var from = p - flesh.Rest[near];
+                float deep = Vector3.Dot(from, flesh.Normals[near]);
+                return deep < gap && from.magnitude < 0.06f * size ? flesh.Normals[near] * (gap - deep) : Vector3.zero;
+            }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var push = new Vector3[K + 1][];
+                for (int k = 0; k <= K; k++) push[k] = new Vector3[n];
+                void Add(int k, int v, Vector3 by) { if (k > 0 && moves[k][v] > 0f && by.sqrMagnitude > push[k][same[v]].sqrMagnitude) push[k][same[v]] = by; }
+                for (int k = 1; k <= K; k++)
+                {
+                    var p = plan.Positions[k];
+                    var q = k < K ? plan.Positions[k + 1] : null;
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (moves[k][i] <= 0f || same[i] != i) continue;
+                        var by = Need(p[i]);
+                        if (by != Vector3.zero) Add(k, i, by);
+                        if (q == null) continue;
+                        by = Need((p[i] + q[i]) * 0.5f);
+                        if (by != Vector3.zero) { Add(k, i, by); Add(k + 1, i, by); }
+                    }
+                    foreach (var (a, b, c) in faces)
+                    {
+                        var by = Need((p[a] + p[b] + p[c]) / 3f);
+                        if (by != Vector3.zero) { Add(k, a, by); Add(k, b, by); Add(k, c, by); }
+                        if (q == null) continue;
+                        by = Need((p[a] + p[b] + p[c] + q[a] + q[b] + q[c]) / 6f);
+                        if (by != Vector3.zero) { Add(k, a, by); Add(k, b, by); Add(k, c, by); Add(k + 1, a, by); Add(k + 1, b, by); Add(k + 1, c, by); }
+                    }
+                }
+                for (int k = 1; k <= K; k++) for (int i = 0; i < n; i++) plan.Positions[k][i] += push[k][same[i]] * moves[k][i];
+            }
+        }
+
+        private const float Loose = 0.55f, PileReach = 0.22f;
+
+        /// <summary>How far apart the rows of vertices are along the limb, on average.</summary>
+        private static float Spacing(Worn w, bool[] mine, float[] s, float top, float low)
+        {
+            double sum = 0; int count = 0;
+            var t = w.Triangles;
+            for (int f = 0; f + 2 < t.Length; f += 3)
+            {
+                if (!mine[t[f]] || !mine[t[f + 1]] || !mine[t[f + 2]]) continue;
+                float a = s[t[f]], b = s[t[f + 1]], c = s[t[f + 2]];
+                if (Mathf.Min(a, b, c) < top || Mathf.Max(a, b, c) > low) continue;
+                sum += Mathf.Max(a, b, c) - Mathf.Min(a, b, c); count++;
+            }
+            return count > 0 ? (float)(sum / count) : 0f;
+        }
+
+        /// <summary>The height of the gathered fabric, 0..1: round crests and sharp valleys that wander round the limb, lean, fade
+        /// out and are never twice the same. <paramref name="x"/> counts folds along the fabric.</summary>
+        internal static float Gather(float x, float angle, float seed)
+        {
+            // everything turns with the angle by whole numbers, so nothing is cut where it closes
+            float lean = 0.34f * Mathf.Sin(angle + seed * 1.7f + x * 0.9f) + 0.15f * Mathf.Sin(2f * angle + seed * 4.1f - x * 1.6f) + 0.18f * Mathf.Sin(x * 1.3f + seed);
+            float crest = Mathf.Pow(Mathf.Abs(Mathf.Sin(Mathf.PI * (x + lean))), 0.75f);
+            float part = 0.5f * Mathf.Abs(Mathf.Sin(Mathf.PI * (1.73f * x + 0.4f * Mathf.Sin(angle - seed) + seed)));
+            float strong = 0.66f + 0.34f * Mathf.Sin(angle * 1f + x * 2.1f + seed * 2.3f) * Mathf.Cos(angle - x * 0.8f + seed);
+            return Mathf.Clamp01(crest * strong + part * (1f - strong));
+        }
+
+        internal static Plan Slide(Worn w, SkinnedMeshRenderer body, Chain chain, Side side, KSClothesSlide.Garment g, KSTouchBuilder.Skeleton sk)
+        {
+            float size = sk.Size;
+            int n = w.N;
+            var mine = side.Mine;
+            var plan = new Plan { Side = side, Chain = chain };
+            var flesh = ReadBody(body, sk, chain);
+            var profile = Measure(chain, flesh.Rest, flesh.Belongs, size);
+
+            var S = plan.S = new float[n]; var Rad = new float[n]; var Ang = new float[n];
+            for (int i = 0; i < n; i++) chain.Locate(w.Rest[i], out S[i], out Rad[i], out Ang[i]);
+            var sorted = Enumerable.Range(0, n).Where(i => mine[i]).Select(i => S[i]).OrderBy(x => x).ToArray();
+            if (sorted.Length < 3) throw new InvalidOperationException("no face of the mesh is on this limb");
+            float top = sorted[(int)(sorted.Length * 0.02f)], bottom = sorted[Mathf.Min(sorted.Length - 1, (int)(sorted.Length * 0.98f))];
+            // the fabric gathers at the wrist or the ankle: what is on the hand or the foot stays there
+            float end = chain.End;
+            // the foot starts higher in front of the leg than at the heel: the fabric holds on where it starts, all round
+            var holds = Holds(S, Ang, mine, end, top, size);
+            float EndAt(float angle) => holds == null ? end : Around(holds, angle);
+            float low = Mathf.Min(bottom, end);
+            float length = Mathf.Max(low - top, 0.02f * size);
+            float least = Mathf.Max(0.22f * length, 0.035f * size);
+            float room = Mathf.Max(0f, (holds == null ? end : Mathf.Lerp(holds.Min(), end, 0.35f)) - least - top);
+            float distance = room * Mathf.Clamp(g.distance, 0.2f, 1f);
+            plan.Top = top; plan.Bottom = bottom; plan.Distance = distance;
+            plan.Joint = Enumerable.Range(0, 16).Average(k => profile.At(chain.S[1], k * Mathf.PI / 8f));
+            if (room < 0.03f * size) plan.Warnings.Add("it sits at the wrist or the ankle already, there is almost nowhere to slide.");
+
+            foreach (var kv in flesh.Hidden)
+                if (kv.Value.Count(x => x > top && x < top + distance) >= 6)
+                    plan.Warnings.Add($"the body's shape \"{kv.Key}\" is on: it hides the skin that shows once the garment has slid.");
+
+            int K = plan.Steps = Mathf.Clamp(g.steps, 3, 12);
+            float gapMin = g.gap * 0.001f * size;
+            // where a place along the limb goes at a step, and how tight the fabric is then
+            float To(float s, int k, float endHere, out float squeeze)
+            {
+                float t = k / (float)K;
+                float newTop = top + t * distance;
+                float lowHere = Mathf.Min(low, endHere), lengthHere = Mathf.Max(lowHere - top, 0.02f * size);
+                float newLow = Mathf.Min(lowHere + t * distance, endHere);
+                float newLength = Mathf.Max(newLow - newTop, least * 0.3f);
+                squeeze = Mathf.Clamp01(1f - newLength / lengthHere);
+                if (s >= endHere) return s;
+                float u = (s - top) / lengthHere;
+                return u < 0f ? newTop + (s - top) : newTop + Pile(Mathf.Min(u, 1f), squeeze) * lengthHere;
+            }
+            // fabric piles up from the wrist or the ankle: it is tightest there, and the elastic at the top hardly gives
+            float mean = Loose * PileReach * (1f - Mathf.Exp(-1f / PileReach));
+            float Pile(float u, float squeeze) => u - squeeze * ((1f + mean) * u - Loose * PileReach * (1f - Mathf.Exp(-u / PileReach)));
+
+            plan.Positions = new Vector3[K + 1][];
+            plan.Normals = new Vector3[K + 1][];
+            plan.Positions[0] = w.Rest; plan.Normals[0] = w.RestNormals;
+            var grid = new Grid(0.02f * size);
+            for (int i = 0; i < flesh.Rest.Length; i++) if (flesh.Belongs[i] > 0.3f || (flesh.Rest[i] - chain.Points[2]).magnitude < 0.15f * size) grid.Add(flesh.Rest[i], i);
+            plan.Share = new float[n];
+            plan.Tight = new float[n];
+            plan.Squeeze = new float[K + 1];
+            // the folds of the mesh itself, never finer than its faces can draw; the shader adds the fine creases
+            float wave = Mathf.Max(0.05f * size, Spacing(w, mine, S, top, low) * 4.5f);
+            for (int i = 0; i < n; i++)
+                if (mine[i] && S[i] < EndAt(Ang[i])) plan.Tight[i] = Mathf.Clamp01((1f + mean - Loose * Mathf.Exp(-Mathf.Clamp01((S[i] - top) / length) / PileReach)) / (1f + mean));
+            var links = Links(w, mine, out var same);
+            var moves = new float[K + 1][];
+            // how far the fabric is from the skin, without the odd point that stands out: it would travel as a spike
+            var calm = new float[n];
+            for (int i = 0; i < n; i++) if (mine[i]) calm[i] = Rad[i] - profile.At(S[i], Ang[i]);
+            for (int pass = 0; pass < 4; pass++) calm = Even(calm, links, same);
+            for (int k = 1; k <= K; k++)
+            {
+                To(top, k, end, out plan.Squeeze[k]);
+                var pos = plan.Positions[k] = (Vector3[])w.Rest.Clone();
+                var moved = moves[k] = new float[n];
+                var high = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float here = EndAt(Ang[i]);
+                    if (!mine[i] || S[i] >= here) continue;
+                    float s = To(S[i], k, here, out float squeeze);
+                    float m = moved[i] = Mathf.Clamp01(Mathf.Abs(s - S[i]) / (0.03f * size));
+                    plan.Share[i] = Mathf.Max(plan.Share[i], m);
+                    float u = Mathf.Clamp01((S[i] - top) / Mathf.Max(Mathf.Min(low, here) - top, 0.02f * size));
+                    // the elastic at the top stays flat, and the last fold lies down where the fabric holds on
+                    float room2 = Mathf.SmoothStep(0f, 1f, u / 0.16f) * Mathf.SmoothStep(0f, 1f, (1f - u) / 0.1f);
+                    high[i] = g.bunching * size * 0.014f * Mathf.Sqrt(squeeze * plan.Tight[i]) * room2 * m * Gather((S[i] - top) / wave, Ang[i], chain.Side + (int)chain.Limb * 3.1f);
+                }
+                // a crest that falls on a single point of a mesh with few faces would be a spike
+                high = Even(Even(high, links, same), links, same);
+                for (int i = 0; i < n; i++)
+                {
+                    float m = moved[i];
+                    if (m <= 0f) continue;
+                    float here = EndAt(Ang[i]);
+                    float s = To(S[i], k, here, out float squeeze);
+                    float above = Mathf.Lerp(Rad[i] - profile.At(S[i], Ang[i]), calm[i], m);
+                    float lifted = above + Mathf.Max(above, 0f) * g.bunching * squeeze * 0.5f;
+                    lifted = Mathf.Lerp(above, Mathf.Max(lifted, gapMin), m);
+                    float radius = profile.At(s, Ang[i]) + lifted + high[i];
+                    // each fold hangs a little over the one below
+                    s = Mathf.Min(s + high[i] * 0.4f, Mathf.Max(s, here));
+                    var left = w.Rest[i] - chain.At(S[i], Ang[i], Rad[i]);        // what the line and the angle do not say, near a joint
+                    pos[i] = chain.At(s, Ang[i], Mathf.Max(radius, 0f)) + left * (1f - m);
+                }
+            }
+            Out(plan, w, mine, moves, flesh, grid, gapMin, size, same);
+            for (int k = 1; k <= K; k++)
+            {
+                var smooth = Smooth(plan.Positions[k], w.Triangles);
+                var normals = plan.Normals[k] = new Vector3[n];
+                for (int i = 0; i < n; i++)
+                {
+                    var at = KSTouchShape.Unit(Vector3.Lerp(w.RestNormals[i], smooth[i], moves[k][i]));
+                    normals[i] = at == Vector3.zero ? w.RestNormals[i] : at;
+                }
+            }
+
+            // the bands: slices of the garment from its upper edge to the wrist or ankle
+            int J = Mathf.Clamp(Mathf.CeilToInt((end - top) / (0.035f * size)) + 1, 3, 16);
+            float spacing = Mathf.Max(end - top, 0.02f * size) / (J - 1);
+            plan.Slice = new float[n];
+            for (int i = 0; i < n; i++) plan.Slice[i] = Mathf.Clamp((S[i] - top) / spacing, 0f, J - 1);
+            plan.Sources = new[] { chain.Bones[0].parent, chain.Bones[0], chain.Bones[1], chain.Bones[2] };
+            plan.Bands = new Band[J];
+            for (int j = 0; j < J; j++)
+            {
+                float centre = top + j * spacing;
+                var band = plan.Bands[j] = new Band { Rest = chain.At(centre, 0f, 0f), Weights = new float[K + 1][] };
+                for (int k = 0; k <= K; k++)
+                {
+                    float s = k == 0 ? centre : To(centre, k, end, out _);
+                    var sum = Vector4.zero; int count = 0;
+                    for (float half = spacing * 0.6f; half < spacing * 2.5f && count < 8; half *= 1.6f)
+                    {
+                        sum = Vector4.zero; count = 0;
+                        for (int i = 0; i < flesh.Rest.Length; i++)
+                            if (flesh.Belongs[i] > 0.3f && Mathf.Abs(flesh.S[i] - s) < half) { sum += flesh.Group[i]; count++; }
+                    }
+                    if (count == 0) sum[1 + chain.Segment(s)] = 1f;
+                    float total = sum.x + sum.y + sum.z + sum.w;
+                    band.Weights[k] = new[] { sum.x / total, sum.y / total, sum.z / total, sum.w / total };
+                }
+            }
+
+            // the handle: at the upper edge, on the outer side of the limb, pointing along it
+            int seg = chain.Segment(top);
+            var outward = Outward(chain, sk, top);
+            float angle = Mathf.Atan2(Vector3.Dot(outward, chain.B[seg]), Vector3.Dot(outward, chain.N[seg]));
+            plan.HandleRest = chain.At(top, angle, profile.At(top, angle) + gapMin + 0.01f * size);
+            plan.HandleAlong = chain.U[seg];
+            plan.HandleBone = chain.Bones[seg];
+            return plan;
+        }
+
+        // ------------------------------------------------------------------ the sliding mesh
+
+        /// <summary>Where the fabric that is not shown is folded: on the axis of the limb, and at the knee or the elbow towards
+        /// the side that never folds, for a bent joint pinches the other one.</summary>
+        internal static Vector3 Inside(Plan plan, float s)
+        {
+            var chain = plan.Chain;
+            bool leg = chain.Limb == KSClothesSlide.Limb.LeftLeg || chain.Limb == KSClothesSlide.Limb.RightLeg;
+            float near = Mathf.Clamp01(1f - Mathf.Abs(s - chain.S[1]) / (plan.Joint * 2.5f));
+            return chain.At(s, 0f, 0f) + (leg ? Vector3.forward : Vector3.back) * plan.Joint * 0.45f * near * near * (3f - 2f * near);
+        }
+
+        /// <summary>The name of the blend shape of a side at a step.</summary>
+        internal static string Shape(Plan plan, int step) => "KS_Slide_" + plan.Side.Suffix + step;
+        /// <summary>The material value that says how much a side is pushed together, and what it is at a step.</summary>
+        internal static string Creases(Plan plan) => plan.Chain.Side == 0 ? "_KSTF_SlideL" : "_KSTF_SlideR";
+        internal static float Crease(Plan plan, int step) => Mathf.Clamp01(plan.Squeeze[step] * 1.5f);
+        /// <summary>The shape that swaps the fabric as worn for the fabric that slides.</summary>
+        internal static string Swap(Plan plan) => "KS_Slid_" + plan.Side.Suffix;
+
+        /// <summary>
+        /// The garment's mesh, its vertices first and unchanged, then a second copy of the parts that move. That copy is folded
+        /// on the axis of the limb, inside the body, until the shape <see cref="Swap"/> brings it out and folds the worn part in
+        /// its place. It is skinned to the bands and has one blend shape per step. One mesh for one renderer: the avatar's own
+        /// toggles, colours and effects act on both. <paramref name="bands"/>[side][j] are the band transforms, at rest.
+        /// </summary>
+        internal static Mesh Compose(Worn w, IList<Plan> plans, IList<Transform[]> bands, KSTouchBuilder.Skeleton sk, out Transform[] bones)
+        {
+            int n = w.N;
+            var allBones = w.Bones.ToList();
+            var binds = w.Binds.ToList();
+            var first = new int[plans.Count];
+            for (int p = 0; p < plans.Count; p++)
+            {
+                first[p] = allBones.Count;
+                foreach (var t in bands[p]) { allBones.Add(t); binds.Add(t.worldToLocalMatrix * w.MeshToWorld); }
+            }
+            bones = allBones.ToArray();
+            var pose = new Matrix4x4[bones.Length];
+            for (int b = 0; b < bones.Length; b++) pose[b] = bones[b] != null ? sk.ToAvatar * bones[b].localToWorldMatrix * binds[b] : sk.ToAvatar * w.MeshToWorld;
+
+            // which faces move, and with which side
+            int Mover(int v) { for (int p = 0; p < plans.Count; p++) if (plans[p].Side.Mine[v] && plans[p].Share[v] > 0f) return p; return -1; }
+            var mover = new int[n];
+            for (int i = 0; i < n; i++) mover[i] = Mover(i);
+            var source = Enumerable.Range(0, n).ToList();         // new vertex -> the garment's vertex it comes from
+            var side = Enumerable.Repeat(-1, n).ToList();         // new vertex -> the side it slides with, -1 for the ones as worn
+            var copies = plans.Select(_ => new Dictionary<int, int>()).ToArray();
+            var folds = new int[n];                               // the worn vertices that go in when their side slides: side + 1
+            var still = new Dictionary<int, int>();
+            var parts = new List<List<int>>();
+            var mesh0 = w.Mesh;
+            int Copy(Dictionary<int, int> map, int v, int of)
+            {
+                if (map.TryGetValue(v, out int at)) return at;
+                map[v] = at = source.Count; source.Add(v); side.Add(of);
+                return at;
+            }
+            for (int sm = 0; sm < mesh0.subMeshCount; sm++)
+            {
+                var t = mesh0.GetTriangles(sm);
+                for (int f = 0; f + 2 < t.Length; f += 3)
+                {
+                    int p = Mathf.Max(mover[t[f]], mover[t[f + 1]], mover[t[f + 2]]);
+                    if (p >= 0) for (int c = 0; c < 3; c++) folds[t[f + c]] = p + 1;
+                }
+            }
+            for (int sm = 0; sm < mesh0.subMeshCount; sm++)
+            {
+                var t = mesh0.GetTriangles(sm);
+                var worn = new List<int>(t.Length); var slid = new List<int>();
+                for (int f = 0; f + 2 < t.Length; f += 3)
+                {
+                    int p = Mathf.Max(mover[t[f]], mover[t[f + 1]], mover[t[f + 2]]);
+                    for (int c = 0; c < 3; c++)
+                    {
+                        // a face that stays needs its own corner where its neighbour goes in
+                        worn.Add(p < 0 && folds[t[f + c]] > 0 ? Copy(still, t[f + c], -1) : t[f + c]);
+                        if (p >= 0) slid.Add(Copy(copies[p], t[f + c], p));
+                    }
+                }
+                worn.AddRange(slid);
+                parts.Add(worn);
+            }
+            int total = source.Count;
+
+            // skinning
+            var per = new byte[total];
+            var list = new List<BoneWeight1>(total * 4);
+            var inverse = new Matrix4x4[total];                   // avatar space -> mesh space, for the ones that slide
+            var sum = new Dictionary<int, float>();
+            for (int v = 0; v < total; v++)
+            {
+                int i = source[v], p = side[v];
+                if (p < 0 || plans[p].Share[i] <= 0f)
+                {
+                    per[v] = w.Counts[i];
+                    for (int j = 0; j < w.Counts[i]; j++) list.Add(w.All[w.Start[i] + j]);
+                    inverse[v] = w.Own[i].inverse;
+                    continue;
+                }
+                sum.Clear();
+                float share = plans[p].Share[i], own = 0f;
+                for (int j = 0; j < w.Counts[i]; j++) own += w.All[w.Start[i] + j].weight;
+                if (share < 1f && own > 0f)
+                    for (int j = 0; j < w.Counts[i]; j++) { var x = w.All[w.Start[i] + j]; if (x.boneIndex < w.Bones.Count) Put(sum, x.boneIndex, x.weight / own * (1f - share)); }
+                int j0 = Mathf.Min((int)plans[p].Slice[i], plans[p].Bands.Length - 2);
+                float to = plans[p].Slice[i] - j0;
+                Put(sum, first[p] + j0, share * (1f - to));
+                Put(sum, first[p] + j0 + 1, share * to);
+                var top = Top4(sum);
+                per[v] = (byte)top.idx.Length;
+                var m = Matrix4x4.zero;
+                for (int j = 0; j < top.idx.Length; j++)
+                {
+                    list.Add(new BoneWeight1 { boneIndex = top.idx[j], weight = top.w[j] });
+                    Accumulate(ref m, pose[top.idx[j]], top.w[j]);
+                }
+                inverse[v] = m.inverse;
+            }
+
+            // places: worn, and folded on the axis of the limb
+            var vertices = new Vector3[total]; var normals = new Vector3[total];
+            var baseVertices = mesh0.vertices;
+            var swaps = plans.Select(_ => new Vector3[total]).ToArray();
+            var home = new Vector3[total];                         // mesh space, where a sliding vertex is at the start of the slide
+            for (int v = 0; v < total; v++)
+            {
+                int i = source[v], p = side[v];
+                vertices[v] = baseVertices[i]; normals[v] = w.BaseNormals[i];
+                if (p >= 0)
+                {
+                    var axis = inverse[v].MultiplyPoint3x4(Inside(plans[p], plans[p].S[i]));
+                    home[v] = inverse[v].MultiplyPoint3x4(w.Rest[i]);
+                    vertices[v] = axis - (w.Shaped[i] - baseVertices[i]);          // the garment's own shapes add to it
+                    normals[v] = KSTouchShape.Unit(inverse[v].MultiplyVector(w.RestNormals[i]));
+                    swaps[p][v] = home[v] - axis;
+                }
+                else if (v < n && folds[i] > 0)
+                {
+                    var plan = plans[folds[i] - 1];
+                    swaps[folds[i] - 1][v] = inverse[v].MultiplyPoint3x4(Inside(plan, plan.S[i])) - w.Shaped[i];
+                }
+            }
+
+            var mesh = new Mesh { name = mesh0.name, indexFormat = total > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : mesh0.indexFormat };
+            mesh.vertices = vertices;
+            if (mesh0.normals.Length == n) mesh.normals = normals;
+            if (mesh0.tangents.Length == n) { var t = mesh0.tangents; mesh.tangents = source.Select(i => t[i]).ToArray(); }
+            if (mesh0.colors32.Length == n && mesh0.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color)) { var c = mesh0.colors32; mesh.colors32 = source.Select(i => c[i]).ToArray(); }
+            var uv = new List<Vector4>();
+            for (int c = 0; c < 8; c++)
+            {
+                mesh0.GetUVs(c, uv);
+                if (uv.Count != n) continue;
+                int size = mesh0.GetVertexAttributeDimension(UnityEngine.Rendering.VertexAttribute.TexCoord0 + c);
+                var moved = source.Select(i => uv[i]).ToList();
+                if (size <= 2) mesh.SetUVs(c, moved.Select(x => new Vector2(x.x, x.y)).ToList());
+                else if (size == 3) mesh.SetUVs(c, moved.Select(x => new Vector3(x.x, x.y, x.z)).ToList());
+                else mesh.SetUVs(c, moved);
+            }
+            mesh.subMeshCount = parts.Count;
+            for (int sm = 0; sm < parts.Count; sm++) mesh.SetTriangles(parts[sm], sm, false);
+            using (var a = new NativeArray<byte>(per, Allocator.Temp))
+            using (var b = new NativeArray<BoneWeight1>(list.ToArray(), Allocator.Temp))
+                mesh.SetBoneWeights(a, b);
+            mesh.bindposes = binds.ToArray();
+
+            // the garment's own shapes, on both copies and at the same places in the list
+            Vector3[] dv = new Vector3[n], dn = new Vector3[n], dt = new Vector3[n];
+            for (int shape = 0; shape < mesh0.blendShapeCount; shape++)
+                for (int frame = 0; frame < mesh0.GetBlendShapeFrameCount(shape); frame++)
+                {
+                    mesh0.GetBlendShapeFrameVertices(shape, frame, dv, dn, dt);
+                    mesh.AddBlendShapeFrame(mesh0.GetBlendShapeName(shape), mesh0.GetBlendShapeFrameWeight(shape, frame),
+                        source.Select(i => dv[i]).ToArray(), source.Select(i => dn[i]).ToArray(), source.Select(i => dt[i]).ToArray());
+                }
+            for (int p = 0; p < plans.Count; p++)
+            {
+                mesh.AddBlendShapeFrame(Swap(plans[p]), 100f, swaps[p], null, null);
+                for (int k = 1; k <= plans[p].Steps; k++)
+                {
+                    var delta = new Vector3[total]; var turned = new Vector3[total];
+                    for (int v = n; v < total; v++)
+                    {
+                        if (side[v] != p || plans[p].Share[source[v]] <= 0f) continue;
+                        delta[v] = inverse[v].MultiplyPoint3x4(plans[p].Positions[k][source[v]]) - home[v];
+                        turned[v] = KSTouchShape.Unit(inverse[v].MultiplyVector(plans[p].Normals[k][source[v]])) - normals[v];
+                    }
+                    mesh.AddBlendShapeFrame(Shape(plans[p], k), 100f, delta, turned, null);
+                }
+            }
+            mesh.bounds = mesh0.bounds;
+            // Touch & Folds wrote where each vertex is as worn, and how it answers: the copy that slides is not touched, does not
+            // fold with a joint it has left, and creases as it is pushed together (KSTouchFolds.cginc, ksVertex)
+            if (KSTouchBuilder.Baked.TryGetValue(w.Source, out var channels))
+                for (int slot = 3; slot < 8; slot++)
+                {
+                    mesh.GetUVs(channels.Channel[slot], uv);
+                    if (uv.Count != total) continue;
+                    for (int v = n; v < total; v++)
+                    {
+                        if (side[v] < 0) continue;
+                        var plan = plans[side[v]];
+                        bool leg = plan.Chain.Limb == KSClothesSlide.Limb.LeftLeg || plan.Chain.Limb == KSClothesSlide.Limb.RightLeg;
+                        var x = uv[v];
+                        x[channels.Component[slot]] = slot == 4 ? plan.Tight[source[v]] * plan.Share[source[v]] : slot == 7 ? -1f - plan.Chain.Side - (leg ? 0f : 2f) : 0f;
+                        uv[v] = x;
+                    }
+                    mesh.SetUVs(channels.Channel[slot], uv);
+                }
+            return mesh;
+        }
+
+        private static Vector3 Outward(Chain chain, KSTouchBuilder.Skeleton sk, float s)
+        {
+            int seg = chain.Segment(s);
+            var q = chain.At(s, 0f, 0f);
+            var away = q - Vector3.Lerp(sk.At(sk.Hips), sk.At(sk.Chest), 0.5f);
+            away.y = 0f;
+            if (away.sqrMagnitude < 1e-4f) away = chain.Side == 0 ? Vector3.left : Vector3.right;
+            away -= chain.U[seg] * Vector3.Dot(away, chain.U[seg]);
+            return away.sqrMagnitude > 1e-6f ? away.normalized : chain.N[seg];
+        }
+
+        private static void Accumulate(ref Matrix4x4 sum, Matrix4x4 m, float w)
+        {
+            for (int i = 0; i < 16; i++) sum[i] += m[i] * w;
+        }
+
+        private static void Put(Dictionary<int, float> sum, int bone, float w)
+        {
+            if (w <= 0f) return;
+            sum.TryGetValue(bone, out float v);
+            sum[bone] = v + w;
+        }
+
+        /// <summary>Smooth normals of a shape, the same at a seam on both sides of it.</summary>
+        internal static Vector3[] Smooth(Vector3[] p, int[] triangles)
+        {
+            var id = new int[p.Length];
+            var seen = new Dictionary<(int, int, int), int>(p.Length);
+            for (int i = 0; i < p.Length; i++)
+            {
+                var key = (Mathf.RoundToInt(p[i].x * 20000f), Mathf.RoundToInt(p[i].y * 20000f), Mathf.RoundToInt(p[i].z * 20000f));
+                if (!seen.TryGetValue(key, out id[i])) seen[key] = id[i] = seen.Count;
+            }
+            var sum = new Vector3[seen.Count];
+            for (int f = 0; f + 2 < triangles.Length; f += 3)
+            {
+                int a = triangles[f], b = triangles[f + 1], c = triangles[f + 2];
+                var face = Vector3.Cross(p[b] - p[a], p[c] - p[a]);          // its length is twice the area: big faces weigh more
+                sum[id[a]] += face; sum[id[b]] += face; sum[id[c]] += face;
+            }
+            var result = new Vector3[p.Length];
+            for (int i = 0; i < p.Length; i++) result[i] = KSTouchShape.Unit(sum[id[i]]);
+            return result;
+        }
+
+        private static (int[] idx, float[] w) Top4(Dictionary<int, float> sum)
+        {
+            var top = sum.OrderByDescending(kv => kv.Value).Take(4).ToArray();
+            float t = top.Sum(kv => kv.Value);
+            return (top.Select(kv => kv.Key).ToArray(), top.Select(kv => kv.Value / Mathf.Max(t, 1e-6f)).ToArray());
+        }
+
+        // ------------------------------------------------------------------ what shows at each point of the slide
+
+        /// <summary>From here on the sliding copy is drawn instead of the worn one.</summary>
+        internal const float Begin = 0.01f;
+
+        /// <summary>The blend shape weight (0..100) of step <paramref name="step"/> at <paramref name="t"/> (0..1) of a slide in
+        /// <paramref name="steps"/> steps: two neighbours share it. The animation the upload builds says exactly this.</summary>
+        internal static float Weight(float t, int steps, int step) => 100f * Mathf.Max(0f, 1f - Mathf.Abs(Mathf.Clamp01(t) * steps - step));
+    }
+}
+#endif

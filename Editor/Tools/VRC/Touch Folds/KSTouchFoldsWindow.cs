@@ -489,6 +489,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             System.Text.RegularExpressions.Regex.Split(name.ToLowerInvariant(), @"[^a-z]+").Where(w => w.Length > 1).ToList();
         private static bool IsSkin(List<string> words) => words.Any(w => Skin.Any(k => w == k || (k.Length > 3 && w.Contains(k))));
         private static bool IsNever(List<string> words) => IsHard(words) || words.Any(w => Never.Any(n => w == n || w == n + "s" || w.StartsWith(n + "s") || (n.Length > 3 && w.Contains(n))));
+        internal static bool IsHardName(string name) => IsHard(Words(name));
         private static bool IsHard(List<string> words) => words.Any(w => Hard.Any(n => w == n || w == n + "s" || (n.Length > 4 && w.Contains(n))));
         // the skin of another mesh than the body: its own name must say so
         private static bool IsMoreSkin(List<string> words) => !IsNever(words) && words.Any(w => w == "head" || new[] { "skin", "face", "body" }.Any(k => w.StartsWith(k) || w.EndsWith(k)));
@@ -529,6 +530,18 @@ namespace KawaiiStudio.VRC.TouchFolds
                 if (score > top) { top = score; best = g.Key; }
             }
             return best;
+        }
+
+        /// <summary>The fabric a name says, or cotton.</summary>
+        internal static KSTouchFolds.Fabric FabricOf(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                var words = Words(name);
+                var cloth = Cloth.FirstOrDefault(c => words.Any(w => c.word.Length > 3 ? w.Contains(c.word) : w == c.word || w == c.word + "s"));
+                if (cloth.word != null) return cloth.fabric;
+            }
+            return KSTouchFolds.Fabric.Cotton;
         }
 
         private static void Guess(KSTouchFolds.Surface x, string material, string mesh)

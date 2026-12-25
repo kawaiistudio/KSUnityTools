@@ -117,6 +117,20 @@
 
 ---
 
+### Clothes Slide `NEW in 3.24`
+> Grab a stocking, a sleeve or a glove and push it down the leg or the arm, in VR.
+
+- **It finds the garments by their shape**, whatever their name, and works out every step of the slide from your own body and clothes: nothing to draw, no blend shape to make
+- **Realistic folds by default**, from Clothes Folds: irregular creases round the limb as the fabric is pushed together, tighter towards the end, on the shader the garment already uses
+- The fabric gathers at the wrist or the ankle, stays outside the skin, and **follows the knee and the elbow** when they bend. What covers the hand or the foot stays put
+- It follows the hand, can be left where you want (PhysBone posing), and goes back when you let go. Other players can pull it too, or not
+- Not pulled, the garment has **exactly the shape it had**. It keeps its renderer and its material slots, so the avatar's own toggles, colours and effects still work
+- One menu switch per garment, added to the uploaded copy only. No synced parameter for the slide itself
+- For sleeves, gloves, socks and stockings: garments stay on, and tops, skirts and trousers are left alone
+- PC only. Does not work together with KS Anti-Rip yet: a protected avatar is uploaded protected, without the slide
+
+---
+
 ### Menu Colorizer `NEW in 3.2`
 > Colourful VRChat Expressions Menus in one click: gradients, rainbow text, bold and size, with a live preview of the radial menu.
 
@@ -430,6 +444,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | Skin Touch | `Kawaii Studio > VRC > Skin Touch` |
 | Clothes Folds | `Kawaii Studio > VRC > Clothes Folds` |
+| Clothes Slide | `Kawaii Studio > VRC > Clothes Slide` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
@@ -469,7 +484,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.23.1**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.24.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---
