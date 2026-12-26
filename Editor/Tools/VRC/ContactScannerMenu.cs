@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using VRC.Dynamics;
 using VRC.SDK3.Dynamics.Contact.Components;
 using System.Collections.Generic;
 using static KawaiiStudio.KawaiiStudioLocalization;
@@ -10,10 +11,10 @@ namespace KawaiiStudio
     {
         private const string VERSION = KawaiiStudioVersion.Current;
         private Vector2 scrollPosition;
-        private List<VRCContactReceiver> foundReceivers = new List<VRCContactReceiver>();
-        private GameObject lastScannedObject;
+        private List<ContactBase> found = new List<ContactBase>();
+        private GameObject target;
 
-        [MenuItem("Kawaii Studio/Contact Scanner Window")]
+        [MenuItem("Kawaii Studio/VRC/Contact Scanner", false, 53)]
         public static void ShowWindow()
         {
             var window = GetWindow<ContactScannerWindow>("Contact Scanner");
@@ -23,6 +24,8 @@ namespace KawaiiStudio
         private void OnEnable()
         {
             KawaiiStudioGUI.Initialize();
+            if (target == null) target = KawaiiStudioUtil.SceneAvatar();
+            Scan();
         }
 
         private void OnGUI()
@@ -41,49 +44,34 @@ namespace KawaiiStudio
 
             GUILayout.Space(10);
 
-            KawaiiStudioGUI.DrawSection(T("HOW TO USE"), () =>
+            KawaiiStudioGUI.DrawSection(T("AVATAR"), () =>
             {
-                EditorGUILayout.LabelField(T("1. Select your avatar/prefab in the Hierarchy"), KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUILayout.LabelField(T("2. Click the Scan button below"), KawaiiStudioGUI.InfoLabelStyle);
+                var picked = (GameObject)EditorGUILayout.ObjectField(T("Avatar"), target, typeof(GameObject), true);
+                if (picked != target) { target = picked; Scan(); }
+                if (KawaiiStudioGUI.SecondaryButton(T("Scan again"))) Scan();
             });
 
-            KawaiiStudioGUI.DrawSection(T("SCAN"), () =>
+            KawaiiStudioGUI.DrawSection(TF("RESULTS ({0})", found.Count), () =>
             {
-                GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("🔍 " + T("SCAN SELECTED OBJECT"), KawaiiStudioGUI.ButtonStyle))
+                if (found.Count > 0)
                 {
-                    Scan();
-                }
-                GUI.backgroundColor = Color.white;
-
-                if (lastScannedObject != null)
-                {
-                    GUILayout.Space(5);
-                    EditorGUILayout.LabelField(TF("Results for: {0}", lastScannedObject.name), KawaiiStudioGUI.LabelStyle);
-                }
-            });
-
-            KawaiiStudioGUI.DrawSection(TF("RESULTS ({0})", foundReceivers.Count), () =>
-            {
-                if (foundReceivers.Count > 0)
-                {
-                    foreach (VRCContactReceiver receiver in foundReceivers)
+                    foreach (var contact in found)
                     {
-                        if (receiver == null) continue;
+                        if (contact == null) continue;
 
                         EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
 
-                        string tagInfo = receiver.collisionTags.Count > 0 ? receiver.collisionTags[0] : T("No Tag");
+                        string tagInfo = contact.collisionTags.Count > 0 ? string.Join(", ", contact.collisionTags) : T("No Tag");
 
-                        if (GUILayout.Button(TF("{0} (Tag: {1})", receiver.gameObject.name, tagInfo), EditorStyles.label))
+                        if (GUILayout.Button((contact is VRCContactReceiver ? "Receiver  ·  " : "Sender  ·  ") + TF("{0} (Tag: {1})", contact.gameObject.name, tagInfo), EditorStyles.label))
                         {
-                            Selection.activeGameObject = receiver.gameObject;
-                            EditorGUIUtility.PingObject(receiver.gameObject);
+                            Selection.activeGameObject = contact.gameObject;
+                            EditorGUIUtility.PingObject(contact.gameObject);
                         }
 
                         if (GUILayout.Button(T("Focus"), GUILayout.MinWidth(50), GUILayout.ExpandWidth(false)))
                         {
-                            Selection.activeGameObject = receiver.gameObject;
+                            Selection.activeGameObject = contact.gameObject;
                             SceneView.FrameLastActiveSceneView();
                         }
 
@@ -101,20 +89,11 @@ namespace KawaiiStudio
             EditorGUILayout.EndScrollView();
         }
 
-        void Scan()
+        private void Scan()
         {
-            GameObject selected = Selection.activeGameObject;
-
-            if (selected == null)
-            {
-                EditorUtility.DisplayDialog(T("Warning"), T("Please select an object in the hierarchy."), "OK");
-                return;
-            }
-
-            lastScannedObject = selected;
-            VRCContactReceiver[] results = selected.GetComponentsInChildren<VRCContactReceiver>(true);
-            foundReceivers = new List<VRCContactReceiver>(results);
-            foundReceivers.Sort((a, b) => string.Compare(a.gameObject.name, b.gameObject.name));
+            found = target == null ? new List<ContactBase>() : new List<ContactBase>(target.GetComponentsInChildren<ContactBase>(true));
+            // receivers first, each kind by name
+            found.Sort((a, b) => a is VRCContactReceiver != b is VRCContactReceiver ? (a is VRCContactReceiver ? -1 : 1) : string.Compare(a.gameObject.name, b.gameObject.name));
         }
     }
 }

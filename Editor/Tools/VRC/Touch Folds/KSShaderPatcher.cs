@@ -77,6 +77,30 @@ namespace KawaiiStudio.VRC.TouchFolds
 
         internal static void ClearCache() => Infos.Clear();
 
+        /// <summary>Told while shaders are made, which takes minutes for the big ones: which it is, and how far it all is, 0 to 1.</summary>
+        internal static Action<Shader, float> Progress;
+        /// <summary>The shader being made is this one of so many.</summary>
+        internal static int Index, Count = 1;
+        private static void Step(Shader shader, float within) => Progress?.Invoke(shader, (Index + within) / Math.Max(Index + 1, Count));
+
+        // What a copy depends on besides the shader: this code. A new version of the tool that changes nothing here keeps the copies there are.
+        private static string _rules;
+        private static string Rules
+        {
+            get
+            {
+                if (_rules != null) return _rules;
+                var sb = new StringBuilder();
+                foreach (string name in new[] { "KSShaderPatcher.cs", "KSShaderLab.cs", "KSHlsl.cs", "KSSeventh.cs" })
+                {
+                    string file = FileUtil.GetPhysicalPath(KawaiiStudioPaths.PackageRoot + "/Editor/Tools/VRC/Touch Folds/" + name);
+                    if (!File.Exists(file)) return _rules = KawaiiStudioVersion.Current;
+                    sb.Append(File.ReadAllText(file).Replace("\r\n", "\n"));
+                }
+                return _rules = sb.ToString();
+            }
+        }
+
         internal static KSShaderLab.ShaderInfo Info(Shader shader)
         {
             if (Infos.TryGetValue(shader, out var info)) return info;
@@ -519,8 +543,10 @@ namespace KawaiiStudio.VRC.TouchFolds
         [HideInInspector] _KSTF_Radius ("""", Float) = 0.03
         [HideInInspector] _KSTF_Bulge ("""", Float) = 0.12
         [HideInInspector] _KSTF_Elastic ("""", Float) = 0.5
-        [HideInInspector] _KSTF_Finger ("""", Float) = 0.009
-        [HideInInspector] _KSTF_Palm ("""", Float) = 0.035
+        [HideInInspector] _KSTF_Finger ("""", Float) = 0.0085
+        [HideInInspector] _KSTF_Palm ("""", Float) = 0.0175
+        [HideInInspector] _KSTF_Own ("""", Vector) = (0.0175, 0.0175, 0.0085, 0)
+        [HideInInspector] _KSTF_OwnFinger ("""", Vector) = (0, 1, 0, 0.04)
         [HideInInspector] _KSTF_RestScale ("""", Float) = 1
         [HideInInspector] _KSTF_Thick ("""", Float) = 0.08
         [HideInInspector] _KSTF_Lift ("""", Float) = 0
@@ -586,6 +612,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 var passes = info.Passes.Where(p => p.Grab || Drawn.Contains(p.LightMode)).ToList();
                 foreach (var pass in passes)
                 {
+                    Step(shader, 0.75f * passes.IndexOf(pass) / passes.Count);
                     if (pass.Grab)
                     {
                         body.Append("GrabPass {\n").Append(pass.State).Append(pass.GrabTexture.Length > 0 ? "\"" + pass.GrabTexture + "\"\n" : "").Append("}\n");
@@ -617,6 +644,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                 sb.Append("}\n");
                 patch.Source = sb.ToString();
 
+                Step(shader, 0.75f);
                 KawaiiStudioPaths.EnsureFolder(Folder);
                 File.WriteAllText(KawaiiStudioPaths.ToAbsolute(path), patch.Source, new UTF8Encoding(false));
                 Timed("import", () => { AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport); return 0; });
@@ -649,7 +677,7 @@ namespace KawaiiStudio.VRC.TouchFolds
         private static string Hash(KSShaderLab.ShaderInfo info, List<string[]> materials, KSChannels channels)
         {
             var sb = new StringBuilder();
-            sb.Append(KawaiiStudioVersion.Current).Append(info.Shader.name).Append(channels.Key).Append(info.Properties).Append(info.Tags).Append(info.Fallback);
+            sb.Append(Rules).Append(info.Shader.name).Append(channels.Key).Append(info.Properties).Append(info.Tags).Append(info.Fallback);
             foreach (var p in info.Passes) sb.Append(p.Name).Append(p.State).Append(p.Code);
             foreach (string m in materials.Select(m => string.Join(" ", m.OrderBy(k => k, StringComparer.Ordinal))).Distinct().OrderBy(k => k, StringComparer.Ordinal)) sb.Append(m).Append('|');
             string include = FileUtil.GetPhysicalPath(IncludePath);

@@ -578,6 +578,10 @@ namespace KawaiiStudio.VRC.ClothesSlide
             /// already carried by the lower bone of the limb.</summary>
             public Vector3[] HandlePath, HandleAlong;
             public float[] HandleLower;
+            /// <summary>The same for the edge of the garment, on the axis of the limb: what feels the wearer's own hands goes along it.</summary>
+            public Vector3[] TouchPath, TouchAlong;
+            public float[] TouchLower;
+            public float Reach;                         // from the axis to the outside of the fabric, near its edge
             public readonly List<string> Warnings = new List<string>();
             /// <summary>The body's shapes that take skin away under this garment, and from what part of the slide on that skin shows.</summary>
             public readonly List<(string shape, float from)> Bare = new List<(string, float)>();
@@ -1144,6 +1148,18 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 plan.HandleLower[k] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(chain.S[1] - bend, chain.S[1] + bend, s));
                 plan.HandleAlong[k] = Vector3.Slerp(chain.U[0], chain.U[1], plan.HandleLower[k]).normalized;
             }
+            plan.TouchPath = new Vector3[K + 1];
+            plan.TouchAlong = new Vector3[K + 1];
+            plan.TouchLower = new float[K + 1];
+            for (int k = 0; k <= K; k++)
+            {
+                float s = Mathf.Min(top + plan.Distance * k / K, chain.Length);
+                plan.TouchPath[k] = chain.At(s, 0f, 0f);
+                plan.TouchLower[k] = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(chain.S[1] - bend, chain.S[1] + bend, s));
+                plan.TouchAlong[k] = Vector3.Slerp(chain.U[0], chain.U[1], plan.TouchLower[k]).normalized;
+            }
+            var near = Enumerable.Range(0, Mathf.Min(w.First, n)).Where(i => mine[i] && S[i] < top + 0.1f * size).Select(i => Rad[i]).OrderBy(x => x).ToArray();
+            plan.Reach = Mathf.Clamp(near.Length > 0 ? near[(int)(near.Length * 0.8f)] : 0.05f * size, 0.03f * size, 0.12f * size);
             return plan;
         }
 

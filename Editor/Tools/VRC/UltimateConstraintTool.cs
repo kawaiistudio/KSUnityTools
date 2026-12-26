@@ -22,7 +22,7 @@ namespace KawaiiStudio
         private Vector2 scrollLeft, scrollRight;
         private bool autoRemove = true;
 
-        [MenuItem("Kawaii Studio/\u2728 Ultimate Constraint Tool")]
+        [MenuItem("Kawaii Studio/VRC/Ultimate Constraint Tool", false, 54)]
         public static void ShowWindow() => GetWindow<KawaiiUltimateConstraintTool>("Constraint Tool");
 
         private void OnEnable()

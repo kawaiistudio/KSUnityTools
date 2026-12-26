@@ -136,6 +136,7 @@ namespace KawaiiStudio
         {
             titleContent = new GUIContent("Prefab Optimizer");
             KawaiiStudioLocalization.Reload();
+            if (prefab == null) prefab = KawaiiStudioUtil.SceneAvatar();       // looked into when asked to: a big avatar takes a while
         }
 
         private static string T(string key) => KawaiiStudioLocalization.T(key);
@@ -195,8 +196,9 @@ namespace KawaiiStudio
                 EditorGUILayout.BeginHorizontal();
                 KawaiiStudioGUI.KeyValueRow(T("Selected"), prefab.name, KawaiiStudioGUI.SuccessColor);
                 GUILayout.FlexibleSpace();
-                if (KawaiiStudioGUI.SecondaryButton(T("Scan again"), GUILayout.MinWidth(140f), GUILayout.ExpandWidth(false))) Scan();
+                if (scanned && KawaiiStudioGUI.SecondaryButton(T("Scan again"), GUILayout.MinWidth(140f), GUILayout.ExpandWidth(false))) Scan();
                 EditorGUILayout.EndHorizontal();
+                if (!scanned && KawaiiStudioGUI.PrimaryButton(T("Scan"))) Scan();
                 if (scanned)
                 {
                     EditorGUILayout.BeginHorizontal();

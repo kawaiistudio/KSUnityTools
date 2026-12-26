@@ -113,10 +113,14 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 ### Skin Touch `NEW in 3.23`
 > Press the skin and it gives way, on the shader the avatar already uses.
 
-- **Pick the avatar, then its body**: the skin goes in where a hand presses it, comes back when the hand leaves, and lights up softly
-- **Depth, width, elasticity, rise around the finger**, light and tint, with four presets: Firm, Natural, Soft, Stretchy
+- **One button**: the avatar, its body and its skin are found by themselves. Choose Firm, Natural or Soft, and upload as usual
+- The skin goes in where a hand presses it, comes back when the hand leaves, and lights up softly
+- In the advanced settings: depth, width, elasticity, rise around the finger, light and tint
 - Choose the parts that can be pressed (head, torso, arms, legs), and by whom: other players, your own hands, or both
 - Hands stay almost hard, like real ones; a slider makes them softer. Your own hands never press themselves
+- **Try it with the mouse, without Play mode**: one button, then move the mouse over the skin in the Scene view. Hold the left button to press harder. How soft it is and the pose are right there, next to the avatar
+- Something does not give way? Its name shows under the mouse: click it to make it soft too
+- A **VRC Contact Sender** you put in the scene (tag Finger or Hand) presses the skin as well, as long as it is not on the avatar itself
 - Works with **Poiyomi (locked or not), lilToon, Standard** and other avatar shaders. The effect goes into the copy VRChat uploads: your materials and shaders do not change
 - PC only. Needs the VRChat avatars SDK 3.10.6 or newer (Material Contacts)
 
@@ -125,9 +129,10 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 ### Clothes Folds `NEW in 3.23`
 > Clothes that crease where the body bends, and smooth out when it straightens.
 
+- **One button**: the clothes and their fabric are found by themselves, also those you add later. Choose Subtle, Normal or Strong
 - Folds at the **knees, hips, waist, elbows and shoulders**, drawn from the pose: no animation, no synced parameter, no normal map to paint
 - **Cotton, tights, latex, leather** or your own settings, for each material, with an optional mask
-- **Live preview** for both tools: press the avatar with the mouse, bend it with sliders, switch the effect off to compare
+- **See the folds on a pose** in one click: stand, sit or crouch
 - Same shaders, same rules as Skin Touch. A pass with a geometry or tessellation stage (fur, for example) has the touch but not the folds
 
 ---
@@ -135,9 +140,10 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 ### Clothes Slide `NEW in 3.24`
 > Grab a stocking, a sleeve or a glove by its hem and pull it down the leg or the arm, in VR.
 
-- **Put the `Clothes Slide` prefab in your avatar**: it finds the garments and sets itself up, and again for clothes you add later. In its window, what can slide is painted on the avatar: click what you want, left and right on their own. Several outfits, single-mesh outfits and Modular Avatar outfits included
+- **Put the `Clothes Slide` prefab in your avatar**: it finds the garments and sets itself up, and again for clothes you add later. Or press the button in its window. What can slide is painted on the avatar: tick what you want, left and right on their own. Several outfits, single-mesh outfits and Modular Avatar outfits included
 - **Nothing in your avatar changes**: PhysBones, constraints, controller and menu are added when you upload and in Play mode. If you want the files, one button makes a ready copy of the avatar with **one `.anim` per arm or leg**
-- **Test it with the mouse**: press Play, grab a purple ball in the Game view and pull, with VRChat's own physics. Or use the sliders
+- **Your own hands take it anywhere near the edge**: close your hand on the fabric and pull, there is no small ball to find. Other players pull the ball
+- **Try it with the mouse, without Play mode**: one button, then drag the purple balls in the Scene view. Or in Play mode, with VRChat's own physics (advanced settings)
 - **Real fabric**: the folds come from a cloth simulation. The fabric bunches in soft rolls under the hand, and the rest of the garment stays smooth and in place until the roll reaches it. Thin, soft or thick
 - **It finds the garments by their shape**, whatever their name, and fits the folds to your own body and clothes: nothing to draw, no blend shape to make
 - The fabric stays outside the skin, stops at the wrist or the ankle, and **follows the knee and the elbow** when they bend. Chains, gems and bows hang over the folds
@@ -313,7 +319,7 @@ a great deal; it is not a wall.
 ---
 
 ### Contact Scanner
-> List and navigate to all VRCContactReceiver components in your avatar.
+> Everything on your avatar that reacts to touch: its contact receivers and senders, with their tags. The avatar is found by itself.
 
 - Click-to-select and focus in hierarchy
 - Quick overview of all contact points
@@ -454,20 +460,20 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | Prefab Optimizer | `Kawaii Studio > Prefab Optimizer` |
 | Video Animator | `Kawaii Studio > Video Animator` |
 | GLB to FBX Converter | `Kawaii Studio > GLB to FBX Converter` |
-| Contact Scanner | `Kawaii Studio > Contact Scanner Window` |
-| Ultimate Constraint Tool | `Kawaii Studio > ✨ Ultimate Constraint Tool` |
 | Controller To Anim | `Kawaii Studio > Universal Tools > Controller To Anim` |
 | Kawaii Exporter | `Kawaii Studio > Universal Tools > Kawaii Exporter` |
-| Tail to PhysBones | `Kawaii Studio > Universal Tools > Tail to PhysBones Converter` |
 | Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
 | Missing Script Remover | `Kawaii Studio > Universal Tools > Missing Script Remover` |
-| PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | Skin Touch | `Kawaii Studio > VRC > Skin Touch` |
 | Clothes Folds | `Kawaii Studio > VRC > Clothes Folds` |
 | Clothes Slide | `Kawaii Studio > VRC > Clothes Slide` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
-| NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
+| PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
+| NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
+| Contact Scanner | `Kawaii Studio > VRC > Contact Scanner` |
+| Ultimate Constraint Tool | `Kawaii Studio > VRC > Ultimate Constraint Tool` |
+| Tail to PhysBones | `Kawaii Studio > VRC > Tail to PhysBones` |
 | Test in Kawaii Studio | `Kawaii Studio > Test in Kawaii Studio` (or right-click a GameObject) |
 | Workspace | `Kawaii Studio > Workspace > Install or Repair / Open Folder / Scan and Repair Project` |
 
@@ -504,7 +510,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.26.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.27.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

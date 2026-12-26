@@ -17,6 +17,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal GameObject Copy;
         internal KSTouchBuilder.Skeleton Skeleton;
         internal KSSlideReport Report;
+        internal Func<KSSlideReport.Item, KSSlideReport.Side, string> Called;        // what a side is called in the window
 
         private readonly GameObject _original;
         private readonly bool _hidden;
@@ -103,6 +104,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         internal void SetSlide(float t) { foreach (var side in Sides) side.Shown = Mathf.Clamp01(t); Apply(); }
         internal void SetSlide(KSSlideReport.Side side, float t) { side.Shown = Mathf.Clamp01(t); Apply(); }
         internal IEnumerable<KSSlideReport.Side> Sides => Report.Items.SelectMany(x => x.Sides);
+        internal string Name(KSSlideReport.Side side) => Called != null ? Called(Report.Items.First(x => x.Sides.Contains(side)), side) : KSSlideBuilder.MenuName(side, true);
 
         // what the animator and VRChat's constraints do in game, at this point of the slide
         private void Apply()
@@ -156,8 +158,8 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 float size = Mathf.Max(0.022f * Skeleton.Size, HandleUtility.GetHandleSize(at) * 0.06f);
                 switch (e.GetTypeForControl(id))
                 {
-                    case EventType.Layout:
-                    case EventType.MouseMove: HandleUtility.AddControl(id, HandleUtility.DistanceToCircle(at, size)); break;
+                    case EventType.MouseMove: HandleUtility.Repaint(); goto case EventType.Layout;          // the one under the mouse lights up
+                    case EventType.Layout: HandleUtility.AddControl(id, HandleUtility.DistanceToCircle(at, size)); break;
                     case EventType.MouseDown when HandleUtility.nearestControl == id && e.button == 0 && !e.alt: GUIUtility.hotControl = id; e.Use(); break;
                     case EventType.MouseUp when GUIUtility.hotControl == id: GUIUtility.hotControl = 0; e.Use(); break;
                     case EventType.MouseDrag when GUIUtility.hotControl == id:
@@ -169,6 +171,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
                         bool lit = GUIUtility.hotControl == id || (GUIUtility.hotControl == 0 && HandleUtility.nearestControl == id);
                         Handles.color = new Color(0.66f, 0.3f, 0.96f, lit ? 1f : 0.8f);
                         Handles.SphereHandleCap(0, at, Quaternion.identity, size * (lit ? 2.4f : 2f), EventType.Repaint);
+                        if (lit) KSScenePanel.Tag(HandleUtility.WorldToGUIPoint(at) + new Vector2(18f, 14f), Name(side));
                         break;
                 }
             }

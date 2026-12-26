@@ -250,6 +250,7 @@ namespace KawaiiStudio
             _button.active.textColor = OnAccent;
             _button.focused.background = _button.normal.background;
             _button.focused.textColor = OnAccent;
+            OwnPictures(_button);
 
             _linkButton = new GUIStyle(EditorStyles.label)
             {
@@ -638,6 +639,16 @@ namespace KawaiiStudio
 
         private static readonly Dictionary<string, GUIStyle> TintedButtons = new Dictionary<string, GUIStyle>();
 
+        /// <summary>
+        /// For a style made from one of Unity's own: on a screen scaled to 125 % and more Unity draws the large pictures that
+        /// style came with, grey ones, in place of the background it was given.
+        /// </summary>
+        public static void OwnPictures(GUIStyle style)
+        {
+            foreach (var state in new[] { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onHover, style.onActive, style.onFocused })
+                state.scaledBackgrounds = new Texture2D[0];
+        }
+
         private static GUIStyle TintedButton(Color fill, Color text, Color border)
         {
             string key = $"{Key(fill)}|{Key(text)}|{Key(border)}|{(Pro ? 1 : 0)}";
@@ -886,6 +897,7 @@ namespace KawaiiStudio
                     active ? Color.clear : BorderColor,
                     RadiusSm, active ? 0 : 1);
 
+                OwnPictures(style);
                 if (GUILayout.Button(labels[i], style)) selected = i;
             }
             EditorGUILayout.EndHorizontal();

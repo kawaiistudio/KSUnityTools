@@ -36,17 +36,17 @@ namespace KawaiiStudio
         // Core tools compile without the VRChat SDK.
         private static readonly Tool[] CoreTools =
         {
-            new Tool("Kawaii Studio Link", "Link this project with the Kawaii Studio app: Send to Unity from its Scene Editor",
+            new Tool("Kawaii Studio Link", "Connect this project to the Kawaii Studio app",
                 "Kawaii Studio/Kawaii Studio Link"),
             new Tool("Desktop Avatar", "Your avatar alive on your desktop: check it, build it and send it there in one click",
                 "Kawaii Studio/Desktop Avatar"),
             new Tool("Prefab Optimizer", "Make an avatar lighter without breaking it: textures, audio, polygons",
                 "Kawaii Studio/Prefab Optimizer"),
-            new Tool("Video Animator", "Turn a video into a looping animated texture sheet (KSVideoDecoder)",
+            new Tool("Video Animator", "Put a looping video on an avatar or an object",
                 "Kawaii Studio/Video Animator"),
-            new Tool("Controller To Anim", "Bake a chain of a controller layer's states into one safe animation clip",
+            new Tool("Controller To Anim", "Turn several animations of a controller into a single one",
                 "Kawaii Studio/Universal Tools/Controller To Anim"),
-            new Tool("Texture Asset To PNG", "Make the exact .asset textures of a repaired project editable, and back",
+            new Tool("Texture Asset To PNG", "Turn .asset textures into PNG files you can edit, and back",
                 "Kawaii Studio/Universal Tools/Texture Asset To PNG"),
             new Tool("Missing Script Remover", "Remove the missing scripts that stop an avatar upload",
                 "Kawaii Studio/Universal Tools/Missing Script Remover"),
@@ -59,22 +59,26 @@ namespace KawaiiStudio
         // These live in the VRChat-gated assembly; their menu items only exist when the SDK is.
         private static readonly Tool[] VrcTools =
         {
-            new Tool("Menu Colorizer", "Gradient, rainbow and bold labels for your VRChat menu",
-                "Kawaii Studio/VRC/Menu Colorizer"),
-            new Tool("Ultimate Constraint Tool", "Batch-manage VRC constraints across a hierarchy",
-                "Kawaii Studio/✨ Ultimate Constraint Tool"),
-            new Tool("Tail to PhysBones", "Convert Tail Animator setups to VRC PhysBones",
-                "Kawaii Studio/Universal Tools/Tail to PhysBones Converter"),
             new Tool("Skin Touch", "Skin that gives way where a hand presses it, on any shader",
                 "Kawaii Studio/VRC/Skin Touch"),
             new Tool("Clothes Folds", "Clothes that crease where the body bends, on any shader",
                 "Kawaii Studio/VRC/Clothes Folds"),
-            new Tool("Contact Scanner", "Find every VRC Contact Receiver/Sender on an avatar",
-                "Kawaii Studio/Contact Scanner Window"),
-            new Tool("KS Anti-Rip", "Avatar protection, driven from the Kawaii Studio app (UNITY TOOLS > KS Anti-Rip)",
+            new Tool("Clothes Slide", "Clothes you can pull with your hand in VR: sleeves, gloves, socks, stockings",
+                "Kawaii Studio/VRC/Clothes Slide"),
+            new Tool("Menu Colorizer", "Gradient, rainbow and bold labels for your VRChat menu",
+                "Kawaii Studio/VRC/Menu Colorizer"),
+            new Tool("PC to Quest Converter", "Make a Quest version of your avatar",
+                "Kawaii Studio/VRC/PC to Quest Converter"),
+            new Tool("KS Anti-Rip", "Protects your avatar against theft. You set it in the Kawaii Studio app",
                 "Kawaii Studio/VRC/KS Anti-Rip"),
             new Tool("NSFW Detector", "Scan an avatar for NSFW content before upload",
                 "Kawaii Studio/VRC/NSFW Detector"),
+            new Tool("Contact Scanner", "Lists everything on an avatar that reacts to touch (contacts)",
+                "Kawaii Studio/VRC/Contact Scanner"),
+            new Tool("Ultimate Constraint Tool", "Copy the constraints of an avatar to another one",
+                "Kawaii Studio/VRC/Ultimate Constraint Tool"),
+            new Tool("Tail to PhysBones", "Turn Tail Animator tails and hair into VRChat PhysBones",
+                "Kawaii Studio/VRC/Tail to PhysBones"),
         };
 
         /// <summary>A place under the banner for a part of the package this assembly does not know (Desktop/Editor: the desktop avatar's switch).</summary>
@@ -140,13 +144,10 @@ namespace KawaiiStudio
 
             Top?.Invoke(this);
 
-            KawaiiStudioGUI.DrawSection(T("Workspace"), KawaiiStudioGUI.AccentPurple, DrawWorkspace);
-
-            KawaiiStudioGUI.DrawSection(T("Tools"), KawaiiStudioGUI.AccentCyan, () =>
-            {
-                foreach (var tool in CoreTools)
-                    DrawToolRow(tool, true);
-            });
+            // the tools are what one comes for; the workspace is only first when it needs something
+            bool attention = NeedsAttention();
+            if (attention)
+                KawaiiStudioGUI.DrawSection(T("Workspace"), KawaiiStudioGUI.AccentPurple, DrawWorkspace);
 
             KawaiiStudioGUI.DrawSection(T("VRChat Tools"), KawaiiStudioGUI.AccentPink, () =>
             {
@@ -159,18 +160,23 @@ namespace KawaiiStudio
                     DrawToolRow(tool, _sdkPresent);
             });
 
+            KawaiiStudioGUI.DrawSection(T("Tools"), KawaiiStudioGUI.AccentCyan, () =>
+            {
+                foreach (var tool in CoreTools)
+                    DrawToolRow(tool, true);
+            });
+
+            if (!attention)
+                KawaiiStudioGUI.DrawSection(T("Workspace"), KawaiiStudioGUI.AccentPurple, DrawWorkspace);
+
             KawaiiStudioGUI.DrawSection(T("Updates"), KawaiiStudioGUI.AccentOrange, () =>
             {
                 KawaiiStudioGUI.Banner(
                     T("Updates are handled by the VRChat Creator Companion. When a new version ships, VCC offers it automatically -- nothing to download here."),
                     KawaiiStudioGUI.MessageKind.Info);
 
-                EditorGUILayout.BeginHorizontal();
                 if (KawaiiStudioGUI.SecondaryButton(T("Open Install Page")))
                     Application.OpenURL(LISTING_URL);
-                if (KawaiiStudioGUI.SecondaryButton("GitHub"))
-                    Application.OpenURL(GITHUB_URL);
-                EditorGUILayout.EndHorizontal();
             });
 
             KawaiiStudioGUI.DrawSection(T("Community"), KawaiiStudioGUI.AccentGreen, () =>
@@ -189,6 +195,12 @@ namespace KawaiiStudio
 
         // ------------------------------------------------------------------ workspace
 
+        private bool NeedsAttention()
+        {
+            var scan = KawaiiStudioProjectRepair.LastScan ?? _wsReport?.Project;
+            return !_wsInstalled || _wsVersion != VERSION || (_wsReport != null && _wsReport.Errors.Count > 0) || (scan != null && scan.FixableCount > 0);
+        }
+
         private void DrawWorkspace()
         {
             bool upToDate = _wsInstalled && _wsVersion == VERSION;
@@ -203,7 +215,7 @@ namespace KawaiiStudio
 
             GUILayout.Space(4);
             KawaiiStudioGUI.Banner(
-                T("Shaders, materials and every tool's output live here: Videos, Animations, Prefabs, Models, KS Exported, Optimized, Protected and ThirdParty/FFMPEG (drop ffmpeg there for the Video Animator). Shaders follow package updates; materials are yours and are never replaced."),
+                T("Everything the tools make is saved in this folder. Your own materials are never replaced. For the Video Animator, put ffmpeg in ThirdParty/FFMPEG."),
                 KawaiiStudioGUI.MessageKind.Info);
 
             if (_wsReport != null && _wsReport.Errors.Count > 0)

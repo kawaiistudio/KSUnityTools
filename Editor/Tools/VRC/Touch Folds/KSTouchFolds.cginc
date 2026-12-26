@@ -31,6 +31,9 @@ KSTF_CONTACT(KSFoldUpper)
 
 uniform float _KSTF_Touch, _KSTF_Depth, _KSTF_Radius, _KSTF_Bulge, _KSTF_Elastic, _KSTF_Finger, _KSTF_Palm, _KSTF_RestScale;
 uniform float4 _KSTF_Glow, _KSTF_Tint;
+// the avatar's own hands, which are known: x = radius of the palm, y = half its length, z = radius of a finger. OwnFinger: which way
+// the last bone of a finger points, and how long the contact is behind its tip.
+uniform float4 _KSTF_Own, _KSTF_OwnFinger;
 uniform float _KSTF_GlowSize, _KSTF_Thick, _KSTF_Lift, _KSTF_Premul;
 uniform float _KSTF_Fold, _KSTF_FoldDensity, _KSTF_FoldWidth, _KSTF_FoldSpread, _KSTF_FoldBreak, _KSTF_FoldShade;
 // joints: xyz = pivot, w = limb radius; xyz = direction of the child limb. Avatar space, rest pose, metres.
@@ -57,41 +60,49 @@ float3 ksSafeNorm(float3 v) { return v * rsqrt(max(dot(v, v), 1e-12)); }
 struct KsTouch { float depth; float3 grad; float3 pull; float glow; };
 
 // One contact receiver: the senders near it, against one vertex. amount: how much this vertex answers them.
-#define KSTF_TOUCH_ZONE(name, amount) { \
+// own: the sizes of the avatar's own hands, 1, or the ones hands usually have, 0
+#define KSTF_TOUCH_ZONE(name, amount, own) { \
     int ksn = min(asint(_VRChatContact_Data_##name[KSTF_SELF].y), 8); \
     [loop] for (int ksi = 0; ksi < ksn; ksi++) { \
         float4 ksd = _VRChatContact_Data_##name[ksi]; \
-        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * (amount), thick, scale, t); } }
+        ksTouchOne(P, N, _VRChatContact_Transforms_##name[ksi], asuint(ksd.y), mask * (amount), thick, scale, own, t); } }
 
 // thick: how much of the body there is under this point, 0..1 of _KSTF_Thick; 1 is a lot
-void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float thick, float scale, inout KsTouch t)
+void ksTouchOne(float3 P, float3 N, float4x4 M, uint tags, float mask, float thick, float scale, bool own, inout KsTouch t)
 {
-    // the shape's centre and axis come with the contact; its size does not, so the two hand shapes are told by their tag
+    // The contact says where it is and how its bone is turned, not how big it is. The two shapes of a hand are told by their tag.
+    // A palm is a capsule round its middle. A finger is not: VRChat gives the end of the capsule, at the tip of the finger. What
+    // is behind it is only known for the avatar's own fingers, for the bones of others may point any way.
     bool palm = (tags & 1u) != 0u;
-    float r = (palm ? _KSTF_Palm : _KSTF_Finger) * scale;
-    float hl = (palm ? 0.035 : 0.022) * scale;
+    float r = own ? (palm ? _KSTF_Own.x : _KSTF_Own.z) * scale : palm ? _KSTF_Palm : _KSTF_Finger;
+    float from = own ? (palm ? -_KSTF_Own.y : -_KSTF_OwnFinger.w) * scale : palm ? -_KSTF_Palm : 0.0;
+    float to = palm ? -from : 0.0;
     float3 C = M._m03_m13_m23;
-    float3 ax = ksSafeNorm(M._m01_m11_m21);
-    float3 D = C + ax * clamp(dot(P - C, ax), -hl, hl) - P;
+    float3 ax = ksSafeNorm(own && !palm ? mul((float3x3)M, _KSTF_OwnFinger.xyz) : M._m01_m11_m21);
+    float3 D = C + ax * clamp(dot(P - C, ax), from, to) - P;
     float R = max(_KSTF_Radius * scale, 1e-4);
     float reach = r + 3.0 * R;
     if (mask <= 0.001 || dot(D, D) > reach * reach) return;
 
     float h = dot(D, N);                    // how far above the surface the finger's axis is
     float3 lat = D - N * h;                 // and how far to the side
-    float pen = r - h;                      // how deep its skin is under the surface
+    // How deep its skin is under the surface. A body is round: seen from the side of an arm, a finger that is still in the air is
+    // already below the plane of the skin there. So the skin is taken as a ball, as wide as what is under it.
+    float round_ = lerp(max(thick * _KSTF_Thick * 0.62, 0.004), _KSTF_Thick * 0.62, smoothstep(0.85, 1.0, thick)) * scale;
+    float pen = r + round_ - length(D + N * round_);
     if (pen <= 0.0) return;
     float dm = max(_KSTF_Depth * scale, 1e-5);
     // The two sides of a hand or an ear are close: only the one the finger's middle is nearer to answers, and it never goes
     // in as far as the other one.
     float most = 8.0 * max(dm, 0.008 * scale);
     float T = min(thick * _KSTF_Thick * scale + smoothstep(0.85, 1.0, thick) * most, most);
-    float middle = dot(C - P, N);
-    float through = 1.0 - smoothstep(T * 0.12, T * 0.55, -middle);
+    float middle = dot(C + ax * ((from + to) * 0.5) - P, N);
+    // of a finger that is only a tip, the middle is the tip: it goes in further
+    float through = to - from > 1e-5 ? 1.0 - smoothstep(T * 0.12, T * 0.55, -middle) : 1.0 - smoothstep(T * 0.3, T * 0.7, -middle);
     dm = min(dm, T * 0.45);
     // a finger pointing at the skin crosses it: what counts then is how far its tip is
     float across = saturate(pen / r);
-    float tip = lerp(pen, max(pen, r - middle + hl * abs(dot(ax, N))), across * across);
+    float tip = lerp(pen, max(pen, r - middle + (to - from) * 0.5 * abs(dot(ax, N))), across * across);
     float under = max(-h, 0.0);              // round a limb, the finger is further behind the surface: that is further away too
     float s = (dot(lat, lat) + under * under) / (R * R);
     float A = dm * (1.0 - exp(-tip / dm));
@@ -121,16 +132,16 @@ KsTouch ksTouchAt(float3 P, float3 N, float mask, float2 own, float thick)
     {
         // the avatar may be scaled in game: the receiver is one of its bones, so its size says by how much
         float scale;
-#define KSTF_ZONE(name, amount) [branch] if (asint(_VRChatContact_Data_##name[KSTF_SELF].y) > 0) { \
-            scale = length(_VRChatContact_Transforms_##name[KSTF_SELF]._m00_m10_m20) / max(_KSTF_RestScale, 1e-6); KSTF_TOUCH_ZONE(name, amount) }
-        KSTF_ZONE(KSTouchTorso, 1.0)
-        KSTF_ZONE(KSTouchHead, 1.0)
-        KSTF_ZONE(KSTouchArmL, 1.0)
-        KSTF_ZONE(KSTouchArmR, 1.0)
-        KSTF_ZONE(KSTouchLegL, 1.0)
-        KSTF_ZONE(KSTouchLegR, 1.0)
-        KSTF_ZONE(KSTouchOwnL, own.x)
-        KSTF_ZONE(KSTouchOwnR, own.y)
+#define KSTF_ZONE(name, amount, own) [branch] if (asint(_VRChatContact_Data_##name[KSTF_SELF].y) > 0) { \
+            scale = length(_VRChatContact_Transforms_##name[KSTF_SELF]._m00_m10_m20) / max(_KSTF_RestScale, 1e-6); KSTF_TOUCH_ZONE(name, amount, own) }
+        KSTF_ZONE(KSTouchTorso, 1.0, false)
+        KSTF_ZONE(KSTouchHead, 1.0, false)
+        KSTF_ZONE(KSTouchArmL, 1.0, false)
+        KSTF_ZONE(KSTouchArmR, 1.0, false)
+        KSTF_ZONE(KSTouchLegL, 1.0, false)
+        KSTF_ZONE(KSTouchLegR, 1.0, false)
+        KSTF_ZONE(KSTouchOwnL, own.x, true)
+        KSTF_ZONE(KSTouchOwnR, own.y, true)
     }
     return t;
 }
@@ -473,7 +484,7 @@ KsVary ksUnpack(KsTfExtra x) { KsVary v; v.a = x.a; v.b = x.b; v.c = x.c; v.n = 
     int ksn = min(asint(_VRChatContact_Data_##name[KSTF_SELF].y), 8); \
     [loop] for (int ksi = 0; ksi < ksn; ksi++) { \
         float ksr = (asuint(_VRChatContact_Data_##name[ksi].y) & 1u) != 0u ? _KSTF_Palm : _KSTF_Finger; \
-        float ksl = (asuint(_VRChatContact_Data_##name[ksi].y) & 1u) != 0u ? 0.035 : 0.022; \
+        float ksl = (asuint(_VRChatContact_Data_##name[ksi].y) & 1u) != 0u ? _KSTF_Palm : 0.0; \
         float4x4 ksm = _VRChatContact_Transforms_##name[ksi]; \
         float3 ksax = ksSafeNorm(ksm._m01_m11_m21), ksc = ksm._m03_m13_m23; \
         float ksq = max(length(ksc + ksax * clamp(dot(w - ksc, ksax), -ksl, ksl) - w) - ksr, 0.0) / max(_KSTF_Radius * max(_KSTF_GlowSize, 0.05), 1e-4); \

@@ -65,7 +65,7 @@ namespace KawaiiStudio
         // auto set 'Is Animated' on PhysBone components
         private bool setIsAnimated = true;
 
-        [MenuItem("Kawaii Studio/Universal Tools/Tail to PhysBones Converter")]
+        [MenuItem("Kawaii Studio/VRC/Tail to PhysBones", false, 55)]
         public static void ShowWindow()
         {
             TailToPhysBones window = GetWindow<TailToPhysBones>("Tail → PhysBones");
@@ -76,6 +76,7 @@ namespace KawaiiStudio
         void OnEnable()
         {
             EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+            if (avatarRoot == null && (avatarRoot = KawaiiStudioUtil.SceneAvatar()) != null && autoDetect) AutoDetectTailAnimator();
             if ((logoTexture == null || bannerTexture == null) && !isDownloadingAssets)
                 DownloadAssets();
         }

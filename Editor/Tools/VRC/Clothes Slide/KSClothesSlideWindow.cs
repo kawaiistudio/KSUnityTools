@@ -25,7 +25,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         [SerializeField] private string _which = "";            // the avatar, across Play mode
         private float _played;
         private KSSlidePlayer _player;
-        private GUIStyle _drop;
+        private int _meshes;                                    // how many the avatar had at the last scan
 
         [MenuItem("Kawaii Studio/VRC/Clothes Slide", false, 24)]
         public static void Open()
@@ -35,12 +35,21 @@ namespace KawaiiStudio.VRC.ClothesSlide
             w.Repaint();
         }
 
+        /// <summary>From the tabs of another window: this one takes its place, on the same avatar.</summary>
+        internal static void Take(EditorWindow from, VRCAvatarDescriptor avatar)
+        {
+            KSScenePanel.Take<KSClothesSlideWindow>(from, "Clothes Slide");
+            Open();
+            if (avatar != null) GetWindow<KSClothesSlideWindow>().SetAvatar(avatar);
+        }
+
         private void OnEnable()
         {
             KawaiiStudioGUI.Initialize();
             SceneView.duringSceneGui += OnScene;
             Undo.undoRedoPerformed += Changed;
             EditorApplication.playModeStateChanged += OnPlay;
+            EditorApplication.hierarchyChanged += OnHierarchy;
             AssemblyReloadEvents.beforeAssemblyReload += StopAll;
             wantsMouseMove = true;
             if (_avatar == null) FromSelection();
@@ -51,6 +60,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             SceneView.duringSceneGui -= OnScene;
             Undo.undoRedoPerformed -= Changed;
             EditorApplication.playModeStateChanged -= OnPlay;
+            EditorApplication.hierarchyChanged -= OnHierarchy;
             AssemblyReloadEvents.beforeAssemblyReload -= StopAll;
             StopAll();
         }
@@ -65,6 +75,14 @@ namespace KawaiiStudio.VRC.ClothesSlide
             if (back != null) SetAvatar(back);
             Repaint();
         }
+        // clothes that come or go: the list follows by itself
+        private void OnHierarchy()
+        {
+            if (_scan == null || _avatar == null || _avatar.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length == _meshes) return;
+            _scan.Dispose(); _scan = null;
+            Repaint();
+        }
+
         private void OnSelectionChange() { if (_preview == null && FromSelection()) Repaint(); }
 
         private bool FromSelection()
@@ -87,36 +105,38 @@ namespace KawaiiStudio.VRC.ClothesSlide
             KawaiiStudioGUI.DrawWindowBackground(position);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             KawaiiStudioGUI.DrawBanner(T("cs_title"), T("cs_subtitle"), KawaiiStudioVersion.Current, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
+            int tab = KawaiiStudioGUI.Tabs(2, KSScenePanel.Tools);
+            if (tab != 2) EditorApplication.delayCall += () => { if (this != null) KSTouchFoldsWindow.Take(this, tab, _avatar); };
             if (Application.isPlaying) { DrawPlaying(); KawaiiStudioGUI.DrawFooter(); EditorGUILayout.EndScrollView(); return; }
 
-            KawaiiStudioGUI.DrawSection(T("cs_avatar"), () =>
-            {
-                DrawDrop();
-                var picked = (VRCAvatarDescriptor)EditorGUILayout.ObjectField(T("cs_avatar"), _avatar, typeof(VRCAvatarDescriptor), true);
-                if (picked != _avatar) SetAvatar(picked);
-            });
+            KSScenePanel.Pick(_avatar, SetAvatar, dropped => { if (this != null) Drop(dropped); });
 
             var saved = _avatar != null ? _avatar.GetComponent<KSSlideSaved>() : null;
             if (saved != null) { DrawReady(saved); KawaiiStudioGUI.DrawFooter(); EditorGUILayout.EndScrollView(); return; }
             var settings = _avatar != null ? KSSlideAuto.Of(_avatar.gameObject) : null;
-            if (_avatar == null) { KawaiiStudioGUI.Banner(T("cs_pick_avatar")); KawaiiStudioGUI.DrawFooter(); EditorGUILayout.EndScrollView(); return; }
-            if (settings == null) { DrawStart(); KawaiiStudioGUI.DrawFooter(); EditorGUILayout.EndScrollView(); return; }
-
-            EditorGUI.BeginChangeCheck();
-            Undo.RecordObject(settings, "Clothes Slide");
-            DrawFound(settings);
-            bool changed = GUI.changed;             // opening it is not a change
-            _adjust = EditorGUILayout.Foldout(_adjust, T("cs_adjust"), true);
-            GUI.changed = changed;
-            if (_adjust) { DrawBody(settings); DrawGarments(settings); }
-            DrawMenu(settings);
-            if (EditorGUI.EndChangeCheck()) Dirty(settings);
-            DrawTest(settings);
-            DrawPreview(settings);
-            DrawUpload(settings);
-            if (_adjust) DrawAnim(settings);
+            if (_avatar != null && (settings == null || !settings.enabledOnUpload)) DrawStart();
+            else if (_avatar != null)
+            {
+                DrawSimple(settings);
+                DrawReadyNow(settings);
+                _adjust = EditorGUILayout.Foldout(_adjust, T("Advanced settings"), true);
+                if (_adjust)
+                {
+                    if (_preview != null) DrawPreview();
+                    Edit(settings, DrawMenu); Edit(settings, DrawGarments); Edit(settings, DrawBody); DrawAnim(settings);
+                    DrawUpload(settings);
+                }
+            }
             KawaiiStudioGUI.DrawFooter();
             EditorGUILayout.EndScrollView();
+        }
+
+        private void Edit(KSClothesSlide s, Action<KSClothesSlide> draw)
+        {
+            EditorGUI.BeginChangeCheck();
+            Undo.RecordObject(s, "Clothes Slide");
+            draw(s);
+            if (EditorGUI.EndChangeCheck()) Dirty(s);
         }
 
         private void DrawStart()
@@ -127,40 +147,18 @@ namespace KawaiiStudio.VRC.ClothesSlide
                 EditorGUILayout.LabelField(T("cs_what_2"), KawaiiStudioGUI.InfoLabelStyle);
                 EditorGUILayout.LabelField(T("cs_what_3"), KawaiiStudioGUI.InfoLabelStyle);
                 GUILayout.Space(6);
-                if (KawaiiStudioGUI.PrimaryButton(T("cs_setup"))) SetUp();
+                if (KawaiiStudioGUI.ActionButton(T("Turn it on and try it"), KawaiiStudioGUI.AccentColor))
+                    EditorApplication.delayCall += () => { if (this != null && _avatar != null && !EditorApplication.isPlayingOrWillChangePlaymode) TryIt(SetUp()); };
             });
         }
 
         // ------------------------------------------------------------------ drop, scan, choose
 
-        private void DrawDrop()
-        {
-            var rect = GUILayoutUtility.GetRect(10f, 54f, GUILayout.ExpandWidth(true));
-            GUI.Box(rect, GUIContent.none, KawaiiStudioGUI.BoxStyle);
-            _drop ??= new GUIStyle(EditorStyles.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };
-            _drop.normal.textColor = _drop.hover.textColor = KawaiiStudioGUI.TextColor;
-            GUI.Label(rect, T("cs_drop"), _drop);
-            GUILayout.Space(4);
-            var e = Event.current;
-            if ((e.type != EventType.DragUpdated && e.type != EventType.DragPerform) || !rect.Contains(e.mousePosition)) return;
-            var dropped = DragAndDrop.objectReferences.OfType<GameObject>().FirstOrDefault();
-            DragAndDrop.visualMode = dropped != null ? DragAndDropVisualMode.Copy : DragAndDropVisualMode.Rejected;
-            if (e.type == EventType.DragPerform && dropped != null) { DragAndDrop.AcceptDrag(); EditorApplication.delayCall += () => { if (this != null) Drop(dropped); }; }
-            e.Use();
-        }
-
         /// <summary>An avatar from the project or the scene: a prefab is put in the scene first, then it is scanned.</summary>
         internal void Drop(GameObject dropped)
         {
-            var found = dropped.GetComponentInParent<VRCAvatarDescriptor>(true);
-            if (found == null) found = dropped.GetComponentInChildren<VRCAvatarDescriptor>(true);
-            if (found == null) { ShowNotification(new GUIContent(T("cs_drop_no"))); return; }
-            if (EditorUtility.IsPersistent(found))
-            {
-                var made = (GameObject)PrefabUtility.InstantiatePrefab(found.transform.root.gameObject);
-                Undo.RegisterCreatedObjectUndo(made, "Avatar");
-                found = made.GetComponentInChildren<VRCAvatarDescriptor>(true);
-            }
+            var found = KSScenePanel.Dropped(dropped, this);
+            if (found == null) return;
             SetAvatar(found);
             Selection.activeGameObject = found.gameObject;
             if (KSSlideAuto.Of(found.gameObject) == null && found.GetComponent<KSSlideSaved>() == null) SetUp();
@@ -168,58 +166,109 @@ namespace KawaiiStudio.VRC.ClothesSlide
             Repaint();
         }
 
-        private void SetUp()
+        private KSClothesSlide SetUp()
         {
             var s = KSSlideAuto.Put(_avatar.gameObject);
+            s.enabledOnUpload = true;
             Scan(s);
             Dirty(s);
+            return s;
+        }
+
+        private static bool Any(KSClothesSlide s) => s.garments.Any(g => g != null && g.renderer != null);
+
+        private void TryIt(KSClothesSlide s)
+        {
+            if (s == null || !Any(s)) { Repaint(); return; }
+            StartPreview(s);
+            if (_preview != null) KSScenePanel.Show(_preview.Copy.transform, _preview.Skeleton.Size);
         }
 
         private void Scan(KSClothesSlide s, bool drawing = false)
         {
             _scan?.Dispose();
             _scan = null;
-            try { if (!drawing) EditorUtility.DisplayProgressBar("Clothes Slide", T("cs_scanning"), 0.5f); _scan = new KSSlideScan(KSSlideAuto.Avatar(s), s.body); }
+            try { if (!drawing) EditorUtility.DisplayProgressBar("Clothes Slide", T("cs_scanning"), 0.5f); _scan = new KSSlideScan(KSSlideAuto.Avatar(s), s.body); _meshes = KSSlideAuto.Avatar(s).GetComponentsInChildren<SkinnedMeshRenderer>(true).Length; }
             finally { if (!drawing) EditorUtility.ClearProgressBar(); }
             SceneView.RepaintAll();
         }
 
         private string Title(KSSlideScan.Part p) => T("cs_" + p.Kind.ToString().ToLowerInvariant() + (p.Left ? "_l" : "_r"));
 
+        private bool HasScan(KSClothesSlide s)
+        {
+            if (_scan != null && _scan.Parts.All(p => p.Renderer != null)) return true;
+            if (Event.current.type != EventType.Layout) return false;
+            Scan(s, true);
+            return true;
+        }
+
+        /// <summary>What everybody needs: what can be pulled, and trying it.</summary>
+        private void DrawSimple(KSClothesSlide s)
+        {
+            bool playing = EditorApplication.isPlayingOrWillChangePlaymode, scanned = !playing && HasScan(s);
+            KawaiiStudioGUI.DrawSection(T("cs_title"), KawaiiStudioGUI.AccentCyan, () =>
+            {
+                if (playing) { KawaiiStudioGUI.Banner(T("cs_leave_play")); return; }
+                Edit(s, x =>
+                {
+                    x.enabledOnUpload = KawaiiStudioGUI.DrawToggle(T("cs_on"), x.enabledOnUpload);
+                    GUILayout.Space(6);
+                    if (scanned) DrawFound(x);
+                    if (x.body == null) { KawaiiStudioGUI.Banner(T("The body was not found. Choose it here."), KawaiiStudioGUI.MessageKind.Warning); BodyField(x); }
+                });
+                if (!s.enabledOnUpload) StopPreview();
+                GUILayout.Space(6);
+                if (_error != null) KawaiiStudioGUI.Banner(_error, KawaiiStudioGUI.MessageKind.Error);
+                if (_preview != null)
+                {
+                    EditorGUILayout.LabelField(T("Drag a purple ball to pull the garment."), KawaiiStudioGUI.InfoLabelStyle);
+                    foreach (string w in _preview.Report.Warnings) KawaiiStudioGUI.Banner(w, KawaiiStudioGUI.MessageKind.Warning);
+                    if (KawaiiStudioGUI.SecondaryButton(T("Stop the preview"))) StopPreview();
+                    return;
+                }
+                using (new EditorGUI.DisabledScope(!Any(s)))
+                    if (KawaiiStudioGUI.ActionButton(T("Pull the garments with the mouse"), KawaiiStudioGUI.AccentCyan)) EditorApplication.delayCall += () => { if (this != null && s != null) TryIt(s); };
+                EditorGUILayout.LabelField(T("It happens in the Scene view, on a temporary copy: nothing in your avatar changes."), KawaiiStudioGUI.InfoLabelStyle);
+            });
+        }
+
         private void DrawFound(KSClothesSlide s)
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) { KawaiiStudioGUI.Banner(T("cs_leave_play")); return; }
-            if (_scan == null || _scan.Parts.Any(p => p.Renderer == null)) { if (Event.current.type != EventType.Layout) return; Scan(s, true); }
-            KawaiiStudioGUI.DrawSection(T("cs_found"), KawaiiStudioGUI.AccentPink, () =>
+            if (_scan.Parts.Count == 0) { KawaiiStudioGUI.Banner(T("cs_found_none"), KawaiiStudioGUI.MessageKind.Warning); return; }
+            EditorGUILayout.LabelField(T("cs_found_hint"), KawaiiStudioGUI.InfoLabelStyle);
+            KSSlideScan.Part over = null;
+            foreach (var p in _scan.Parts)
             {
-                if (_scan.Parts.Count == 0) KawaiiStudioGUI.Banner(T("cs_found_none"), KawaiiStudioGUI.MessageKind.Warning);
-                else EditorGUILayout.LabelField(T("cs_found_hint"), KawaiiStudioGUI.InfoLabelStyle);
-                KSSlideScan.Part over = null;
-                foreach (var p in _scan.Parts)
-                {
-                    var row = EditorGUILayout.BeginHorizontal();
-                    var swatch = GUILayoutUtility.GetRect(14f, 18f, GUILayout.Width(14f));
-                    bool on = KSSlideScan.IsOn(s, p);
-                    EditorGUI.DrawRect(new Rect(swatch.x, swatch.y + 3f, 12f, 12f), on ? p.Color : KawaiiStudioGUI.Fade(p.Color, 0.35f));
-                    bool now = EditorGUILayout.ToggleLeft(Title(p) + "  ·  " + p.Renderer.name + (p.Worn ? "" : "  (" + T("cs_off_outfit") + ")"), on);
-                    if (now != on) _scan.Set(s, p, now);
-                    if (GUILayout.Button(T("cs_see"), EditorStyles.miniButton, GUILayout.Width(56f)))
-                    {
-                        _scan.Focus = p.Renderer;
-                        if (SceneView.lastActiveSceneView != null) SceneView.lastActiveSceneView.Frame(_scan.Box(p), false);
-                        SceneView.RepaintAll();
-                    }
-                    EditorGUILayout.EndHorizontal();
-                    if (row.Contains(Event.current.mousePosition)) over = p;
-                }
-                if (Event.current.type == EventType.MouseMove && over != _scan.Hovered) { _scan.Hovered = over; SceneView.RepaintAll(); }
-                GUILayout.Space(4);
-                EditorGUILayout.BeginHorizontal();
-                if (KawaiiStudioGUI.SecondaryButton(T("cs_all"))) { foreach (var p in _scan.Parts) _scan.Set(s, p, true); GUI.changed = true; }
-                if (KawaiiStudioGUI.SecondaryButton(T("cs_none"))) { foreach (var p in _scan.Parts) _scan.Set(s, p, false); GUI.changed = true; }
-                if (KawaiiStudioGUI.SecondaryButton(T("cs_scan"))) EditorApplication.delayCall += () => { if (this != null && s != null) { Scan(s); Repaint(); } };
+                var row = EditorGUILayout.BeginHorizontal();
+                var swatch = GUILayoutUtility.GetRect(14f, 18f, GUILayout.Width(14f));
+                bool on = KSSlideScan.IsOn(s, p);
+                EditorGUI.DrawRect(new Rect(swatch.x, swatch.y + 3f, 12f, 12f), on ? p.Color : KawaiiStudioGUI.Fade(p.Color, 0.35f));
+                // the name of the mesh only when two garments are called the same
+                bool alone = _scan.Parts.Count(x => x.Kind == p.Kind && x.Left == p.Left) < 2;
+                bool now = EditorGUILayout.ToggleLeft(Title(p) + (alone ? "" : "  ·  " + p.Renderer.name) + (p.Worn ? "" : "  (" + T("cs_off_outfit") + ")"), on);
+                if (now != on) _scan.Set(s, p, now);
                 EditorGUILayout.EndHorizontal();
-            });
+                if (row.Contains(Event.current.mousePosition)) over = p;
+            }
+            // under the mouse here, it lights up on the avatar, even when it is switched off
+            if (Event.current.type == EventType.MouseMove && over != _scan.Hovered) { _scan.Hovered = over; _scan.Focus = over?.Renderer; SceneView.RepaintAll(); }
+        }
+
+        private void DrawReadyNow(KSClothesSlide s)
+        {
+            if (!s.enabledOnUpload || !Any(s)) return;
+            var mark = _avatar.GetComponent<AntiRip.KSAntiRipMark>();
+            if (!KSScenePanel.OnPC) KawaiiStudioGUI.Banner(T("cs_pc_only"));
+            else if (mark != null && mark.enabled_) KawaiiStudioGUI.Banner(T("KS Anti-Rip is on for this avatar. The two do not work together yet: it is uploaded protected, without Clothes Slide."), KawaiiStudioGUI.MessageKind.Warning);
+            else KawaiiStudioGUI.Banner(T("Ready. Upload your avatar as usual: nothing else to do."), KawaiiStudioGUI.MessageKind.Success);
+        }
+
+        private void BodyField(KSClothesSlide s)
+        {
+            var body = (SkinnedMeshRenderer)EditorGUILayout.ObjectField(new GUIContent(T("cs_body_mesh"), T("cs_body_tip")), s.body, typeof(SkinnedMeshRenderer), true);
+            if (body == s.body) return;
+            if (body == null || body.transform.IsChildOf(KSSlideAuto.Avatar(s).transform)) s.body = body; else ShowNotification(new GUIContent(T("cs_not_on_avatar")));
         }
 
         // ------------------------------------------------------------------ the .anim files
@@ -230,7 +279,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             {
                 EditorGUILayout.LabelField(T("cs_anim_hint"), KawaiiStudioGUI.InfoLabelStyle);
                 if (EditorApplication.isPlayingOrWillChangePlaymode) { KawaiiStudioGUI.Banner(T("cs_leave_play")); return; }
-                using (new EditorGUI.DisabledScope(!s.garments.Any(g => g != null && g.renderer != null)))
+                using (new EditorGUI.DisabledScope(!Any(s)))
                     if (KawaiiStudioGUI.PrimaryButton(T("cs_anim_make"))) EditorApplication.delayCall += () => { if (this != null && s != null) Create(s); };
             });
         }
@@ -288,11 +337,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             KawaiiStudioGUI.DrawSection(T("cs_body"), () =>
             {
-                s.enabledOnUpload = KawaiiStudioGUI.DrawToggle(T("cs_on"), s.enabledOnUpload);
-                GUILayout.Space(4);
-                var body = (SkinnedMeshRenderer)EditorGUILayout.ObjectField(new GUIContent(T("cs_body_mesh"), T("cs_body_tip")), s.body, typeof(SkinnedMeshRenderer), true);
-                if (body != s.body) { if (body == null || body.transform.IsChildOf(s.transform)) s.body = body; else ShowNotification(new GUIContent(T("cs_not_on_avatar"))); }
-                if (s.body == null) KawaiiStudioGUI.Banner(T("cs_body_pick"), KawaiiStudioGUI.MessageKind.Warning);
+                BodyField(s);
             });
         }
 
@@ -343,25 +388,15 @@ namespace KawaiiStudio.VRC.ClothesSlide
             });
         }
 
-        // ------------------------------------------------------------------ the test in Play mode
+        // ------------------------------------------------------------------ try it
 
-        private void DrawTest(KSClothesSlide s)
+        // the same with VRChat's own physics
+        private void PlayIt(KSClothesSlide s)
         {
-            KawaiiStudioGUI.DrawSection(T("cs_test"), KawaiiStudioGUI.AccentCyan, () =>
-            {
-                EditorGUILayout.LabelField(T("cs_test_hint"), KawaiiStudioGUI.InfoLabelStyle);
-                EditorGUI.BeginChangeCheck();
-                s.inPlayMode = KawaiiStudioGUI.DrawToggle(T("cs_test_on"), s.inPlayMode);
-                if (EditorGUI.EndChangeCheck()) KSSlideAuto.Save(s);
-                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || !_avatar.gameObject.activeInHierarchy))
-                    if (KawaiiStudioGUI.PrimaryButton(T("cs_test_start")))
-                    {
-                        if (!s.inPlayMode) { s.inPlayMode = true; KSSlideAuto.Save(s); }
-                        StopPreview();
-                        EditorApplication.ExecuteMenuItem("Window/General/Game");
-                        EditorApplication.EnterPlaymode();
-                    }
-            });
+            if (!s.inPlayMode) { s.inPlayMode = true; KSSlideAuto.Save(s); }
+            StopPreview();
+            EditorApplication.ExecuteMenuItem("Window/General/Game");
+            EditorApplication.EnterPlaymode();
         }
 
         private void DrawPlaying()
@@ -374,52 +409,74 @@ namespace KawaiiStudio.VRC.ClothesSlide
             });
         }
 
-        private void DrawPreview(KSClothesSlide s)
+        private void DrawPreview() => KawaiiStudioGUI.DrawSection(T("TRY IT"), KawaiiStudioGUI.AccentCyan, () =>
         {
-            KawaiiStudioGUI.DrawSection(T("cs_preview"), KawaiiStudioGUI.AccentCyan, () =>
+            // each arm and each leg by itself: the same as its ball in the Scene view
+            foreach (var side in _preview.Sides)
             {
-                if (_error != null) KawaiiStudioGUI.Banner(_error, KawaiiStudioGUI.MessageKind.Error);
-                if (_preview == null)
-                {
-                    EditorGUILayout.LabelField(T("cs_preview_hint"), KawaiiStudioGUI.InfoLabelStyle);
-                    if (KawaiiStudioGUI.PrimaryButton(T("cs_start_preview"))) StartPreview(s);
-                    return;
-                }
                 EditorGUI.BeginChangeCheck();
-                _slide = EditorGUILayout.Slider(T("cs_pull"), _slide, 0f, 1f);
-                if (EditorGUI.EndChangeCheck()) { StopPulling(); _preview.SetSlide(_slide); }
-                // each arm and each leg by itself: the same as its ball in the Scene view
-                foreach (var side in _preview.Sides)
-                {
-                    EditorGUI.BeginChangeCheck();
-                    float to = EditorGUILayout.Slider("    " + KSSlideBuilder.MenuName(side, true), side.Shown, 0f, 1f);
-                    if (EditorGUI.EndChangeCheck()) { StopPulling(); _preview.SetSlide(side, to); }
-                }
-                if (KawaiiStudioGUI.SecondaryButton(T(_pulling ? "cs_pull_stop" : "cs_pull_play"))) { if (_pulling) StopPulling(); else { _pulling = true; _since = EditorApplication.timeSinceStartup; EditorApplication.update += Pull; } }
-                GUILayout.Space(4);
-                _body = EditorGUILayout.Foldout(_body, T("cs_pose"), true);
-                if (!_body) { DrawBuilt(); return; }
-                EditorGUI.BeginChangeCheck();
-                _hips = EditorGUILayout.Slider(T("Hips"), _hips, 0f, 1f);
-                _knees = EditorGUILayout.Slider(T("Knees"), _knees, 0f, 1f);
-                _arms = EditorGUILayout.Slider(T("Arms down"), _arms, 0f, 1f);
-                _elbows = EditorGUILayout.Slider(T("Elbows"), _elbows, 0f, 1f);
-                bool posed = EditorGUI.EndChangeCheck();
-                EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button(T("Stand"), EditorStyles.miniButtonLeft)) { _hips = _knees = _elbows = 0f; _arms = 0.8f; posed = true; }
-                if (GUILayout.Button(T("Sit"), EditorStyles.miniButtonMid)) { _hips = _knees = 0.85f; _elbows = 0.4f; _arms = 0.7f; posed = true; }
-                if (GUILayout.Button(T("Walk"), EditorStyles.miniButtonRight)) { _hips = 0.4f; _knees = 0.3f; _elbows = 0.2f; _arms = 0.75f; posed = true; }
-                EditorGUILayout.EndHorizontal();
-                if (posed) _preview.Pose(_hips, _knees, _elbows, _arms);
-                DrawBuilt();
-            });
+                float to = EditorGUILayout.Slider(_preview.Name(side), side.Shown, 0f, 1f);
+                if (EditorGUI.EndChangeCheck()) { StopPulling(); _preview.SetSlide(side, to); }
+            }
+            _body = EditorGUILayout.Foldout(_body, T("Bend each joint"), true);
+            if (!_body) return;
+            EditorGUI.BeginChangeCheck();
+            _hips = EditorGUILayout.Slider(T("Hips"), _hips, 0f, 1f);
+            _knees = EditorGUILayout.Slider(T("Knees"), _knees, 0f, 1f);
+            _arms = EditorGUILayout.Slider(T("Arms down"), _arms, 0f, 1f);
+            _elbows = EditorGUILayout.Slider(T("Elbows"), _elbows, 0f, 1f);
+            if (EditorGUI.EndChangeCheck()) _preview.Pose(_hips, _knees, _elbows, _arms);
+        });
+
+        private void PullAll() { StopPulling(); _preview.SetSlide(_slide); }
+
+        private void StartOrStopPulling()
+        {
+            if (_pulling) { StopPulling(); return; }
+            _pulling = true;
+            _since = EditorApplication.timeSinceStartup;
+            EditorApplication.update += Pull;
         }
 
-        private void DrawBuilt()
+        private void PoseButtons()
         {
-            foreach (var side in _preview.Sides) KawaiiStudioGUI.Banner($"{KSSlideBuilder.MenuName(side, true)}: {side.Plan.Distance * 100f:F0} cm", KawaiiStudioGUI.MessageKind.Success);
-            foreach (string w in _preview.Report.Warnings) KawaiiStudioGUI.Banner(w, KawaiiStudioGUI.MessageKind.Warning);
-            if (KawaiiStudioGUI.SecondaryButton(T("cs_stop_preview"))) StopPreview();
+            EditorGUILayout.BeginHorizontal();
+            void To(string name, float hips, float knees, float elbows, float arms)
+            {
+                if (!KSScenePanel.Choice(T(name), _hips == hips && _knees == knees && _elbows == elbows && _arms == arms)) return;
+                _hips = hips; _knees = knees; _elbows = elbows; _arms = arms;
+                _preview.Pose(_hips, _knees, _elbows, _arms);
+                Repaint();
+            }
+            To("Stand", 0f, 0f, 0f, 0.8f);
+            To("Sit", 0.85f, 0.85f, 0.4f, 0.7f);
+            To("Walk", 0.4f, 0.3f, 0.2f, 0.75f);
+            EditorGUILayout.EndHorizontal();
+        }
+
+        private Rect _panel;
+
+        private void Panel(SceneView view) => KSScenePanel.Draw(view, "KSSlidePanel".GetHashCode(), ref _panel, "Clothes Slide", () =>
+        {
+            GUILayout.Label(T("Drag a purple ball to pull the garment."), KSScenePanel.Text);
+            EditorGUI.BeginChangeCheck();
+            _slide = KSScenePanel.Slider(T("cs_pull"), _slide);
+            if (EditorGUI.EndChangeCheck()) { PullAll(); Repaint(); }
+            PoseButtons();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(T(_pulling ? "cs_pull_stop" : "cs_pull_play"))) { StartOrStopPulling(); Repaint(); }
+            if (GUILayout.Button(T("Stop the preview"))) EditorApplication.delayCall += () => { StopPreview(); if (this != null) Repaint(); };
+            GUILayout.EndHorizontal();
+        });
+
+        // the name it has in the list; with that of the garment when two have the same
+        private string Called(KSSlideReport.Item item, KSSlideReport.Side side)
+        {
+            var part = _scan?.Parts.FirstOrDefault(p => p.Renderer != null && p.Renderer.name == item.Renderer.name && p.Limb == side.Plan.Chain.Limb);
+            if (part == null) return KSSlideBuilder.MenuName(side, true);
+            var settings = _avatar != null ? KSSlideAuto.Of(_avatar.gameObject) : null;
+            bool alone = settings != null && _scan.Parts.Count(p => p.Kind == part.Kind && p.Left == part.Left && KSSlideScan.IsOn(settings, p)) < 2;
+            return alone ? Title(part) : Title(part) + "  ·  " + side.Label;
         }
 
         // a hand that pulls it down, leaves it there a moment and pushes it back
@@ -438,10 +495,9 @@ namespace KawaiiStudio.VRC.ClothesSlide
         {
             KawaiiStudioGUI.DrawSection(T("cs_upload"), KawaiiStudioGUI.AccentGreen, () =>
             {
-                var target = EditorUserBuildSettings.activeBuildTarget;
-                if (target != BuildTarget.StandaloneWindows64 && target != BuildTarget.StandaloneWindows)
-                    KawaiiStudioGUI.Banner(T("cs_pc_only"));
-                EditorGUILayout.LabelField(T("cs_upload_hint"), KawaiiStudioGUI.InfoLabelStyle);
+                Edit(s, x => x.inPlayMode = KawaiiStudioGUI.DrawToggle(T("cs_test_on"), x.inPlayMode));
+                using (new EditorGUI.DisabledScope(EditorApplication.isPlayingOrWillChangePlaymode || !Any(s) || !_avatar.gameObject.activeInHierarchy))
+                    if (KawaiiStudioGUI.SecondaryButton(T("cs_test_start"))) PlayIt(s);
                 if (KawaiiStudioGUI.SecondaryButton(T("cs_check"))) Check(s);
                 if (_checked != null)
                     foreach (var l in _checked) KawaiiStudioGUI.Banner(l.Text, l.Kind);
@@ -483,7 +539,7 @@ namespace KawaiiStudio.VRC.ClothesSlide
             try
             {
                 EditorUtility.DisplayProgressBar("Clothes Slide", T("Building the slide..."), 0.4f);
-                _preview = new KSSlidePreview(_avatar.gameObject, s);
+                _preview = new KSSlidePreview(_avatar.gameObject, s) { Called = Called };
                 _preview.Pose(_hips, _knees, _elbows, _arms);
                 _preview.SetSlide(_slide);
             }
@@ -504,7 +560,13 @@ namespace KawaiiStudio.VRC.ClothesSlide
 
         private void OnScene(SceneView view)
         {
-            if (_preview != null) { if (_preview.Copy != null && _preview.OnScene()) { StopPulling(); Repaint(); view.Repaint(); } return; }
+            if (_preview != null)
+            {
+                if (_preview.Copy == null) return;
+                if (_preview.OnScene()) { StopPulling(); Repaint(); view.Repaint(); }
+                Panel(view);
+                return;
+            }
             var s = _avatar != null && _scan != null && !EditorApplication.isPlayingOrWillChangePlaymode ? KSSlideAuto.Of(_avatar.gameObject) : null;
             if (s == null || !_avatar.gameObject.activeInHierarchy) return;
             var e = Event.current;

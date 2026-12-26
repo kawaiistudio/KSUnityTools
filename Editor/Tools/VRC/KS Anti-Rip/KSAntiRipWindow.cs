@@ -15,7 +15,7 @@ namespace KawaiiStudio.VRC.AntiRip
     /// </summary>
     public class KSAntiRipWindow : EditorWindow
     {
-        [MenuItem("Kawaii Studio/VRC/KS Anti-Rip", false, 21)]
+        [MenuItem("Kawaii Studio/VRC/KS Anti-Rip", false, 51)]
         public static void ShowWindow()
         {
             var w = GetWindow<KSAntiRipWindow>("KS Anti-Rip");

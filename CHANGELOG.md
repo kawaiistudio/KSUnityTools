@@ -2,6 +2,42 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.27.0]
+
+**Skin Touch, Clothes Folds and Clothes Slide: one button, and it is set up.** Your avatar, its body, its clothes and its shaders are found
+by themselves. The windows show only what you need, the rest is under "Advanced settings".
+- **"Turn it on and try it"** does everything, and you try it at once in the Scene view with the mouse. No Play mode, no sphere to build.
+  The first time takes a few minutes, while Unity prepares the shaders of your avatar.
+- **One simple choice**: Firm, Natural or Soft for the skin; Subtle, Normal or Strong for the folds. For Clothes Slide, tick what can be
+  pulled.
+- **"Ready"** says when there is nothing else to do: upload your avatar as usual.
+- **Clothes you add later are taken by themselves**, in the window and when you upload. What you chose by hand stays.
+- **Several avatars in the scene?** It asks which one. You can also drop one from your project.
+- The three tools are **three tabs**: go from one to the other with the same avatar.
+
+**Trying it**
+- **Skin Touch**: the skin goes in under the mouse. Hold the left button to press harder, drag to slide, let go and it comes back. On a
+  part that does not give way, its name shows under the mouse: click it to make it soft too. A VRC Contact Sender of your scene (tag
+  Finger or Hand) presses the skin as well.
+- **Clothes Folds** starts on a sitting pose, so the folds show at once.
+- **Clothes Slide**: drag the purple balls. Play mode, with VRChat's own physics, is still there in the advanced settings.
+- The bar names the shader being made. The shaders made are kept when you update KS Unity Tools, unless the effect itself changed.
+
+**Clothes Slide: your own hands take the garment more easily in VR.** Close your hand anywhere on the fabric near its edge: there is no
+small ball to find any more. Other players still pull the ball, which is larger. The menu in VRChat is always in English.
+
+**The other tools**
+- **All the VRChat tools are in `Kawaii Studio > VRC`**: Contact Scanner, Ultimate Constraint Tool and Tail to PhysBones moved there.
+- **Contact Scanner, NSFW Detector, Tail to PhysBones and Prefab Optimizer find your avatar by themselves.** Contact Scanner lists the
+  senders too, with all their tags.
+- **Studio Manager**: the tools come first, in plain words. Clothes Slide and the PC to Quest Converter were missing from the list.
+
+**Fixed**
+- Skin Touch: the skin went in before the finger touched it. It now counts on the size hands have in VRChat, and on the avatar's own
+  hands for its own.
+- Skin Touch: near the edge of a zone (hips, shoulders), the preview could press where VRChat would not.
+- On screens set to 125 % or more, the buttons of all the windows were plain grey instead of their colours.
+
 ## [3.26.0]
 
 **DESKTOP AVATAR: your avatar comes to live on your desktop.** A big switch sits at the top of the Studio Manager and of

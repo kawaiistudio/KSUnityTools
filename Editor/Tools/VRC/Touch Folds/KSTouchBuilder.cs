@@ -373,6 +373,7 @@ namespace KawaiiStudio.VRC.TouchFolds
                     var shader = part.Renderer.sharedMaterials[part.Slot].shader;
                     if (!patches.TryGetValue((shader, channels.Key), out var patch))
                     {
+                        KSShaderPatcher.Index = patches.Count; KSShaderPatcher.Count = keywords.Count;
                         patch = patches[(shader, channels.Key)] = KSShaderPatcher.Patch(shader, keywords[shader], channels);
                         report.Shaders.Add(patch);
                         string cost = isProtected && patch.Patched != null ? KSSeventh.Cost(shader) : null;
@@ -490,6 +491,31 @@ namespace KawaiiStudio.VRC.TouchFolds
         private static UnityEngine.Rendering.BlendMode Blend(Material m, string name) =>
             m.HasProperty(name) ? (UnityEngine.Rendering.BlendMode)Mathf.RoundToInt(m.GetFloat(name)) : UnityEngine.Rendering.BlendMode.Zero;
 
+        /// <summary>How big the avatar's own hands are for a contact: its descriptor says it, as VRChat reads it.</summary>
+        private static void OwnHands(Skeleton sk, out Vector4 palm, out Vector4 finger)
+        {
+            float size = sk.Size;
+            palm = new Vector4(0.0175f, 0.0175f, 0.0085f, 0f) * size;
+            finger = new Vector4(0f, 1f, 0f, 0.04f * size);
+            var d = sk.Root != null ? sk.Root.GetComponent<global::VRC.SDK3.Avatars.Components.VRCAvatarDescriptor>() : null;
+            if (d == null) return;
+            float Scale(Transform t) { var l = t.lossyScale; return Mathf.Max(Mathf.Abs(l.x), Mathf.Abs(l.y), Mathf.Abs(l.z)); }
+            var hand = d.collider_handR.transform != null ? d.collider_handR : d.collider_handL;
+            if (hand.transform != null && hand.radius > 0f)
+            {
+                float s = Scale(hand.transform), r = hand.radius * s;
+                palm.x = r; palm.y = Mathf.Max(hand.height * s * 0.5f - r, 0f);
+            }
+            var some = new[] { d.collider_fingerIndexR, d.collider_fingerMiddleR, d.collider_fingerRingR, d.collider_fingerIndexL, d.collider_fingerMiddleL, d.collider_fingerRingL }.Where(f => f.transform != null && f.radius > 0f).ToList();
+            if (some.Count == 0) return;
+            palm.z = some.Average(f => f.radius * Scale(f.transform));
+            // from the bone before the last one to the tip, along the last bone
+            var along = Vector3.zero;
+            foreach (var f in some) along += f.transform.localPosition.normalized;
+            along = along.sqrMagnitude > 1e-6f ? along.normalized : Vector3.up;
+            finger = new Vector4(along.x, along.y, along.z, some.Average(f => Mathf.Max(f.height, f.transform.localPosition.magnitude) * Scale(f.transform)));
+        }
+
         internal static void SetValues(Material m, KSTouchFolds s, KSTouchFolds.Surface surface, Skeleton sk)
         {
             float size = sk.Size;
@@ -498,8 +524,12 @@ namespace KawaiiStudio.VRC.TouchFolds
             m.SetFloat("_KSTF_Radius", s.softness * 0.01f * size);
             m.SetFloat("_KSTF_Bulge", s.bulge);
             m.SetFloat("_KSTF_Elastic", s.elasticity);
-            m.SetFloat("_KSTF_Finger", 0.009f);
-            m.SetFloat("_KSTF_Palm", 0.035f);
+            // the hands of somebody else: what VRChat gives an avatar of an adult's size
+            m.SetFloat("_KSTF_Finger", 0.0085f);
+            m.SetFloat("_KSTF_Palm", 0.0175f);
+            OwnHands(sk, out var palm, out var finger);
+            m.SetVector("_KSTF_Own", palm);
+            m.SetVector("_KSTF_OwnFinger", finger);
             m.SetFloat("_KSTF_RestScale", 1f);
             m.SetFloat("_KSTF_Thick", KSTouchShape.Range * size);
             m.SetFloat("_KSTF_Premul", Blend(m, "_SrcBlend") == UnityEngine.Rendering.BlendMode.One && Blend(m, "_DstBlend") == UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha ? 1f : 0f);

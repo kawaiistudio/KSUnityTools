@@ -32,6 +32,7 @@ namespace KawaiiStudio.VRC.TouchFolds
             Notes.Remove(avatarGameObject.GetInstanceID());
             ClothesSlide.KSSlideAuto.Configure(ClothesSlide.KSSlideAuto.Of(avatarGameObject));
             var c = avatarGameObject.GetComponent<KSTouchFolds>();
+            if (c != null && KSTouchFoldsWindow.HasNew(c)) KSTouchFoldsWindow.AddNew(c);        // clothes put on since the window was open
             var note = c != null && (c.skin || c.clothes) ? Note(c) : null;
             var sliding = ClothesSlide.KSSlideFolds.Surfaces(avatarGameObject);
             if (sliding.Count > 0) note = With(note, sliding);

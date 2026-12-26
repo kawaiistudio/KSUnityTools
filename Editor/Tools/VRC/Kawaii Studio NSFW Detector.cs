@@ -73,7 +73,7 @@ namespace KawaiiStudio
             "neck", "wrist", "waist", "sleeve", "ankle", "button", "zipper", "sock", "shoe"
         };
 
-        [MenuItem("Kawaii Studio/VRC/NSFW Detector")]
+        [MenuItem("Kawaii Studio/VRC/NSFW Detector", false, 52)]
         public static void ShowWindow()
         {
             NSFWDetectorWindow window = GetWindow<NSFWDetectorWindow>("NSFW Detector");
@@ -82,6 +82,7 @@ namespace KawaiiStudio
 
         private void OnEnable()
         {
+            if (targetAvatar == null) targetAvatar = KawaiiStudioUtil.SceneAvatar();
             if ((logoTexture == null || bannerTexture == null) && !isDownloadingLogo)
                 DownloadAssets();
         }
