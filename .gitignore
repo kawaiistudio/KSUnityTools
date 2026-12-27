@@ -28,3 +28,5 @@ Thumbs.db
 !Runtime/*.cs.meta
 # Prefabs that people put in their avatar, found by GUID
 !Prefabs/*.prefab.meta
+# The icons of the IK Grab page in the avatar's menu: VRChat asks for small, compressed pictures, which is in their .meta
+!References/IK Grab/*.png.meta

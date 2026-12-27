@@ -128,6 +128,7 @@ namespace KawaiiStudio.Desktop
             var l = new List<object>(); var type = Find("VRC.SDKBase.Editor.BuildPipeline.IVRCSDKPreprocessAvatarCallback"); if (type == null) return l; bool marked = Marks(avatar).Length > 0;
             foreach (var t in ToolTypes(type))
             {
+                if (t.Namespace == "KawaiiStudio.VRC.IKGrab") continue; // friends' hands: there are none on a desktop
                 if (Locks_(t)) { if (Ours(t) && !marked) continue; string say = Capital(F("{0} did not run: this file is for your own desktop, so it is not locked. Do not share it if you lock your uploads.", NameOf(t) ?? t.Name)); if (!notes.Contains(say)) notes.Add(say); continue; }
                 try { l.Add(Activator.CreateInstance(t, true)); } catch (Exception e) { Debug.LogException(e); }
             }

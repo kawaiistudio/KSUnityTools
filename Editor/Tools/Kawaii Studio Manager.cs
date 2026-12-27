@@ -65,6 +65,8 @@ namespace KawaiiStudio
                 "Kawaii Studio/VRC/Clothes Folds"),
             new Tool("Clothes Slide", "Clothes you can pull with your hand in VR: sleeves, gloves, socks, stockings",
                 "Kawaii Studio/VRC/Clothes Slide"),
+            new Tool("IK Grab", "Friends take you by the head, the hands, the feet or the torso, and pose you",
+                "Kawaii Studio/VRC/IK Grab"),
             new Tool("Menu Colorizer", "Gradient, rainbow and bold labels for your VRChat menu",
                 "Kawaii Studio/VRC/Menu Colorizer"),
             new Tool("PC to Quest Converter", "Make a Quest version of your avatar",

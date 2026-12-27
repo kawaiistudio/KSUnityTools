@@ -156,6 +156,22 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 
 ---
 
+### IK Grab `NEW in 3.28`
+> Your friends grab your avatar by the head, the hands, the feet or the torso, and pose you.
+
+- **One button, on any humanoid avatar**: "Turn it on", then upload as usual. Or drop the `IK Grab` prefab in your avatar. The bones, the sizes and the menu are found by themselves
+- **A GRAB button in the avatar's menu**, with its three switches: **Grab** (everything on or off), **Pose** (a limb stays where it was left, and goes back when you turn it off), **Torso** (taken by the belly or the hips, the whole body goes with the hand)
+- **The clothes follow**, also wide sleeves that hang on the shoulder and only follow the arm by their physics
+- **Choose what can be taken** on the little figure or in the Scene view, and **try it with the mouse** in Play mode, with VRChat's own physics
+- **Nothing in your avatar changes**: 7 PhysBones, 27 constraints and 3 bits of synced parameters are added to the copy that is uploaded
+- An avatar that already has another grab system keeps it. PC only
+
+<div align="center">
+<img src="screenshots/ik-grab.webp" alt="IK Grab: what friends can take, and the GRAB button of the avatar's menu" width="620"/>
+</div>
+
+---
+
 ### Menu Colorizer `NEW in 3.2`
 > Colourful VRChat Expressions Menus in one click: gradients, rainbow text, bold and size, with a live preview of the radial menu.
 
@@ -467,6 +483,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | Skin Touch | `Kawaii Studio > VRC > Skin Touch` |
 | Clothes Folds | `Kawaii Studio > VRC > Clothes Folds` |
 | Clothes Slide | `Kawaii Studio > VRC > Clothes Slide` |
+| IK Grab | `Kawaii Studio > VRC > IK Grab` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
@@ -510,7 +527,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.27.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.28.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

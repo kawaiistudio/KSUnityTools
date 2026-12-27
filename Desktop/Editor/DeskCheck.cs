@@ -80,7 +80,7 @@ namespace KawaiiStudio.Desktop
             foreach (var x in remarks) r.Lines.Add(new Line(T(x.What == AvatarExport.About.Shaders ? "Look" : x.What == AvatarExport.About.Meshes ? "Meshes" : x.What == AvatarExport.About.Colours ? "Colours" : x.What == AvatarExport.About.Platform ? "Platform" : "Weight"), x.What == AvatarExport.About.Shaders || x.What == AvatarExport.About.Meshes || x.What == AvatarExport.About.Platform ? State.Missing : State.Better, x.Text));
 
             // shows and tools
-            var songs = comps.OfType<AudioSource>().Where(a => a.clip != null && a.clip.length >= 20f).Select(a => a.clip).Distinct().ToArray(); if (songs.Length > 0) r.Lines.Add(new Line(T("Big shows"), State.Good, F("Songs: {0} ({1} min). They and their stages are left to VRChat: on your desktop your avatar keeps you company.", songs.Length, Mathf.Max(1, Mathf.RoundToInt(songs.Sum(s => s.length) / 60f)))));
+            var songs = comps.OfType<AudioSource>().Where(a => a.clip != null && a.clip.length >= 20f).Select(a => a.clip).Distinct().ToArray(); if (songs.Length > 0) r.Lines.Add(new Line(T("Big shows"), State.Good, F("Songs: {0} ({1} min). Its shows work on your desktop too: start one from its own menu.", songs.Length, Mathf.Max(1, Mathf.RoundToInt(songs.Sum(s => s.length) / 60f)))));
             var run = new List<string>(); var skip = new List<string>(); AvatarExport.ToolNames(go, run, skip); if (run.Count > 0 || skip.Count > 0) r.Lines.Add(new Line(T("Building tools"), State.Good, Say(run.Count > 0 ? F("{0}: used on the copy, as for an upload.", Names(run)) : "", skip.Count > 0 ? F("Left out: {0}. This file is for you.", List(skip, 6)) : "")));
             return r;
         }

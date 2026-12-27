@@ -2,6 +2,23 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.28.0]
+
+**IK Grab, a new tool: your friends grab your avatar and pose it.** In VRChat, a friend closes a hand on your head, your hand or your foot
+and moves it. By the belly or the hips, your whole body goes with them.
+- **One button, on any humanoid avatar**: `Kawaii Studio > VRC > IK Grab`, "Turn it on", then upload as usual. Or drop the `IK Grab` prefab
+  in your avatar. The bones, the sizes and the menu are found by themselves.
+- **A GRAB button in your avatar's menu**, with three switches: **Grab** turns everything on or off, **Pose** leaves a limb where your friend
+  put it (turn it off and everything goes back), **Torso** is for the belly and the hips. Pose is off until you turn it on.
+- **Your clothes follow**, also wide sleeves that are not under the arm in the avatar and only follow it by their physics.
+- **Choose what can be taken**: click the little figure, or the balls in the Scene view.
+- **Try it with the mouse**: in Play mode, with VRChat's own physics, the mouse is a friend's hand.
+- **Nothing in your avatar changes**: it is added to the copy that is uploaded. 7 PhysBones, 27 constraints and 3 bits of parameters.
+- An avatar that already has another grab system keeps it: the window says so, and those parts are left alone.
+- PC only. Who can take you, everyone or your friends, is set in VRChat: Avatar Interactions, in its own settings.
+
+**Desktop Avatar**: one sentence was wrong. The avatar's shows do play on the desktop: start one from the avatar's own menu.
+
 ## [3.27.0]
 
 **Skin Touch, Clothes Folds and Clothes Slide: one button, and it is set up.** Your avatar, its body, its clothes and its shaders are found
