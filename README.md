@@ -18,13 +18,71 @@
 [![Add to VCC](https://img.shields.io/badge/ADD%20TO-VRCHAT%20CREATOR%20COMPANION-00ff41?style=for-the-badge&labelColor=1a1a2e)](https://kawaiistudio.github.io/KSUnityTools/add.html)
 [![Download unitypackage](https://img.shields.io/badge/OR%20DOWNLOAD-.UNITYPACKAGE-7c3aed?style=for-the-badge&labelColor=1a1a2e)](https://github.com/kawaiistudio/KSUnityTools/releases/latest/download/KSUnityTools.unitypackage)
 
-[Features](#features) · [Install](#installation) · [Usage](#usage) · [Requirements](#requirements) · [Changelog](#changelog) · [Contributing](#contributing)
+[All the tools](#all-the-tools) · [Features](#features) · [Install](#installation) · [Usage](#usage) · [Requirements](#requirements) · [Changelog](#changelog) · [Contributing](#contributing)
 
 </div>
 
+## What's new
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+<a href="#ik-grab-new-in-328"><img src="screenshots/ik-grab-card.webp" alt="IK Grab" width="100%"/></a><br/>
+<b><a href="#ik-grab-new-in-328">IK Grab</a></b> <code>NEW in 3.28</code><br/>
+Your friends grab your avatar by the head, the hands, the feet or the torso, and pose you.
+</td>
+<td width="50%" align="center" valign="top">
+<a href="#clothes-slide-new-in-324"><img src="screenshots/clothes-slide.webp" alt="Clothes Slide" width="100%"/></a><br/>
+<b><a href="#clothes-slide-new-in-324">Clothes Slide</a></b> <code>NEW in 3.24</code><br/>
+Grab a stocking, a sleeve or a glove by its hem and pull it down, in VR.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<a href="#skin-touch-new-in-323"><img src="screenshots/skin-touch.webp" alt="Skin Touch" width="100%"/></a><br/>
+<b><a href="#skin-touch-new-in-323">Skin Touch</a></b> <code>NEW in 3.23</code><br/>
+Press the skin and it gives way, on the shader the avatar already uses.
+</td>
+<td width="50%" align="center" valign="top">
+<a href="#clothes-folds-new-in-323"><img src="screenshots/clothes-folds.webp" alt="Clothes Folds" width="100%"/></a><br/>
+<b><a href="#clothes-folds-new-in-323">Clothes Folds</a></b> <code>NEW in 3.23</code><br/>
+Clothes that crease where the body bends, and smooth out when it straightens.
+</td>
+</tr>
+</table>
+
+## All the tools
+
+| For VRChat avatars | |
+|---|---|
+| **[IK Grab](#ik-grab-new-in-328)** | Friends grab you and pose you, with a GRAB button in the avatar's menu |
+| **[Skin Touch](#skin-touch-new-in-323)** | The skin gives way under a hand |
+| **[Clothes Folds](#clothes-folds-new-in-323)** | Clothes crease where the body bends |
+| **[Clothes Slide](#clothes-slide-new-in-324)** | Sleeves, gloves and stockings you pull by hand |
+| **[PC to Quest Converter](#pc-to-quest-converter-new-in-319)** | A Quest version of your PC avatar |
+| **[Menu Colorizer](#menu-colorizer-new-in-32)** | Colours and gradients for the text of your menus |
+| **[KS Anti-Rip](#ks-anti-rip)** | Your avatar ships scrambled against ripping. Needs the Kawaii Studio app and a paid plan |
+| **[NSFW Detector](#nsfw-detector)** | Finds adult content in an avatar and marks the avatar for it before the upload |
+| **[Tail Animator to PhysBones](#tail-animator-to-physbones)** | Tail Animator tails turned into VRChat PhysBones |
+| **[Ultimate Constraint Tool](#ultimate-constraint-tool)** | Copies the constraints of an avatar onto another one |
+| **[Contact Scanner](#contact-scanner)** | Everything on your avatar that reacts to touch |
+
+| For any project | |
+|---|---|
+| **[Studio Manager](#studio-manager)** | Every tool in one window, with one-click updates |
+| **[Desktop Avatar](#desktop-avatar-new-in-326)** | Your avatar alive on your own desktop |
+| **[Kawaii Studio Link](#kawaii-studio-link-new-in-35)** | Unity and the Kawaii Studio app, connected |
+| **[Prefab Optimizer](#prefab-optimizer)** | A lighter avatar, without anyone noticing |
+| **[Video Animator](#video-animator)** | A video turned into an animation |
+| **[GLB to FBX Converter](#glb-to-fbx-converter)** | GLB models turned into FBX |
+| **[Texture Asset To PNG](#texture-asset-to-png-new-in-37)** | The textures of a repaired project made editable, then put back |
+| **[Missing Script Remover](#missing-script-remover-new-in-322)** | Removes the missing scripts that stop an upload |
+| **[Controller To Anim](#controller-to-anim)** | Several states of a controller baked into one animation |
+| **[Kawaii Exporter](#exporter)** | A tidy .unitypackage with everything it depends on |
+
 ## Features
 
-<sub>The window images below are drawn from each tool's interface code as it is in v3.21.1, with a sample avatar.</sub>
+<sub>The window images below are drawn from each tool's interface code, with a sample avatar.</sub>
 
 ---
 
@@ -124,6 +182,10 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 - Works with **Poiyomi (locked or not), lilToon, Standard** and other avatar shaders. The effect goes into the copy VRChat uploads: your materials and shaders do not change
 - PC only. Needs the VRChat avatars SDK 3.10.6 or newer (Material Contacts)
 
+<div align="center">
+<img src="screenshots/skin-touch.webp" alt="Skin Touch: one button, and how soft the skin is" width="620"/>
+</div>
+
 ---
 
 ### Clothes Folds `NEW in 3.23`
@@ -134,6 +196,10 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 - **Cotton, tights, latex, leather** or your own settings, for each material, with an optional mask
 - **See the folds on a pose** in one click: stand, sit or crouch
 - Same shaders, same rules as Skin Touch. A pass with a geometry or tessellation stage (fur, for example) has the touch but not the folds
+
+<div align="center">
+<img src="screenshots/clothes-folds.webp" alt="Clothes Folds: one button, and how strong the folds are" width="620"/>
+</div>
 
 ---
 
@@ -153,6 +219,10 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 - **A sub-menu in the avatar**: RESET, everything on/off, a slider for each arm and leg, a switch for each garment. A slider uses 8 bits of synced parameters, a switch 1
 - For sleeves, gloves, socks and stockings: garments stay on, and tops, skirts and trousers are left alone
 - PC only. It adds triangles to the garment (about 10,000 for a long stocking, more for a detailed sleeve). Does not work together with KS Anti-Rip yet: a protected avatar is uploaded protected, without the slide
+
+<div align="center">
+<img src="screenshots/clothes-slide.webp" alt="Clothes Slide: the sleeves and stockings found on the avatar" width="620"/>
+</div>
 
 ---
 
