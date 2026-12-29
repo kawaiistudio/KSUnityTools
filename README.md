@@ -129,7 +129,7 @@ Your avatar walks, sits on your windows, dances and talks to you on your own des
 > This Unity project and the Kawaii Studio app, linked on your PC.
 
 - **Connect once** in `Kawaii Studio > Kawaii Studio Link`: the project pairs with the running app and links itself again each time it opens. The window shows the app's version, your account and its level
-- **Send to Unity**: in the app's Scene Editor, one click exports the open avatar or world straight into `Assets/Kawaii Studio/KS Exported`, imported and selected here
+- **Open in Unity**: in the app's Scene Editor, this button repairs the open avatar or world into a full Unity project of its own, in the folder you choose, adds it to the app's Unity Manager and opens it in Unity
 - **Test in Kawaii Studio**: builds the selected avatar (or the open world scene) and opens it in the app's Scene Editor, already playing. A world starts on the Photon sim with simulated players
 - **Part of KS Unity Tools** (one package again since 3.20; from 3.6 to 3.19 it was a second package, `com.kawaiistudio.link`, which KS Unity Tools 3.20 removes from a project by itself). Avatar **and world projects** install KS Unity Tools; in a world project the avatar tools stay off. The Kawaii Studio app installs the right one into the Unity projects it makes (GET UNITY PROJECT), and such a project links itself on its first open
 - Local only: the link uses the app's bridge on `127.0.0.1` with a pairing secret only programs on your PC can read, so a web page can never drive it. The server still decides what your account can open
@@ -659,7 +659,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.29.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.29.1**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

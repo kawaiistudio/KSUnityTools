@@ -2,6 +2,13 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.29.1]
+
+**Kawaii Studio Link: the "Send to Unity" part is gone from the window.** In the app (v818), that button is now **Open in Unity**: it makes a
+full Unity project in the folder you choose and opens it, so nothing is sent into a project that is already open any more.
+- What you had received before stays in `Assets/Kawaii Studio/KS Exported`, and the window still lists it under "Recent".
+- **Test in Kawaii Studio** and the rest of the window do not change.
+
 ## [3.29.0]
 
 **Three new tools, created by WiLLi, developer at Kawaii Studio.** They are in the Studio Manager and in the right-click menu of

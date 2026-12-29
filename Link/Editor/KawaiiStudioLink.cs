@@ -13,7 +13,8 @@
 // knock on. The poll runs on a background thread; everything that touches the AssetDatabase runs on
 // the main thread, in EditorApplication.update.
 //
-// What the app sends today: "import", from Send to Unity in its Scene Editor. The export (the same
+// What the app sent until its v818: "import", from Send to Unity in its Scene Editor (now Open in Unity, which makes a
+// project of its own and sends nothing here). Still received, for an app that is not up to date. The export (the same
 // Unity 2022 project layout as its Export all) is written into this project's Temp folder, then
 // moved here into Assets/Kawaii Studio/KS Exported/<name>, imported, selected and pinged. A previous
 // copy of the same name is kept once in Assets/Kawaii Studio/Backups~/KS Exported/<name>.

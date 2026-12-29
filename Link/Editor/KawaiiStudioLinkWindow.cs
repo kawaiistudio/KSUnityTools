@@ -37,8 +37,8 @@ namespace KawaiiStudio
         private bool _captured;
         private KawaiiStudioLink.LinkState _vState;
         private KawaiiStudioLink.AppStatus _vStatus;
-        private bool _vEnabled, _vImporting, _vIsLinked;
-        private string _vDetail = "", _vProject = "", _vImportingName = "", _vImportingWait = "";
+        private bool _vEnabled, _vIsLinked;
+        private string _vDetail = "", _vProject = "";
         private int _vPort;
         private string[] _vLog = Array.Empty<string>();
         private KawaiiStudioLink.Transfer[] _vRecent = Array.Empty<KawaiiStudioLink.Transfer>();
@@ -75,12 +75,6 @@ namespace KawaiiStudio
 
         private void OnDisable() => KawaiiStudioLink.Changed -= Repaint;
 
-        // the import step counter and the waiting reason move between polls
-        private void OnInspectorUpdate()
-        {
-            if (KawaiiStudioLink.Importing) Repaint();
-        }
-
         // Freeze everything the background thread can change, once per repaint, on the Layout pass. The Repaint pass
         // (and any input event in the same cycle) then reads the identical values the Layout pass laid out.
         private void Capture()
@@ -93,9 +87,6 @@ namespace KawaiiStudio
             _vDetail = KawaiiStudioLink.Detail ?? "";
             _vProject = KawaiiStudioLink.Project ?? "";
             _vPort = KawaiiStudioLink.Port;
-            _vImporting = KawaiiStudioLink.Importing;
-            _vImportingName = KawaiiStudioLink.ImportingName ?? "";
-            _vImportingWait = KawaiiStudioLink.ImportingWaitReason ?? "";
             _vIsLinked = KawaiiStudioLink.IsLinked;
             // The lists are mutated on the socket thread; a torn copy just shows stale text for one frame, so keep
             // the last good snapshot rather than risk a half-copied array.
@@ -126,9 +117,9 @@ namespace KawaiiStudio
 
             KawaiiStudioLinkGUI.DrawSection(T("Connection"), KawaiiStudioLinkGUI.AccentPurple, DrawConnection);
             KawaiiStudioLinkGUI.DrawSection(T("Account"), KawaiiStudioLinkGUI.AccentPink, DrawAccount);
-            KawaiiStudioLinkGUI.DrawSection(T("Send to Unity"), KawaiiStudioLinkGUI.AccentCyan, DrawSend);
             KawaiiStudioLinkGUI.DrawSection(T("Test in Kawaii Studio"), KawaiiStudioLinkGUI.AccentBlue, DrawTest);
-            KawaiiStudioLinkGUI.DrawSection(T("Recent"), KawaiiStudioLinkGUI.AccentGreen, DrawRecent);
+            // what the app sent here before its v818 (Send to Unity, now Open in Unity: a project of its own)
+            if (_vRecent.Length > 0) KawaiiStudioLinkGUI.DrawSection(T("Recent"), KawaiiStudioLinkGUI.AccentGreen, DrawRecent);
             KawaiiStudioLinkGUI.DrawSection(T("Log"), KawaiiStudioLinkGUI.AccentOrange, DrawLog);
 
             KawaiiStudioLinkGUI.DrawFooter();
@@ -227,32 +218,6 @@ namespace KawaiiStudio
             GUILayout.Label(T("The server decides what opens. This window only shows what the app reports."), KawaiiStudioLinkGUI.InfoLabelStyle);
         }
 
-        private void DrawSend()
-        {
-            var status = _vStatus;
-            GUILayout.Label(TF("In the Kawaii Studio Scene Editor, click Send to Unity. The export lands in {0} and is selected here.", KawaiiStudioLinkPaths.Exported), KawaiiStudioLinkGUI.InfoLabelStyle);
-            GUILayout.Space(4);
-
-            if (_vImporting)
-            {
-                string wait = _vImportingWait;
-                KawaiiStudioLinkGUI.Banner(TF("Importing {0}{1}", _vImportingName, (string.IsNullOrEmpty(wait) ? "." : TF(". Waiting for Unity to finish {0}.", T(wait)))),
-                    KawaiiStudioLinkGUI.MessageKind.Info);
-            }
-            else if (_vState == KawaiiStudioLink.LinkState.Linked && status != null)
-            {
-                if (status.target)
-                    KawaiiStudioLinkGUI.Banner(T("Send to Unity reaches this project."), KawaiiStudioLinkGUI.MessageKind.Success);
-                else
-                    KawaiiStudioLinkGUI.Banner(T("Another linked project was used last. Click in this Unity to make it the target."), KawaiiStudioLinkGUI.MessageKind.Info);
-                if (!status.editorReady)
-                    GUILayout.Label(T("The Scene Editor opens from the app's Scene Editor page."), KawaiiStudioLinkGUI.InfoLabelStyle);
-            }
-
-            bool front = KawaiiStudioLinkGUI.DrawToggle(T("Bring Unity to the front when an export arrives"), KawaiiStudioLink.BringToFront);
-            if (front != KawaiiStudioLink.BringToFront) KawaiiStudioLink.BringToFront = front;
-        }
-
         private void DrawTest()
         {
             var status = _vStatus;
@@ -300,11 +265,6 @@ namespace KawaiiStudio
         private void DrawRecent()
         {
             var items = _vRecent;
-            if (items.Length == 0)
-            {
-                GUILayout.Label(T("Nothing received yet."), KawaiiStudioLinkGUI.InfoLabelStyle);
-                return;
-            }
             foreach (var t in items.Take(8))
             {
                 if (t == null) continue;
