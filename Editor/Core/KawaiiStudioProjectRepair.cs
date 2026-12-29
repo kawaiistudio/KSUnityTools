@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -60,9 +61,9 @@ namespace KawaiiStudio
 
             public string Summary()
             {
-                if (Clean) return "Project scan: nothing to repair.";
+                if (Clean) return T("Project scan: nothing to repair.");
                 var byKind = Findings.GroupBy(f => f.Kind).Select(g => $"{g.Count()} {Describe(g.Key, g.Count())}");
-                return $"Project scan: {FixableCount} fixable, {ReportOnlyCount} to look at -- " + string.Join(", ", byKind);
+                return TF("Project scan: {0} fixable, {1} to look at -- {2}", FixableCount, ReportOnlyCount, string.Join(", ", byKind));
             }
 
             public override string ToString()
@@ -79,8 +80,7 @@ namespace KawaiiStudio
             public List<string> Done = new List<string>();
             public List<string> Errors = new List<string>();
             public override string ToString() =>
-                $"Project repair: {Done.Count} change(s)" + (Errors.Count > 0 ? $", {Errors.Count} error(s)" : "") +
-                string.Concat(Done.Select(d => "\n  " + d)) + string.Concat(Errors.Select(e => "\n  error: " + e));
+                TF("Project repair: {0} change(s){1}{2}{3}", Done.Count, (Errors.Count > 0 ? ", " + TF("{0} error(s)", Errors.Count) : ""), string.Concat(Done.Select(d => "\n  " + d)), string.Concat(Errors.Select(e => "\n  " + TF("error: {0}", e))));
         }
 
         /// <summary>Shader GUIDs of older installs that never shipped: material -> shader file name.</summary>
@@ -143,7 +143,7 @@ namespace KawaiiStudio
             {
                 string asset = KawaiiStudioPaths.Shaders + "/" + Path.GetFileName(file);
                 var shader = AssetDatabase.LoadAssetAtPath<Shader>(asset);
-                if (shader == null) { res.Errors.Add("workspace shader not imported: " + asset); continue; }
+                if (shader == null) { res.Errors.Add(TF("workspace shader not imported: {0}", asset)); continue; }
                 var props = new HashSet<string>();
                 int n = ShaderUtil.GetPropertyCount(shader);
                 for (int i = 0; i < n; i++) props.Add(ShaderUtil.GetPropertyName(shader, i));
@@ -184,8 +184,8 @@ namespace KawaiiStudio
                     Target = mine.AssetPath,
                     Fixable = identical,
                     Detail = identical
-                        ? $"copy of {mine.FileName}; materials will use {mine.AssetPath}, the copy goes to Backups~"
-                        : $"a modified copy of {mine.FileName} (yours): kept, materials on it stay on it",
+                        ? TF("copy of {0}; materials will use {1}, the copy goes to Backups~", mine.FileName, mine.AssetPath)
+                        : TF("a modified copy of {0} (yours): kept, materials on it stay on it", mine.FileName),
                 });
             }
         }
@@ -213,7 +213,7 @@ namespace KawaiiStudio
                 {
                     // covered by the duplicate's repair; listed so the user sees the material move
                     res.Findings.Add(new Finding { Kind = Kind.BrokenMaterial, Path = path, Target = replacement, Fixable = true,
-                        Detail = $"uses the duplicate shader; will use {replacement}" });
+                        Detail = TF("uses the duplicate shader; will use {0}", replacement) });
                     continue;
                 }
 
@@ -226,7 +226,7 @@ namespace KawaiiStudio
                 string why;
                 if (shaderGuid != null && KnownLegacyShaderGuids.TryGetValue(shaderGuid, out string known) && byFile.TryGetValue(known, out target))
                 {
-                    why = $"shader {shaderGuid} is the pre-3.4 GUID of {target.FileName}";
+                    why = TF("shader {0} is the pre-3.4 GUID of {1}", shaderGuid, target.FileName);
                 }
                 else
                 {
@@ -239,7 +239,7 @@ namespace KawaiiStudio
                     Path = path,
                     Target = target?.AssetPath,
                     Fixable = target != null,
-                    Detail = target != null ? $"{why}; will use {target.AssetPath}" : "shader missing, and no Kawaii Studio shader matches its properties",
+                    Detail = target != null ? TF("{0}; will use {1}", why, target.AssetPath) : T("shader missing, and no Kawaii Studio shader matches its properties"),
                 });
             }
         }
@@ -266,7 +266,7 @@ namespace KawaiiStudio
 
             var signature = props.Where(p => best.Properties.Contains(p) && !ours.Any(o => o != best && o.Properties.Contains(p))).ToList();
             if (signature.Count == 0) return null;
-            why = $"its properties match {best.FileName} ({bestScore:P0}, e.g. {signature[0]})";
+            why = TF("its properties match {0} ({1:P0}, e.g. {2})", best.FileName, bestScore, signature[0]);
             return best;
         }
 
@@ -294,7 +294,7 @@ namespace KawaiiStudio
                 res.Findings.Add(new Finding
                 {
                     Kind = Kind.LegacyScript, Path = path, Target = KawaiiStudioPaths.Backups, Fixable = true,
-                    Detail = known ? "a tool script of an older install; the package has it now" : "an older Kawaii Studio script; the package replaces it",
+                    Detail = known ? T("a tool script of an older install; the package has it now") : T("an older Kawaii Studio script; the package replaces it"),
                 });
             }
         }
@@ -304,12 +304,12 @@ namespace KawaiiStudio
             foreach (var (folder, sub) in StrayFolders)
                 if (AssetDatabase.IsValidFolder(folder))
                     res.Findings.Add(new Finding { Kind = Kind.StrayFolder, Path = folder, Target = KawaiiStudioPaths.Workspace + "/" + sub, Fixable = true,
-                        Detail = $"output of an older version; its content moves into {KawaiiStudioPaths.Workspace}/{sub}" });
+                        Detail = TF("output of an older version; its content moves into {0}/{1}", KawaiiStudioPaths.Workspace, sub) });
 
             foreach (string f in AssetDatabase.GetSubFolders("Assets"))
                 if (Path.GetFileName(f).StartsWith("KS_Protected_", StringComparison.Ordinal))
                     res.Findings.Add(new Finding { Kind = Kind.StrayFolder, Path = f, Target = KawaiiStudioPaths.Protected + "/" + Path.GetFileName(f).Substring("KS_Protected_".Length), Fixable = true,
-                        Detail = $"Obfuscator output of an older version; moves into {KawaiiStudioPaths.Protected}" });
+                        Detail = TF("Obfuscator output of an older version; moves into {0}", KawaiiStudioPaths.Protected) });
         }
 
         private static void ScanLegacyFfmpeg(ScanResult res)
@@ -319,7 +319,7 @@ namespace KawaiiStudio
             if (!HasFfmpeg(KawaiiStudioPaths.ToAbsolute(legacy))) return;
             if (HasFfmpeg(KawaiiStudioPaths.ToAbsolute(KawaiiStudioPaths.FFmpeg))) return;
             res.Findings.Add(new Finding { Kind = Kind.LegacyFfmpeg, Path = legacy, Target = KawaiiStudioPaths.FFmpeg, Fixable = true,
-                Detail = $"FFMPEG in the pre-3.4 location; moves to {KawaiiStudioPaths.FFmpeg}" });
+                Detail = TF("FFMPEG in the pre-3.4 location; moves to {0}", KawaiiStudioPaths.FFmpeg) });
         }
 
         // ------------------------------------------------------------------ repair
@@ -337,7 +337,7 @@ namespace KawaiiStudio
                 if (scripts.Count > 0)
                 {
                     int moved = KawaiiStudioWorkspace.MoveLegacyScripts(scripts);
-                    r.Done.Add($"{moved} old script(s) moved to {KawaiiStudioPaths.Backups}");
+                    r.Done.Add(TF("{0} old script(s) moved to {1}", moved, KawaiiStudioPaths.Backups));
                 }
 
                 // 2. stray output folders and FFMPEG: AssetDatabase moves keep every GUID, so references hold
@@ -348,7 +348,7 @@ namespace KawaiiStudio
                         KawaiiStudioPaths.EnsureFolder(f.Target);
                         int n = MoveChildren(f.Path, f.Target);
                         if (AssetDatabase.FindAssets("", new[] { f.Path }).Length == 0) AssetDatabase.DeleteAsset(f.Path);   // the now-empty folder only
-                        r.Done.Add($"{f.Path}: {n} item(s) moved into {f.Target}");
+                        r.Done.Add(TF("{0}: {1} item(s) moved into {2}", f.Path, n, f.Target));
                     }
                     catch (Exception e) { r.Errors.Add($"{f.Path}: {e.Message}"); }
                 }
@@ -361,10 +361,10 @@ namespace KawaiiStudio
                     {
                         string oldGuid = AssetDatabase.AssetPathToGUID(f.Path);
                         string newGuid = AssetDatabase.AssetPathToGUID(f.Target);
-                        if (string.IsNullOrEmpty(oldGuid) || string.IsNullOrEmpty(newGuid)) { r.Errors.Add($"{f.Path}: guid not found"); continue; }
+                        if (string.IsNullOrEmpty(oldGuid) || string.IsNullOrEmpty(newGuid)) { r.Errors.Add(TF("{0}: guid not found", f.Path)); continue; }
                         int n = RepointMaterials(oldGuid, newGuid);
                         ParkAsset(f.Path, Path.Combine(KawaiiStudioPaths.ToAbsolute(KawaiiStudioPaths.Backups), "duplicate-shaders-" + stamp));
-                        r.Done.Add($"{f.Path}: {n} material(s) now use {f.Target}; copy parked in Backups~");
+                        r.Done.Add(TF("{0}: {1} material(s) now use {2}; copy parked in Backups~", f.Path, n, f.Target));
                     }
                     catch (Exception e) { r.Errors.Add($"{f.Path}: {e.Message}"); }
                 }
@@ -375,8 +375,8 @@ namespace KawaiiStudio
                     try
                     {
                         string newGuid = AssetDatabase.AssetPathToGUID(f.Target);
-                        if (string.IsNullOrEmpty(newGuid)) { r.Errors.Add($"{f.Path}: {f.Target} not imported"); continue; }
-                        if (RepointMaterial(f.Path, newGuid)) r.Done.Add($"{f.Path}: now uses {f.Target}");
+                        if (string.IsNullOrEmpty(newGuid)) { r.Errors.Add(TF("{0}: {1} not imported", f.Path, f.Target)); continue; }
+                        if (RepointMaterial(f.Path, newGuid)) r.Done.Add(TF("{0}: now uses {1}", f.Path, f.Target));
                     }
                     catch (Exception e) { r.Errors.Add($"{f.Path}: {e.Message}"); }
                 }
@@ -408,14 +408,14 @@ namespace KawaiiStudio
             Debug.Log("[Kawaii Studio] " + scan);
             if (scan.Clean)
             {
-                EditorUtility.DisplayDialog("Kawaii Studio", "Project scan: nothing to repair.", "OK");
+                EditorUtility.DisplayDialog("Kawaii Studio", T("Project scan: nothing to repair."), "OK");
                 return;
             }
-            string preview = string.Join("\n", scan.Findings.Take(12).Select(f => "• " + f.Path + (f.Fixable ? "" : "  (left as is)")));
-            if (scan.Findings.Count > 12) preview += $"\n… and {scan.Findings.Count - 12} more (see the Console)";
+            string preview = string.Join("\n", scan.Findings.Take(12).Select(f => "• " + f.Path + (f.Fixable ? "" : "  " + T("(left as is)"))));
+            if (scan.Findings.Count > 12) preview += "\n… " + TF("and {0} more (see the Console)", scan.Findings.Count - 12);
             bool go = scan.FixableCount > 0 && EditorUtility.DisplayDialog("Kawaii Studio",
-                scan.Summary() + "\n\n" + preview + "\n\nRepair now? Moved files go to Backups~ or into the workspace; nothing is deleted.",
-                "Repair", "Not now");
+                TF("{0}\n\n{1}\n\nRepair now? Moved files go to Backups~ or into the workspace; nothing is deleted.", scan.Summary(), preview),
+                T("Repair"), T("Not now"));
             if (!go)
             {
                 if (scan.FixableCount == 0) EditorUtility.DisplayDialog("Kawaii Studio", scan.Summary() + "\n\n" + preview, "OK");
@@ -431,12 +431,12 @@ namespace KawaiiStudio
         {
             switch (k)
             {
-                case Kind.DuplicateShader: return n == 1 ? "duplicate shader" : "duplicate shaders";
-                case Kind.ModifiedShaderCopy: return n == 1 ? "modified shader copy (kept)" : "modified shader copies (kept)";
-                case Kind.BrokenMaterial: return n == 1 ? "material on a missing shader" : "materials on a missing shader";
-                case Kind.LegacyScript: return n == 1 ? "old script" : "old scripts";
-                case Kind.StrayFolder: return n == 1 ? "stray output folder" : "stray output folders";
-                case Kind.LegacyFfmpeg: return "FFMPEG in the old place";
+                case Kind.DuplicateShader: return T(n == 1 ? "duplicate shader" : "duplicate shaders");
+                case Kind.ModifiedShaderCopy: return T(n == 1 ? "modified shader copy (kept)" : "modified shader copies (kept)");
+                case Kind.BrokenMaterial: return T(n == 1 ? "material on a missing shader" : "materials on a missing shader");
+                case Kind.LegacyScript: return T(n == 1 ? "old script" : "old scripts");
+                case Kind.StrayFolder: return T(n == 1 ? "stray output folder" : "stray output folders");
+                case Kind.LegacyFfmpeg: return T("FFMPEG in the old place");
                 default: return k.ToString();
             }
         }

@@ -203,7 +203,8 @@ namespace KawaiiStudio
             Look hover = new Look { Background = Box(KawaiiStudioGUI.Lighten(button, 0.09f), accent), Text = Color.white };
             Look down = new Look { Background = Box(Color.Lerp(field, accent, 0.60f), accent), Text = Color.white };
             foreach (GUIStyle s in new[] { GUI.skin.button, EditorStyles.miniButton, EditorStyles.miniButtonLeft, EditorStyles.miniButtonMid,
-                                           EditorStyles.miniButtonRight, EditorStyles.toolbarButton })
+                                           EditorStyles.miniButtonRight, EditorStyles.toolbarButton,
+                                           GUI.skin.FindStyle("buttonleft"), GUI.skin.FindStyle("buttonmid"), GUI.skin.FindStyle("buttonright") })   // the parts of a GUILayout.Toolbar
                 Add(s, idle, hover, down, down);
 
             // lists look like buttons but keep their arrow, which sits in the image: a rim that shows it is drawn by hand

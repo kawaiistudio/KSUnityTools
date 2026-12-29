@@ -6,22 +6,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Win32;
 using System;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
-    [Serializable]
-    public class GLBTranslationEntry
-    {
-        public string key;
-        public string value;
-    }
-
-    [Serializable]
-    public class GLBTranslationFile
-    {
-        public List<GLBTranslationEntry> entries;
-    }
-
     public class GLBtoFBXConverter : EditorWindow
     {
         // Version
@@ -36,13 +24,6 @@ namespace KawaiiStudio
         private string consoleOutput = "";
         private bool isConverting = false;
         private Process blenderProcess;
-        
-        // Language
-        // Resolved at runtime: the old hardcoded literal broke any install under Packages/.
-        private static string LANGUAGES_FOLDER => KawaiiStudioPaths.Languages;
-        private const string PREFS_LANGUAGE = "KawaiiStudio.Language";
-        private Dictionary<string, string> translations = new Dictionary<string, string>();
-        private string currentLanguage = "en";
         
         // UI Styles
         private GUIStyle consoleStyle;
@@ -61,9 +42,6 @@ namespace KawaiiStudio
 
         private void OnEnable()
         {
-            // Charger la langue
-            LoadLanguage();
-            
             // Charger le chemin Blender sauvegardé
             blenderPath = EditorPrefs.GetString(PREFS_BLENDER_PATH, "");
             // default output: the workspace's Models folder (Assets/Kawaii Studio/Models)
@@ -73,78 +51,18 @@ namespace KawaiiStudio
             // Auto-détecter Blender si pas de chemin sauvegardé
             if (string.IsNullOrEmpty(blenderPath) || !File.Exists(blenderPath))
             {
-                AddLog("🔍 Auto-detecting Blender...");
+                AddLog("🔍 " + T("Auto-detecting Blender..."));
                 blenderPath = FindBlenderUltra();
                 if (!string.IsNullOrEmpty(blenderPath))
                 {
                     EditorPrefs.SetString(PREFS_BLENDER_PATH, blenderPath);
-                    AddLog($"✅ Blender found: {blenderPath}");
+                    AddLog("✅ " + TF("Blender found: {0}", blenderPath));
                 }
                 else
                 {
-                    AddLog("⚠️ Blender not found automatically. Please select manually.");
+                    AddLog("⚠️ " + T("Blender not found automatically. Please select manually."));
                 }
             }
-        }
-
-        private void LoadLanguage()
-        {
-            currentLanguage = EditorPrefs.GetString(PREFS_LANGUAGE, "en");
-            translations.Clear();
-            
-            string jsonPath = Path.Combine(LANGUAGES_FOLDER, $"{currentLanguage}.json");
-            
-            if (File.Exists(jsonPath))
-            {
-                try
-                {
-                    string jsonContent = File.ReadAllText(jsonPath);
-                    GLBTranslationFile translationFile = JsonUtility.FromJson<GLBTranslationFile>(jsonContent);
-                    
-                    if (translationFile != null && translationFile.entries != null)
-                    {
-                        foreach (var entry in translationFile.entries)
-                        {
-                            if (!string.IsNullOrEmpty(entry.key) && !string.IsNullOrEmpty(entry.value))
-                            {
-                                translations[entry.key] = entry.value;
-                            }
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    UnityEngine.Debug.LogWarning($"Failed to load translations: {e.Message}");
-                    LoadFallbackTranslations();
-                }
-            }
-            else
-            {
-                LoadFallbackTranslations();
-            }
-        }
-
-        private void LoadFallbackTranslations()
-        {
-            translations = new Dictionary<string, string>
-            {
-                { "blender_path", "Blender Path:" },
-                { "glb_file", "GLB File:" },
-                { "output_folder", "Output Folder:" },
-                { "browse", "Browse" },
-                { "auto_detect", "Auto-Detect" },
-                { "convert_glb", "CONVERT GLB TO FBX" },
-                { "ready", "READY" },
-                { "converting", "Converting..." },
-                { "console_output", "CONSOLE OUTPUT" }
-            };
-        }
-
-        private string T(string key)
-        {
-            if (translations.ContainsKey(key))
-                return translations[key];
-            return key;
         }
 
         private void InitializeStyles()
@@ -189,23 +107,23 @@ namespace KawaiiStudio
 
             KawaiiStudioGUI.DrawBanner(
                 "GLB → FBX CONVERTER",
-                "Material processing & auto-setup",
+                T("Material processing & auto-setup"),
                 KawaiiStudioVersion.Current,
                 KawaiiStudioBranding.Logo,
                 KawaiiStudioBranding.Banner);
 
             KawaiiStudioGUI.DrawSection("BLENDER", KawaiiStudioGUI.AccentCyan, () => DrawBlenderPathSection());
-            KawaiiStudioGUI.DrawSection("INPUT", KawaiiStudioGUI.AccentPink, () => DrawGLBFileSection());
-            KawaiiStudioGUI.DrawSection("OUTPUT", KawaiiStudioGUI.AccentOrange, () => DrawOutputFolderSection());
+            KawaiiStudioGUI.DrawSection(T("INPUT"), KawaiiStudioGUI.AccentPink, () => DrawGLBFileSection());
+            KawaiiStudioGUI.DrawSection(T("OUTPUT"), KawaiiStudioGUI.AccentOrange, () => DrawOutputFolderSection());
 
-            KawaiiStudioGUI.DrawSection("CONVERT", KawaiiStudioGUI.AccentGreen, () =>
+            KawaiiStudioGUI.DrawSection(T("CONVERT"), KawaiiStudioGUI.AccentGreen, () =>
             {
                 DrawConvertButton();
                 GUILayout.Space(4);
                 DrawStatus();
             });
 
-            KawaiiStudioGUI.DrawSection("CONSOLE", KawaiiStudioGUI.AccentBlue, () => DrawConsole());
+            KawaiiStudioGUI.DrawSection(T("CONSOLE"), KawaiiStudioGUI.AccentBlue, () => DrawConsole());
 
             KawaiiStudioGUI.DrawFooter();
 
@@ -220,35 +138,35 @@ namespace KawaiiStudio
             {
                 normal = { textColor = KawaiiStudioGUI.TextColor }
             };
-            GUILayout.Label(T("blender_path"), labelStyle, GUILayout.Width(100));
+            GUILayout.Label(T("blender_path"), labelStyle, GUILayout.Width(130));
             
             blenderPath = EditorGUILayout.TextField(blenderPath);
             
-            if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
+            if (GUILayout.Button(T("browse"), GUILayout.MinWidth(80), GUILayout.ExpandWidth(false)))
             {
-                string path = EditorUtility.OpenFilePanel("Select Blender.exe", "", "exe");
+                string path = EditorUtility.OpenFilePanel(T("Select Blender.exe"), "", "exe");
                 if (!string.IsNullOrEmpty(path))
                 {
                     blenderPath = path;
                     EditorPrefs.SetString(PREFS_BLENDER_PATH, blenderPath);
-                    AddLog($"✔ Blender path set: {blenderPath}");
+                    AddLog("✔ " + TF("Blender path set: {0}", blenderPath));
                 }
             }
             
-            if (GUILayout.Button(T("auto_detect"), GUILayout.Width(100)))
+            if (GUILayout.Button(T("auto_detect"), GUILayout.MinWidth(100), GUILayout.ExpandWidth(false)))
             {
-                AddLog("🔍 Starting auto-detection...");
+                AddLog("🔍 " + T("Starting auto-detection..."));
                 string detected = FindBlenderUltra();
                 if (!string.IsNullOrEmpty(detected))
                 {
                     blenderPath = detected;
                     EditorPrefs.SetString(PREFS_BLENDER_PATH, blenderPath);
-                    AddLog($"✅ Blender found: {blenderPath}");
+                    AddLog("✅ " + TF("Blender found: {0}", blenderPath));
                 }
                 else
                 {
-                    AddLog("❌ Blender not found automatically");
-                    EditorUtility.DisplayDialog("Not Found", "Blender was not found automatically. Please select it manually.", "OK");
+                    AddLog("❌ " + T("Blender not found automatically"));
+                    EditorUtility.DisplayDialog(T("Not Found"), T("Blender was not found automatically. Please select it manually."), "OK");
                 }
             }
             
@@ -263,17 +181,17 @@ namespace KawaiiStudio
             {
                 normal = { textColor = KawaiiStudioGUI.TextColor }
             };
-            GUILayout.Label(T("glb_file"), labelStyle, GUILayout.Width(100));
+            GUILayout.Label(T("glb_file"), labelStyle, GUILayout.Width(130));
             
             glbFilePath = EditorGUILayout.TextField(glbFilePath);
             
-            if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
+            if (GUILayout.Button(T("browse"), GUILayout.MinWidth(80), GUILayout.ExpandWidth(false)))
             {
-                string path = EditorUtility.OpenFilePanel("Select GLB File", "", "glb");
+                string path = EditorUtility.OpenFilePanel(T("Select GLB File"), "", "glb");
                 if (!string.IsNullOrEmpty(path))
                 {
                     glbFilePath = path;
-                    AddLog($"✔ GLB file selected: {Path.GetFileName(glbFilePath)}");
+                    AddLog("✔ " + TF("GLB file selected: {0}", Path.GetFileName(glbFilePath)));
                 }
             }
             
@@ -288,17 +206,17 @@ namespace KawaiiStudio
             {
                 normal = { textColor = KawaiiStudioGUI.TextColor }
             };
-            GUILayout.Label(T("output_folder"), labelStyle, GUILayout.Width(100));
+            GUILayout.Label(T("output_folder"), labelStyle, GUILayout.Width(130));
             
             outputFolder = EditorGUILayout.TextField(outputFolder);
             
-            if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
+            if (GUILayout.Button(T("browse"), GUILayout.MinWidth(80), GUILayout.ExpandWidth(false)))
             {
-                string path = EditorUtility.OpenFolderPanel("Select Output Folder", "", "");
+                string path = EditorUtility.OpenFolderPanel(T("Select Output Folder"), "", "");
                 if (!string.IsNullOrEmpty(path))
                 {
                     outputFolder = path;
-                    AddLog($"✔ Output folder set: {outputFolder}");
+                    AddLog("✔ " + TF("Output folder set: {0}", outputFolder));
                 }
             }
             
@@ -321,7 +239,7 @@ namespace KawaiiStudio
 
         private void DrawStatus()
         {
-            string statusText = isConverting ? T("converting") : T("ready");
+            string statusText = isConverting ? T("Converting...") : T("READY");
             statusStyle.normal.textColor = isConverting ? KawaiiStudioGUI.WarningColor : KawaiiStudioGUI.SuccessColor;
             
             GUILayout.Label(statusText, statusStyle);
@@ -332,7 +250,7 @@ namespace KawaiiStudio
             // Header now comes from the enclosing coloured section; just the body here.
             KawaiiStudioGUI.BeginWell();
             consoleScrollPosition = GUILayout.BeginScrollView(consoleScrollPosition, GUILayout.Height(230));
-            GUILayout.Label(string.IsNullOrEmpty(consoleOutput) ? "No output yet." : consoleOutput, consoleStyle);
+            GUILayout.Label(string.IsNullOrEmpty(consoleOutput) ? T("No output yet.") : consoleOutput, consoleStyle);
             GUILayout.EndScrollView();
             KawaiiStudioGUI.EndWell();
         }
@@ -351,19 +269,19 @@ namespace KawaiiStudio
             try
             {
                 // 1. Registry Windows
-                AddLog("  → Scanning Windows Registry...");
+                AddLog("  → " + T("Scanning Windows Registry..."));
                 possiblePaths.AddRange(SearchRegistry());
 
                 // 2. PATH Environment
-                AddLog("  → Scanning PATH...");
+                AddLog("  → " + T("Scanning PATH..."));
                 possiblePaths.AddRange(SearchPath());
 
                 // 3. Standard locations
-                AddLog("  → Scanning standard locations...");
+                AddLog("  → " + T("Scanning standard locations..."));
                 possiblePaths.AddRange(SearchStandardLocations());
 
                 // 4. Steam
-                AddLog("  → Scanning Steam...");
+                AddLog("  → " + T("Scanning Steam..."));
                 possiblePaths.AddRange(SearchSteam());
 
                 // Dédupliquer
@@ -373,13 +291,13 @@ namespace KawaiiStudio
                 {
                     // Trier par date de modification (plus récent en premier)
                     possiblePaths.Sort((a, b) => File.GetLastWriteTime(b).CompareTo(File.GetLastWriteTime(a)));
-                    AddLog($"✅ Found {possiblePaths.Count} Blender installation(s)");
+                    AddLog("✅ " + TF("Found {0} Blender installation(s)", possiblePaths.Count));
                     return possiblePaths[0];
                 }
             }
             catch (Exception e)
             {
-                AddLog($"⚠️ Error during detection: {e.Message}");
+                AddLog("⚠️ " + TF("Error during detection: {0}", e.Message));
             }
 
             return null;
@@ -416,7 +334,7 @@ namespace KawaiiStudio
                                             if (File.Exists(blenderExe))
                                             {
                                                 paths.Add(blenderExe);
-                                                AddLog($"    ✔ Found in registry: {blenderExe}");
+                                                AddLog("    ✔ " + TF("Found in registry: {0}", blenderExe));
                                             }
                                         }
                                     }
@@ -448,7 +366,7 @@ namespace KawaiiStudio
                         if (File.Exists(blenderExe))
                         {
                             paths.Add(blenderExe);
-                            AddLog($"    ✔ Found in PATH: {blenderExe}");
+                            AddLog("    ✔ " + TF("Found in PATH: {0}", blenderExe));
                         }
                     }
                 }
@@ -480,7 +398,7 @@ namespace KawaiiStudio
                         foreach (string file in files)
                         {
                             paths.Add(file);
-                            AddLog($"    ✔ Found: {file}");
+                            AddLog("    ✔ " + TF("Found: {0}", file));
                         }
                     }
                     catch { }
@@ -506,7 +424,7 @@ namespace KawaiiStudio
                 if (File.Exists(blenderExe))
                 {
                     paths.Add(blenderExe);
-                    AddLog($"    ✔ Found in Steam: {blenderExe}");
+                    AddLog("    ✔ " + TF("Found in Steam: {0}", blenderExe));
                 }
             }
 
@@ -517,19 +435,19 @@ namespace KawaiiStudio
         {
             if (string.IsNullOrEmpty(blenderPath) || !File.Exists(blenderPath))
             {
-                EditorUtility.DisplayDialog("Error", "Please select a valid Blender executable.", "OK");
+                EditorUtility.DisplayDialog(T("Error"), T("Please select a valid Blender executable."), "OK");
                 return;
             }
 
             if (string.IsNullOrEmpty(glbFilePath) || !File.Exists(glbFilePath))
             {
-                EditorUtility.DisplayDialog("Error", "Please select a valid GLB file.", "OK");
+                EditorUtility.DisplayDialog(T("Error"), T("Please select a valid GLB file."), "OK");
                 return;
             }
 
             if (string.IsNullOrEmpty(outputFolder))
             {
-                EditorUtility.DisplayDialog("Error", "Please select an output folder.", "OK");
+                EditorUtility.DisplayDialog(T("Error"), T("Please select an output folder."), "OK");
                 return;
             }
 
@@ -545,15 +463,15 @@ namespace KawaiiStudio
             }
             catch (Exception ex)
             {
-                EditorUtility.DisplayDialog("Error",
-                    $"Could not create the output folder:\n{texturesFolder}\n\n{ex.Message}", "OK");
+                EditorUtility.DisplayDialog(T("Error"),
+                    TF("Could not create the output folder:\n{0}\n\n{1}", texturesFolder, ex.Message), "OK");
                 return;
             }
 
             isConverting = true;
             consoleOutput = "";
             AddLog("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-            AddLog("🚀 Starting conversion...");
+            AddLog("🚀 " + T("Starting conversion..."));
             AddLog("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
 
             string blenderScript = GenerateBlenderScript(glbFilePath, finalFolder, texturesFolder, assetName);
@@ -587,7 +505,7 @@ namespace KawaiiStudio
                 if (!string.IsNullOrEmpty(e.Data))
                 {
                     UnityEngine.Debug.LogError(e.Data);
-                    EditorApplication.delayCall += () => AddLog($"ERROR: {e.Data}");
+                    EditorApplication.delayCall += () => AddLog(TF("ERROR: {0}", e.Data));
                 }
             };
 
@@ -609,21 +527,21 @@ namespace KawaiiStudio
                     AddLog("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
                     if (succeeded)
                     {
-                        AddLog("✅ CONVERSION COMPLETED!");
+                        AddLog("✅ " + T("CONVERSION COMPLETED!"));
                         AddLog("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
                         // Make the result visible if the user exported inside the project.
                         string normalized = finalFolder.Replace("\\", "/");
                         if (normalized.StartsWith(Application.dataPath.Replace("\\", "/"), StringComparison.OrdinalIgnoreCase))
                             AssetDatabase.Refresh();
-                        EditorUtility.DisplayDialog("Success! 🎉",
-                            $"Conversion completed successfully!\n\nOutput: {finalFolder}", "OK");
+                        EditorUtility.DisplayDialog(T("Success! 🎉"),
+                            TF("Conversion completed successfully!\n\nOutput: {0}", finalFolder), "OK");
                     }
                     else
                     {
-                        AddLog($"❌ CONVERSION FAILED (Blender exit code {exitCode})");
+                        AddLog("❌ " + TF("CONVERSION FAILED (Blender exit code {0})", exitCode));
                         AddLog("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-                        EditorUtility.DisplayDialog("Conversion failed",
-                            $"Blender exited with code {exitCode} and no FBX was produced.\n\nCheck the log for the Blender error.", "OK");
+                        EditorUtility.DisplayDialog(T("Conversion failed"),
+                            TF("Blender exited with code {0} and no FBX was produced.\n\nCheck the log for the Blender error.", exitCode), "OK");
                     }
                 };
             };
@@ -641,8 +559,8 @@ namespace KawaiiStudio
                 isConverting = false;
                 blenderProcess.Dispose();
                 blenderProcess = null;
-                AddLog($"❌ Could not start Blender: {ex.Message}");
-                EditorUtility.DisplayDialog("Error", $"Could not start Blender:\n{ex.Message}", "OK");
+                AddLog("❌ " + TF("Could not start Blender: {0}", ex.Message));
+                EditorUtility.DisplayDialog(T("Error"), TF("Could not start Blender:\n{0}", ex.Message), "OK");
             }
         }
 

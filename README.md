@@ -18,13 +18,81 @@
 [![Add to VCC](https://img.shields.io/badge/ADD%20TO-VRCHAT%20CREATOR%20COMPANION-00ff41?style=for-the-badge&labelColor=1a1a2e)](https://kawaiistudio.github.io/KSUnityTools/add.html)
 [![Download unitypackage](https://img.shields.io/badge/OR%20DOWNLOAD-.UNITYPACKAGE-7c3aed?style=for-the-badge&labelColor=1a1a2e)](https://github.com/kawaiistudio/KSUnityTools/releases/latest/download/KSUnityTools.unitypackage)
 
-[Features](#features) · [Install](#installation) · [Usage](#usage) · [Requirements](#requirements) · [Changelog](#changelog) · [Contributing](#contributing)
+[All the tools](#all-the-tools) · [Features](#features) · [Install](#installation) · [Usage](#usage) · [Requirements](#requirements) · [Changelog](#changelog) · [Contributing](#contributing)
 
 </div>
 
+## What's new
+
+<table>
+<tr>
+<td colspan="2" align="center" valign="top">
+<a href="#radial-menu-builder-new-in-329"><img src="screenshots/radial-menu-builder.webp" alt="Radial Menu Builder" width="100%"/></a><br/>
+<b><a href="#radial-menu-builder-new-in-329">Radial Menu Builder</a></b> <code>NEW in 3.29</code> by WiLLi<br/>
+Your avatar's menu, built and tested on the wheel of the game, without Play mode.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<a href="#ik-grab-new-in-328"><img src="screenshots/ik-grab-card.webp" alt="IK Grab" width="100%"/></a><br/>
+<b><a href="#ik-grab-new-in-328">IK Grab</a></b> <code>NEW in 3.28</code><br/>
+Your friends grab your avatar by the head, the hands, the feet or the torso, and pose you.
+</td>
+<td width="50%" align="center" valign="top">
+<a href="#clothes-slide-new-in-324"><img src="screenshots/clothes-slide.webp" alt="Clothes Slide" width="100%"/></a><br/>
+<b><a href="#clothes-slide-new-in-324">Clothes Slide</a></b> <code>NEW in 3.24</code><br/>
+Grab a stocking, a sleeve or a glove by its hem and pull it down, in VR.
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+<a href="#skin-touch-new-in-323"><img src="screenshots/skin-touch.webp" alt="Skin Touch" width="100%"/></a><br/>
+<b><a href="#skin-touch-new-in-323">Skin Touch</a></b> <code>NEW in 3.23</code><br/>
+Press the skin and it gives way, on the shader the avatar already uses.
+</td>
+<td width="50%" align="center" valign="top">
+<a href="#clothes-folds-new-in-323"><img src="screenshots/clothes-folds.webp" alt="Clothes Folds" width="100%"/></a><br/>
+<b><a href="#clothes-folds-new-in-323">Clothes Folds</a></b> <code>NEW in 3.23</code><br/>
+Clothes that crease where the body bends, and smooth out when it straightens.
+</td>
+</tr>
+</table>
+
+## All the tools
+
+| For VRChat avatars | |
+|---|---|
+| **[Radial Menu Builder](#radial-menu-builder-new-in-329)** | The avatar's menu built and tested on the wheel of the game, by WiLLi |
+| **[IK Grab](#ik-grab-new-in-328)** | Friends grab you and pose you, with a GRAB button in the avatar's menu |
+| **[Skin Touch](#skin-touch-new-in-323)** | The skin gives way under a hand |
+| **[Clothes Folds](#clothes-folds-new-in-323)** | Clothes crease where the body bends |
+| **[Clothes Slide](#clothes-slide-new-in-324)** | Sleeves, gloves and stockings you pull by hand |
+| **[PC to Quest Converter](#pc-to-quest-converter-new-in-319)** | A Quest version of your PC avatar |
+| **[Menu Colorizer](#menu-colorizer-new-in-32)** | Colours and gradients for the text of your menus |
+| **[KS Anti-Rip](#ks-anti-rip)** | Your avatar ships scrambled against ripping. Needs the Kawaii Studio app and a paid plan |
+| **[NSFW Detector](#nsfw-detector)** | Finds adult content in an avatar and marks the avatar for it before the upload |
+| **[Tail Animator to PhysBones](#tail-animator-to-physbones)** | Tail Animator tails turned into VRChat PhysBones |
+| **[Ultimate Constraint Tool](#ultimate-constraint-tool)** | Copies the constraints of an avatar onto another one |
+| **[Contact Scanner](#contact-scanner)** | Everything on your avatar that reacts to touch |
+
+| For any project | |
+|---|---|
+| **[Studio Manager](#studio-manager)** | Every tool in one window, with one-click updates |
+| **[Desktop Avatar](#desktop-avatar-new-in-326)** | Your avatar alive on your own desktop |
+| **[Kawaii Studio Link](#kawaii-studio-link-new-in-35)** | Unity and the Kawaii Studio app, connected |
+| **[Prefab Optimizer](#prefab-optimizer)** | A lighter avatar, without anyone noticing |
+| **[Video Animator](#video-animator)** | A video turned into an animation |
+| **[GLB to FBX Converter](#glb-to-fbx-converter)** | GLB models turned into FBX |
+| **[Texture Asset To PNG](#texture-asset-to-png-new-in-37)** | The textures of a repaired project made editable, then put back |
+| **[Missing Script Remover](#missing-script-remover-new-in-322)** | Removes the missing scripts that stop an upload |
+| **[Mesh Bone Extractor](#mesh-bone-extractor-new-in-329)** | Hair, clothing or a prop taken out of an avatar with only its bones, by WiLLi |
+| **[Transform Mirror](#transform-mirror-new-in-329)** | A pose or an object copied to the other side of an avatar, by WiLLi |
+| **[Controller To Anim](#controller-to-anim)** | Several states of a controller baked into one animation |
+| **[Kawaii Exporter](#exporter)** | A tidy .unitypackage with everything it depends on |
+
 ## Features
 
-<sub>The window images below are drawn from each tool's interface code as it is in v3.21.1, with a sample avatar.</sub>
+<sub>The window images below are drawn from each tool's interface code, with a sample avatar.</sub>
 
 ---
 
@@ -38,6 +106,21 @@
 
 <div align="center">
 <img src="screenshots/studio-manager.webp" alt="Studio Manager" width="620"/>
+</div>
+
+---
+
+### Desktop Avatar `NEW in 3.26`
+
+Your avatar walks, sits on your windows, dances and talks to you on your own desktop, with its shaders, hair and menu.
+
+- **One big switch** at the top of the Studio Manager and of the Kawaii Studio Link window: turn DESKTOP AVATAR on, press **PUT ON MY DESKTOP**
+- **See it before the build**: its picture, and a list of what works (blink, mouth, PhysBones, menu, shaders, weight). A blink or a mouth that is not found can be chosen from a list
+- **Your tools run on a copy** (VRCFury, Modular Avatar...); your scene is never touched
+- **Dances, gestures and packs**: turn a humanoid animation into a dance, or a folder into one pack to share
+
+<div align="center">
+<img src="screenshots/desktop-avatar.webp" alt="Desktop Avatar" width="620"/>
 </div>
 
 ---
@@ -81,7 +164,7 @@
 - Right-click a texture: **Kawaii Studio > Convert Texture Asset to PNG** / **Texture Back to Exact**
 
 <div align="center">
-<img src="screenshots/texture-asset-to-png.webp" alt="Texture Asset To PNG" width="620"/>
+<img src="screenshots/texture-asset-to-png.webp" alt="Texture Asset To PNG" width="560"/>
 </div>
 
 ---
@@ -95,7 +178,7 @@
 
 ---
 
-### Radial Menu Builder `NEW in 3.23`
+### Radial Menu Builder `NEW in 3.29`
 > Your avatar's menu, built and tested on the wheel of the game.
 
 **Created by WiLLi**, developer at Kawaii Studio.
@@ -107,9 +190,13 @@
 - **Your own animator layers are safe**: the tool only writes to the layers it made. Every action is one Ctrl+Z
 - Right-click an object in the Hierarchy: **Kawaii Studio > Add a Toggle to the Radial Menu**
 
+<div align="center">
+<img src="screenshots/radial-menu-builder.webp" alt="Radial Menu Builder: the menu of an avatar on the wheel of the game" width="820"/>
+</div>
+
 ---
 
-### Mesh Bone Extractor `NEW in 3.23`
+### Mesh Bone Extractor `NEW in 3.29`
 > Take hair, a piece of clothing or a prop out of an avatar, with only the bones it uses.
 
 **Created by WiLLi**, developer at Kawaii Studio.
@@ -119,9 +206,13 @@
 - One object that shares its bones, or one object for each mesh. The kept bones are shown in the Scene view
 - What had to stay on the original is named in the result, never dropped in silence
 
+<div align="center">
+<img src="screenshots/mesh-bone-extractor.webp" alt="Mesh Bone Extractor" width="570"/>
+</div>
+
 ---
 
-### Transform Mirror `NEW in 3.23`
+### Transform Mirror `NEW in 3.29`
 > Copy a pose or an object to the other side of an avatar.
 
 **Created by WiLLi**, developer at Kawaii Studio.
@@ -129,6 +220,84 @@
 - **Mirror a pose**: pose the left hand, the right one follows, fingers included. Once, or live while you move it. Exact even when the two bones do not point the same way
 - **Mirrored copy of an object**: an earring, a glove or a weapon placed on one side is copied to the other, under the matching bone, with its name changed from left to right
 - Right-click an object in the Hierarchy: **Kawaii Studio > Mirror to the Other Side**
+
+<div align="center">
+<img src="screenshots/transform-mirror.webp" alt="Transform Mirror" width="570"/>
+</div>
+
+---
+
+### Skin Touch `NEW in 3.23`
+> Press the skin and it gives way, on the shader the avatar already uses.
+
+- **One button**: the avatar, its body and its skin are found by themselves. Choose Firm, Natural or Soft, and upload as usual
+- The skin goes in where a hand presses it, comes back when the hand leaves, and lights up softly
+- In the advanced settings: depth, width, elasticity, rise around the finger, light and tint
+- Choose the parts that can be pressed (head, torso, arms, legs), and by whom: other players, your own hands, or both
+- Hands stay almost hard, like real ones; a slider makes them softer. Your own hands never press themselves
+- **Try it with the mouse, without Play mode**: one button, then move the mouse over the skin in the Scene view. Hold the left button to press harder. How soft it is and the pose are right there, next to the avatar
+- Something does not give way? Its name shows under the mouse: click it to make it soft too
+- A **VRC Contact Sender** you put in the scene (tag Finger or Hand) presses the skin as well, as long as it is not on the avatar itself
+- Works with **Poiyomi (locked or not), lilToon, Standard** and other avatar shaders. The effect goes into the copy VRChat uploads: your materials and shaders do not change
+- PC only. Needs the VRChat avatars SDK 3.10.6 or newer (Material Contacts)
+
+<div align="center">
+<img src="screenshots/skin-touch.webp" alt="Skin Touch: one button, and how soft the skin is" width="620"/>
+</div>
+
+---
+
+### Clothes Folds `NEW in 3.23`
+> Clothes that crease where the body bends, and smooth out when it straightens.
+
+- **One button**: the clothes and their fabric are found by themselves, also those you add later. Choose Subtle, Normal or Strong
+- Folds at the **knees, hips, waist, elbows and shoulders**, drawn from the pose: no animation, no synced parameter, no normal map to paint
+- **Cotton, tights, latex, leather** or your own settings, for each material, with an optional mask
+- **See the folds on a pose** in one click: stand, sit or crouch
+- Same shaders, same rules as Skin Touch. A pass with a geometry or tessellation stage (fur, for example) has the touch but not the folds
+
+<div align="center">
+<img src="screenshots/clothes-folds.webp" alt="Clothes Folds: one button, and how strong the folds are" width="620"/>
+</div>
+
+---
+
+### Clothes Slide `NEW in 3.24`
+> Grab a stocking, a sleeve or a glove by its hem and pull it down the leg or the arm, in VR.
+
+- **Put the `Clothes Slide` prefab in your avatar**: it finds the garments and sets itself up, and again for clothes you add later. Or press the button in its window. What can slide is painted on the avatar: tick what you want, left and right on their own. Several outfits, single-mesh outfits and Modular Avatar outfits included
+- **Nothing in your avatar changes**: PhysBones, constraints, controller and menu are added when you upload and in Play mode. If you want the files, one button makes a ready copy of the avatar with **one `.anim` per arm or leg**
+- **Your own hands take it anywhere near the edge**: close your hand on the fabric and pull, there is no small ball to find. Other players pull the ball
+- **Try it with the mouse, without Play mode**: one button, then drag the purple balls in the Scene view. Or in Play mode, with VRChat's own physics (advanced settings)
+- **Real fabric**: the folds come from a cloth simulation. The fabric bunches in soft rolls under the hand, and the rest of the garment stays smooth and in place until the roll reaches it. Thin, soft or thick
+- **It finds the garments by their shape**, whatever their name, and fits the folds to your own body and clothes: nothing to draw, no blend shape to make
+- The fabric stays outside the skin, stops at the wrist or the ankle, and **follows the knee and the elbow** when they bend. Chains, gems and bows hang over the folds
+- **Wide sleeves**: the narrow part gathers under the frill, the wide cuff keeps its shape and still swings. Skin the avatar hides under the garment comes back when it is uncovered
+- It follows the hand and stays where you leave it: **the position is saved**. Or it goes back when you let go, as you choose. Other players can pull and place it too, or only you
+- Not pulled, the garment has **exactly the shape it had**. It keeps its renderer and its material slots, so the avatar's own toggles, colours and effects still work
+- **A sub-menu in the avatar**: RESET, everything on/off, a slider for each arm and leg, a switch for each garment. A slider uses 8 bits of synced parameters, a switch 1
+- For sleeves, gloves, socks and stockings: garments stay on, and tops, skirts and trousers are left alone
+- PC only. It adds triangles to the garment (about 10,000 for a long stocking, more for a detailed sleeve). Does not work together with KS Anti-Rip yet: a protected avatar is uploaded protected, without the slide
+
+<div align="center">
+<img src="screenshots/clothes-slide.webp" alt="Clothes Slide: the sleeves and stockings found on the avatar" width="620"/>
+</div>
+
+---
+
+### IK Grab `NEW in 3.28`
+> Your friends grab your avatar by the head, the hands, the feet or the torso, and pose you.
+
+- **One button, on any humanoid avatar**: "Turn it on", then upload as usual. Or drop the `IK Grab` prefab in your avatar. The bones, the sizes and the menu are found by themselves
+- **A GRAB button in the avatar's menu**, with its three switches: **Grab** (everything on or off), **Pose** (a limb stays where it was left, and goes back when you turn it off), **Torso** (taken by the belly or the hips, the whole body goes with the hand)
+- **The clothes follow**, also wide sleeves that hang on the shoulder and only follow the arm by their physics
+- **Choose what can be taken** on the little figure or in the Scene view, and **try it with the mouse** in Play mode, with VRChat's own physics
+- **Nothing in your avatar changes**: 7 PhysBones, 27 constraints and 3 bits of synced parameters are added to the copy that is uploaded
+- An avatar that already has another grab system keeps it. PC only
+
+<div align="center">
+<img src="screenshots/ik-grab.webp" alt="IK Grab: what friends can take, and the GRAB button of the avatar's menu" width="620"/>
+</div>
 
 ---
 
@@ -175,7 +344,7 @@
 - Organized per-video output folders
 
 <div align="center">
-<img src="screenshots/video-animator.webp" alt="Video Animator" width="620"/>
+<img src="screenshots/video-animator.webp" alt="Video Animator" width="570"/>
 </div>
 
 ---
@@ -189,7 +358,7 @@
 - Live Blender output streaming in the console
 
 <div align="center">
-<img src="screenshots/glb-to-fbx.webp" alt="GLB to FBX Converter" width="620"/>
+<img src="screenshots/glb-to-fbx.webp" alt="GLB to FBX Converter" width="615"/>
 </div>
 
 ---
@@ -204,7 +373,7 @@
 - [Demo video](https://youtu.be/H9snke59njA)
 
 <div align="center">
-<img src="screenshots/nsfw-detector.webp" alt="NSFW Detector" width="620"/>
+<img src="screenshots/nsfw-detector.webp" alt="NSFW Detector" width="570"/>
 </div>
 
 ---
@@ -234,7 +403,7 @@ modified client can still read the avatar, and no client-side protection avoids 
 a great deal; it is not a wall.
 
 <div align="center">
-<img src="screenshots/ks-anti-rip.webp" alt="KS Anti-Rip" width="620"/>
+<img src="screenshots/ks-anti-rip.webp" alt="KS Anti-Rip" width="570"/>
 </div>
 
 ---
@@ -263,7 +432,7 @@ a great deal; it is not a wall.
 - Loop blending & PhysBone parameter tuning (Pull, Spring, Stiffness, Gravity, Immobile)
 
 <div align="center">
-<img src="screenshots/tail-to-physbones.webp" alt="Tail Animator to PhysBones" width="620"/>
+<img src="screenshots/tail-to-physbones.webp" alt="Tail Animator to PhysBones" width="570"/>
 </div>
 
 ---
@@ -276,7 +445,7 @@ a great deal; it is not a wall.
 - Post-export folder reveal
 
 <div align="center">
-<img src="screenshots/kawaii-exporter.webp" alt="Kawaii Exporter" width="620"/>
+<img src="screenshots/kawaii-exporter.webp" alt="Kawaii Exporter" width="570"/>
 </div>
 
 ---
@@ -295,13 +464,13 @@ a great deal; it is not a wall.
 ---
 
 ### Contact Scanner
-> List and navigate to all VRCContactReceiver components in your avatar.
+> Everything on your avatar that reacts to touch: its contact receivers and senders, with their tags. The avatar is found by itself.
 
 - Click-to-select and focus in hierarchy
 - Quick overview of all contact points
 
 <div align="center">
-<img src="screenshots/contact-scanner.webp" alt="Contact Scanner" width="620"/>
+<img src="screenshots/contact-scanner.webp" alt="Contact Scanner" width="560"/>
 </div>
 
 ---
@@ -432,23 +601,28 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 |------|-----------|
 | Studio Manager | `Kawaii Studio > Studio Manager` |
 | Kawaii Studio Link | `Kawaii Studio > Kawaii Studio Link` |
+| Desktop Avatar | `Kawaii Studio > Desktop Avatar` |
 | Prefab Optimizer | `Kawaii Studio > Prefab Optimizer` |
 | Video Animator | `Kawaii Studio > Video Animator` |
 | GLB to FBX Converter | `Kawaii Studio > GLB to FBX Converter` |
-| Contact Scanner | `Kawaii Studio > Contact Scanner Window` |
-| Ultimate Constraint Tool | `Kawaii Studio > ✨ Ultimate Constraint Tool` |
 | Controller To Anim | `Kawaii Studio > Universal Tools > Controller To Anim` |
 | Kawaii Exporter | `Kawaii Studio > Universal Tools > Kawaii Exporter` |
-| Tail to PhysBones | `Kawaii Studio > Universal Tools > Tail to PhysBones Converter` |
 | Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
 | Missing Script Remover | `Kawaii Studio > Universal Tools > Missing Script Remover` |
 | Mesh Bone Extractor | `Kawaii Studio > Universal Tools > Mesh Bone Extractor` (or right-click an object in the Hierarchy) |
 | Transform Mirror | `Kawaii Studio > Universal Tools > Transform Mirror` (or right-click an object in the Hierarchy) |
-| PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | Radial Menu Builder | `Kawaii Studio > VRC > Radial Menu Builder` (or right-click an object in the Hierarchy) |
+| Skin Touch | `Kawaii Studio > VRC > Skin Touch` |
+| Clothes Folds | `Kawaii Studio > VRC > Clothes Folds` |
+| Clothes Slide | `Kawaii Studio > VRC > Clothes Slide` |
+| IK Grab | `Kawaii Studio > VRC > IK Grab` |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
-| NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
+| PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
+| NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
+| Contact Scanner | `Kawaii Studio > VRC > Contact Scanner` |
+| Ultimate Constraint Tool | `Kawaii Studio > VRC > Ultimate Constraint Tool` |
+| Tail to PhysBones | `Kawaii Studio > VRC > Tail to PhysBones` |
 | Test in Kawaii Studio | `Kawaii Studio > Test in Kawaii Studio` (or right-click a GameObject) |
 | Workspace | `Kawaii Studio > Workspace > Install or Repair / Open Folder / Scan and Repair Project` |
 
@@ -469,7 +643,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 |-----------|---------|
 | Unity | **2022.3** (the VRChat version). The general tools also run on 2019.4 and newer |
 | VRChat SDK | Avatars SDK 3 for the VRChat tools; **3.9 or newer** for the PC to Quest Converter |
-| Kawaii Studio app | For Kawaii Studio Link, Test in Kawaii Studio and KS Anti-Rip |
+| Kawaii Studio app | For Kawaii Studio Link, Desktop Avatar, Test in Kawaii Studio and KS Anti-Rip |
 | Blender | 2.8 or newer *(GLB to FBX only)* |
 | FFMPEG | Any recent version *(Video Animator only)* |
 | OS | Windows (the app-linked tools); the others also on macOS and Linux |
@@ -485,7 +659,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.23.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.29.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---

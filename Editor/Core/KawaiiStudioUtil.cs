@@ -10,6 +10,29 @@ namespace KawaiiStudio
     /// </summary>
     public static class KawaiiStudioUtil
     {
+        /// <summary>
+        /// The avatar one means when a window opens: the selected one, else the only one of the scene. Null when there is
+        /// none, several, or no VRChat SDK (this assembly does not need it, so its component is found by name).
+        /// </summary>
+        public static GameObject SceneAvatar()
+        {
+            System.Type descriptor = null;
+            foreach (var assembly in System.AppDomain.CurrentDomain.GetAssemblies())
+            {
+                descriptor = assembly.GetType("VRC.SDK3.Avatars.Components.VRCAvatarDescriptor", false);
+                if (descriptor != null) break;
+            }
+            if (descriptor == null) return null;
+            var selected = UnityEditor.Selection.activeGameObject;
+            if (selected != null && !UnityEditor.EditorUtility.IsPersistent(selected))
+            {
+                var own = selected.GetComponentInParent(descriptor, true);
+                if (own != null) return own.gameObject;
+            }
+            var all = Object.FindObjectsOfType(descriptor);
+            return all.Length == 1 ? ((Component)all[0]).gameObject : null;
+        }
+
         private static readonly string[] ByteUnits = { "B", "KB", "MB", "GB", "TB" };
 
         /// <summary>Human readable byte count, e.g. "12.4 MB".</summary>

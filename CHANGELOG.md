@@ -2,7 +2,7 @@
 
 All notable changes to KS Unity Tools are documented here.
 
-## [3.23.0]
+## [3.29.0]
 
 **Three new tools, created by WiLLi, developer at Kawaii Studio.** They are in the Studio Manager and in the right-click menu of
 the Hierarchy, in the seven languages.
@@ -22,13 +22,193 @@ the Hierarchy, in the seven languages.
 **One look for every tool.** Unity's own controls (fields, lists, checkboxes, sliders, buttons, scroll bars, foldouts, message
 boxes) now wear the dark violet of the Kawaii Studio app in every window, in the shader panels and in the PC to Quest Converter's
 windows and components. The colours are swapped only while one of our windows draws, so the rest of the editor keeps its own.
-- **The violet buttons were grey on a screen scaled above 100 %** (125 %, 150 %: most laptops and 4K screens). Unity keeps
-  sharper copies of its own images for such screens and preferred them to ours. Fixed in KS Unity Tools and Kawaii Studio Link.
+- That goes for Skin Touch, Clothes Folds, Clothes Slide, IK Grab and Desktop Avatar too, with their panels in the Scene view and
+  in the Inspector.
+- Kawaii Studio Link: its buttons were still grey on a screen set to 125 % or more.
 - Rounded boxes (messages, tiles, badges, section titles) keep their corners at every size: they were stretched.
 - NSFW Detector, GLB to FBX, Video Animator, Tail to PhysBones and the five shader panels drew their own colours, titles and
   buttons; they now use the common ones. Their work is unchanged.
 - NSFW Detector and Video Animator no longer download pictures from the internet for their title.
 - The light theme of Unity keeps its light look, and the title of a window can be read there: it was black on the dark banner.
+- NSFW Detector: the green result can be read, its text was white on light green. Tail to PhysBones: the list of what is missing no
+  longer names an avatar already chosen.
+
+## [3.28.0]
+
+**IK Grab, a new tool: your friends grab your avatar and pose it.** In VRChat, a friend closes a hand on your head, your hand or your foot
+and moves it. By the belly or the hips, your whole body goes with them.
+- **One button, on any humanoid avatar**: `Kawaii Studio > VRC > IK Grab`, "Turn it on", then upload as usual. Or drop the `IK Grab` prefab
+  in your avatar. The bones, the sizes and the menu are found by themselves.
+- **A GRAB button in your avatar's menu**, with three switches: **Grab** turns everything on or off, **Pose** leaves a limb where your friend
+  put it (turn it off and everything goes back), **Torso** is for the belly and the hips. Pose is off until you turn it on.
+- **Your clothes follow**, also wide sleeves that are not under the arm in the avatar and only follow it by their physics.
+- **Choose what can be taken**: click the little figure, or the balls in the Scene view.
+- **Try it with the mouse**: in Play mode, with VRChat's own physics, the mouse is a friend's hand.
+- **Nothing in your avatar changes**: it is added to the copy that is uploaded. 7 PhysBones, 27 constraints and 3 bits of parameters.
+- An avatar that already has another grab system keeps it: the window says so, and those parts are left alone.
+- PC only. Who can take you, everyone or your friends, is set in VRChat: Avatar Interactions, in its own settings.
+
+**Desktop Avatar**: one sentence was wrong. The avatar's shows do play on the desktop: start one from the avatar's own menu.
+
+## [3.27.0]
+
+**Skin Touch, Clothes Folds and Clothes Slide: one button, and it is set up.** Your avatar, its body, its clothes and its shaders are found
+by themselves. The windows show only what you need, the rest is under "Advanced settings".
+- **"Turn it on and try it"** does everything, and you try it at once in the Scene view with the mouse. No Play mode, no sphere to build.
+  The first time takes a few minutes, while Unity prepares the shaders of your avatar.
+- **One simple choice**: Firm, Natural or Soft for the skin; Subtle, Normal or Strong for the folds. For Clothes Slide, tick what can be
+  pulled.
+- **"Ready"** says when there is nothing else to do: upload your avatar as usual.
+- **Clothes you add later are taken by themselves**, in the window and when you upload. What you chose by hand stays.
+- **Several avatars in the scene?** It asks which one. You can also drop one from your project.
+- The three tools are **three tabs**: go from one to the other with the same avatar.
+
+**Trying it**
+- **Skin Touch**: the skin goes in under the mouse. Hold the left button to press harder, drag to slide, let go and it comes back. On a
+  part that does not give way, its name shows under the mouse: click it to make it soft too. A VRC Contact Sender of your scene (tag
+  Finger or Hand) presses the skin as well.
+- **Clothes Folds** starts on a sitting pose, so the folds show at once.
+- **Clothes Slide**: drag the purple balls. Play mode, with VRChat's own physics, is still there in the advanced settings.
+- The bar names the shader being made. The shaders made are kept when you update KS Unity Tools, unless the effect itself changed.
+
+**Clothes Slide: your own hands take the garment more easily in VR.** Close your hand anywhere on the fabric near its edge: there is no
+small ball to find any more. Other players still pull the ball, which is larger. The menu in VRChat is always in English.
+
+**The other tools**
+- **All the VRChat tools are in `Kawaii Studio > VRC`**: Contact Scanner, Ultimate Constraint Tool and Tail to PhysBones moved there.
+- **Contact Scanner, NSFW Detector, Tail to PhysBones and Prefab Optimizer find your avatar by themselves.** Contact Scanner lists the
+  senders too, with all their tags.
+- **Studio Manager**: the tools come first, in plain words. Clothes Slide and the PC to Quest Converter were missing from the list.
+
+**Fixed**
+- Skin Touch: the skin went in before the finger touched it. It now counts on the size hands have in VRChat, and on the avatar's own
+  hands for its own.
+- Skin Touch: near the edge of a zone (hips, shoulders), the preview could press where VRChat would not.
+- On screens set to 125 % or more, the buttons of all the windows were plain grey instead of their colours.
+
+## [3.26.0]
+
+**DESKTOP AVATAR: your avatar comes to live on your desktop.** A big switch sits at the top of the Studio Manager and of
+the Kawaii Studio Link window. On, the window shows your avatar and one button, PUT ON MY DESKTOP: it is built and stands
+on your desktop through the Kawaii Studio app, with its own shaders, hair, expressions and menu.
+
+- **Before the build, you see what it will do there**, with its picture: body and eyes, blink, mouth, feelings, PhysBones,
+  menu, shaders, building tools, weight. When the blink or the mouth is not found, you choose its shape from a list; the
+  choice goes in the copy that is built, never in your scene.
+- **Your project's own tools run on that copy** (VRCFury, Modular Avatar and the others), as they do for an upload. Tools
+  that lock an avatar stay out: this file is for you. It is not protected, so share it only if you may share the model.
+- **A new build takes the old one's place**: the size and the outfit you gave it on the desktop stay.
+- **Dances, gestures and packs too** (`Kawaii Studio > Desktop Avatar`): a humanoid animation of the project becomes a
+  dance every desktop avatar can play, a folder of dances, things to wear and sounds becomes one pack.
+- Right click an avatar in the Hierarchy: `Kawaii Studio > Put on my desktop`. "Build to a file" makes a `.ksavatar`.
+- **In the seven languages** of KS Unity Tools: English, French, Spanish, German, Japanese, Russian and Chinese.
+- Needs the Kawaii Studio app with AI MATE, the avatar on your desktop. An older app: the window says to update it.
+
+## [3.25.1]
+
+**Fixed: with Clothes Slide, an avatar hidden by one of its own animations did not come back whole.** After a "vanish" effect, for
+example, part of the clothes and accessories stayed invisible. It happened on avatars whose animator uses Write Defaults, which is most
+of them: the layers of Clothes Slide now follow what the avatar does. Nothing to set up again: upload the avatar once more.
+
+## [3.25.0]
+
+**Clothes Slide is a prefab now: put it in the avatar, that is all.** Right-click the avatar, `Kawaii Studio > Clothes Slide`, or drag
+`Prefabs/Clothes Slide` from the KS Unity Tools folder.
+- **It sets itself up**, and does it again for clothes added later. Garments you switched off stay off. No copy of the avatar is made:
+  the slide is built when you upload and when you press Play, and the scene does not change. An avatar set up with 3.24 keeps its
+  settings; drop the prefab in it and they move there.
+- **Test it with the mouse in Play mode.** Grab a purple ball in the Game view and pull: these are VRChat's own PhysBones, as in game.
+  The panel has a slider for each arm and leg, the on/off switches, RESET, and lowers the arms or bends the elbows. It works alone or
+  with Gesture Manager.
+- **The position is saved.** The garment stays where the hand leaves it, also after changing world or avatar.
+- **A sub-menu in the avatar:** RESET, everything on/off, then for each garment a slider per arm or leg and a switch. Each slider uses
+  8 bits of synced parameters and each switch 1. When there is no room left, the sliders still work for you and are saved, but the
+  other players only see what a hand pulls.
+- **Preview without Play mode:** drag the balls in the Scene view, move each side alone, or play the pull. Fixed: a sleeve with bones of
+  its own stayed in the air when the arm went down, here and in the Skin Touch preview.
+- The .anim files are still there, under the fine settings.
+
+**Fixed: no more red lines in the Console** ("Failed getting triangles. Submesh topology is lines or points") with Clothes Slide, Skin
+Touch and Clothes Folds on an avatar with a glitter or particle mesh. They were harmless.
+
+## [3.24.0]
+
+**Clothes Slide: pull a stocking, a sleeve or a glove down by hand.** The window is in `Kawaii Studio > VRC > Clothes Slide`. Like
+Skin Touch, it is built on the copy VRChat uploads: the scene, the meshes, the controller and the menus do not change.
+- **Drop the avatar in.** A prefab from the project or an object of the scene: it is scanned in a second, and everything that can
+  slide is painted on it in the Scene view. Click a sleeve there, or tick it in the list, left and right on their own. Outfits
+  that are switched off are found too, and so are the sleeves and socks of an outfit made of a single mesh.
+- **.anim files, if you want them.** One button makes a ready copy of the avatar with one `.anim` per arm or leg, the PhysBones to
+  grab, the constraints, the controller and the menu, in a folder of its own. The avatar it comes from is not changed, and files
+  made before are never written over. Without the button, all of this is still added by itself at each upload.
+- **Outfits set up with Modular Avatar** are found before they are joined to the avatar, and slide once they are.
+- Everything it says, checks and errors included, is in the seven languages of KS Unity Tools.
+- **Real fabric.** The folds come from a cloth simulation made in Blender: a hand holds the hem, the fabric bunches in soft
+  rolls under it, and the rest of the garment stays smooth and in place until the roll reaches it. Three fabrics: thin,
+  soft and thick. Chains, gems and bows sewn on the garment hang over the folds.
+- **It fits any garment by itself.** Garments are found by their shape, not their name. The folds take the size of the leg
+  or the arm, the fabric keeps outside the skin, and it stops at the wrist or the ankle. A stocking and a short sock in the
+  same mesh each slide on their own leg.
+- **Wide sleeves too.** A sleeve with bones of its own, hung from the shoulder, is recognised as a sleeve. The narrow part gathers
+  under the frill; the wide cuff keeps its shape, swings as before, and is pushed a little over half way down the hand. When the
+  avatar uses a blend shape to hide the elbow or the knee under the garment, the skin comes back once it is uncovered.
+- **It follows the hand** through a PhysBone at the hem, stays where it is left, and goes back when it is let go. Small
+  bones carry it along the thigh and the shin, so it follows a bent knee.
+- **Not pulled, it keeps its exact shape**, its renderer and its material slots, so toggles, colours and effects made for it
+  still work. Clothes Folds is on for these garments by default: they crease at the knee and the elbow.
+- **Menu.** One switch per garment. When the first page of the avatar's menu is full, it goes into the last page or a new
+  "More" page. The slide itself uses no synced parameter.
+- For arms and legs only, and garments stay on. PC only. It adds triangles (about 10,000 for a long stocking, more for a
+  detailed sleeve). An avatar protected by KS Anti-Rip is uploaded without the slide.
+
+**Languages: every window is translated.** More than a thousand sentences that still showed in English are now in French, Spanish,
+German, Japanese, Russian and Chinese.
+- That is the PC to Quest Converter, the Prefab Optimizer, Skin Touch, Clothes Folds, KS Anti-Rip, the NSFW Detector, the Constraint
+  Tool, the Contact Scanner, Tail to PhysBones, the Studio Manager with its project scan, the Missing Script Remover, Kawaii
+  Studio Link, Controller To Anim, Texture Asset To PNG, the Video Animator, GLB to FBX and the material panels of the shaders.
+- The language can be picked in the Studio Manager, for all the tools at once.
+- Longer texts are no longer cut: buttons, labels, cards and coloured banners make room for them.
+- Fixed: GLB to FBX showed "ready" and "converting" as code names, and a few French sentences showed in every language.
+- Tool names, menu paths and the lines written in Unity's Console stay in English.
+
+## [3.23.1]
+
+**Skin Touch and Clothes Folds: every VR version of a shader compiles.** VRChat uploads each shader for two ways of drawing both
+eyes, and only the usual one was checked. In the other one (single-pass instanced):
+- a shader with many vertex outputs, such as some lilToon variants, went over a limit and logged "output limit (16) exceeded";
+- the shadow of the Standard shader did not compile.
+
+Copies now use shader model 5, where the limit is 32, and both ways are checked. The look does not change. The copies are
+made again at the next upload or preview.
+
+## [3.23.0]
+
+**Skin Touch and Clothes Folds: two effects for the shaders your avatar already uses.** Both windows are in
+`Kawaii Studio > VRC`. They work with Poiyomi (locked or not), lilToon, Standard and other avatar shaders: the effect is added to
+a copy of the shader, at upload, on the copy VRChat builds. The scene, the prefabs, the materials and the shaders do not change.
+- **Skin Touch.** Pick the avatar, then its body: the skin goes in where a hand presses it, comes back when the hand
+  leaves, and lights up softly. Depth, width, elasticity (soft flesh, or skin stretched like a sheet), rise around the
+  finger, light and tint, four presets, and which parts can be pressed, by whom. It uses VRChat's Material Contacts, so it
+  needs the avatars SDK 3.10.6 or newer.
+- **It fits the body.** The skin is found by itself, the face too when it is a mesh of its own. A hand or an ear gives way less
+  than a back, and only on the side that is pressed. Hands stay almost hard, with a slider to make them softer. Your own hands
+  can press you, but never themselves. Stockings or wet skin drawn on the skin's own faces go in with it. Lashes and
+  eyes follow without lighting up.
+- **Clothes Folds.** Clothes crease at the knees, hips, waist, elbows and shoulders when they bend, and are smooth again when
+  they straighten. Metal, gems and chains are left alone. Cotton, tights, latex, leather or your own settings, per material, with an optional mask. It follows the pose
+  for everyone who sees the avatar: no animation, no parameter, no normal map to paint.
+- **Live preview.** A temporary copy stands in for the avatar: press it with the mouse in the Scene view, bend it with
+  sliders, and switch each effect off to compare.
+- **Checked before it is used.** Every pass of the copied shader is compiled first. One that cannot take the whole effect gets
+  what it can (a geometry or tessellation pass has the touch without the folds), and "Check my shaders" says which.
+- **With KS Anti-Rip.** On a protected avatar nothing about its shape is stored for the folds: the shader finds it from the pose.
+  Poiyomi keeps all its textures closed. So does lilToon with a Kawaii Studio app that knows these copies; an older app leaves
+  most textures of such a lilToon material readable, and the tool says so for each material it concerns.
+- PC only: Quest and phones only take VRChat's own shaders, so that version is uploaded without the effects.
+
+**Fixed: components keep their script when the package is updated.** The `.meta` files of `Runtime` are now part of the package, with
+the same identifiers as in the `.unitypackage`. Without them each installation gave the scripts new identifiers, and a component
+already on an avatar could become a missing script.
 
 ## [3.22.0]
 

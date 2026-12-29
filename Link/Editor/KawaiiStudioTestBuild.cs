@@ -19,6 +19,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
+using static KawaiiStudio.KawaiiStudioLinkText;
 
 namespace KawaiiStudio
 {
@@ -77,12 +78,12 @@ namespace KawaiiStudio
             TargetKind kind = Resolve(out avatar, out label);
             if (kind == TargetKind.None)
             {
-                Tell("Select an avatar (a GameObject with a VRC Avatar Descriptor), or open a VRChat world scene.");
+                Tell(T("Select an avatar (a GameObject with a VRC Avatar Descriptor), or open a VRChat world scene."));
                 return;
             }
             if (!KawaiiStudioLink.IsLinked)
             {
-                Tell("This project is not linked with Kawaii Studio. Open Kawaii Studio > Kawaii Studio Link and click Connect.");
+                Tell(T("This project is not linked with Kawaii Studio. Open Kawaii Studio > Kawaii Studio Link and click Connect."));
                 KawaiiStudioLinkWindow.ShowWindow();
                 return;
             }
@@ -95,13 +96,13 @@ namespace KawaiiStudio
             string bundle;
             try
             {
-                EditorUtility.DisplayProgressBar("Test in Kawaii Studio", "Building " + label, 0.3f);
+                EditorUtility.DisplayProgressBar(T("Test in Kawaii Studio"), TF("Building {0}", label), 0.3f);
                 bundle = kind == TargetKind.World ? BuildWorld(SceneManager.GetActiveScene()) : BuildAvatar(avatar);
             }
             catch (Exception e)
             {
                 Debug.LogException(e);
-                Tell("Test in Kawaii Studio: the build failed. " + e.Message);
+                Tell(TF("Test in Kawaii Studio: the build failed. {0}", e.Message));
                 done?.Invoke(false, e.Message);
                 return;
             }
@@ -113,7 +114,7 @@ namespace KawaiiStudio
             Debug.Log("[Kawaii Studio Link] built " + label + " -> " + bundle + " (" + bytes.ToString("N0") + " bytes)");
             KawaiiStudioLink.OpenInApp(bundle, label, kind == TargetKind.World ? "world" : "avatar", play, (ok, message) =>
             {
-                if (!ok) Tell("Kawaii Studio did not open " + label + ": " + message);
+                if (!ok) Tell(TF("Kawaii Studio did not open {0}: {1}", label, message));
                 done?.Invoke(ok, message);
             });
         }
@@ -134,12 +135,12 @@ namespace KawaiiStudio
                 clone.SetActive(true);
                 preprocessed = true;
                 if (!Preprocess(clone))
-                    throw new InvalidOperationException("a VRChat build callback refused the avatar (the Console says which).");
+                    throw new InvalidOperationException(T("a VRChat build callback refused the avatar (the Console says which)."));
                 if (!AssetDatabase.IsValidFolder(TempFolder)) AssetDatabase.CreateFolder("Assets", Path.GetFileName(TempFolder));
                 string prefab = TempFolder + "/" + name + ".prefab";
                 bool saved;
                 PrefabUtility.SaveAsPrefabAsset(clone, prefab, out saved);
-                if (!saved) throw new InvalidOperationException("the prepared avatar could not be saved for the build.");
+                if (!saved) throw new InvalidOperationException(T("the prepared avatar could not be saved for the build."));
                 return BuildBundle(prefab, "customavatar.unity3d", name + ".vrca");
             }
             finally
@@ -153,9 +154,9 @@ namespace KawaiiStudio
         public static string BuildWorld(Scene scene)
         {
             RequirePcTarget();
-            if (!scene.IsValid() || string.IsNullOrEmpty(scene.path)) throw new InvalidOperationException("Save the world scene first.");
+            if (!scene.IsValid() || string.IsNullOrEmpty(scene.path)) throw new InvalidOperationException(T("Save the world scene first."));
             if (scene.isDirty && (Application.isBatchMode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() || scene.isDirty))
-                throw new InvalidOperationException("Save the scene to test it: the build reads it from disk.");
+                throw new InvalidOperationException(T("Save the scene to test it: the build reads it from disk."));
             return BuildBundle(scene.path, "customscene.vrcw", KawaiiStudioLinkPaths.SafeName(scene.name) + ".vrcw");
         }
 
@@ -172,7 +173,7 @@ namespace KawaiiStudio
                 BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.ForceRebuildAssetBundle,
                 EditorUserBuildSettings.activeBuildTarget);
             string built = Path.Combine(work, bundleName);
-            if (manifest == null || !File.Exists(built)) throw new InvalidOperationException("Unity could not build the bundle (the Console says why).");
+            if (manifest == null || !File.Exists(built)) throw new InvalidOperationException(T("Unity could not build the bundle (the Console says why)."));
             string dest = Path.Combine(outDir, fileName);
             File.Copy(built, dest, true);
             try { Directory.Delete(work, true); } catch { }
@@ -183,7 +184,7 @@ namespace KawaiiStudio
         {
             BuildTarget t = EditorUserBuildSettings.activeBuildTarget;
             if (t != BuildTarget.StandaloneWindows64 && t != BuildTarget.StandaloneWindows)
-                throw new InvalidOperationException("Switch the build target to Windows (PC) first: Kawaii Studio plays PC bundles.");
+                throw new InvalidOperationException(T("Switch the build target to Windows (PC) first: Kawaii Studio plays PC bundles."));
         }
 
         // VRC.SDKBase.Editor.BuildPipeline.VRCBuildPipelineCallbacks: what the SDK runs on the avatar it builds.
@@ -228,7 +229,7 @@ namespace KawaiiStudio
         private static void Tell(string message)
         {
             if (Application.isBatchMode) Debug.LogError("[Kawaii Studio Link] " + message);
-            else EditorUtility.DisplayDialog("Test in Kawaii Studio", message, "OK");
+            else EditorUtility.DisplayDialog(T("Test in Kawaii Studio"), message, "OK");
         }
 
         // ------------------------------------------------------------------ headless

@@ -12,7 +12,7 @@ namespace KawaiiStudio
     {
         public static void Banner(string title, string subtitle = "by Kawaii Studio")
         {
-            KawaiiStudioGUI.DrawBanner(title, subtitle, KawaiiStudioVersion.Current, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
+            KawaiiStudioGUI.DrawBanner(title, KawaiiStudioLocalization.T(subtitle), KawaiiStudioVersion.Current, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
             GUILayout.Space(KawaiiStudioGUI.Space2);
         }
 
@@ -59,8 +59,8 @@ namespace KawaiiStudio
             EditorGUILayout.EndHorizontal();
             GUILayout.Space(KawaiiStudioGUI.Space1);
             var small = new GUIStyle(EditorStyles.centeredGreyMiniLabel) { normal = { textColor = KawaiiStudioGUI.MutedTextColor } };
-            if (!string.IsNullOrEmpty(note)) GUILayout.Label(note, small);
-            GUILayout.Label("Powered by Kawaii Studio", small);
+            if (!string.IsNullOrEmpty(note)) GUILayout.Label(KawaiiStudioLocalization.T(note), small);
+            GUILayout.Label(KawaiiStudioLocalization.T("Powered by Kawaii Studio"), small);
         }
 
         private static void Link(string name, string url)

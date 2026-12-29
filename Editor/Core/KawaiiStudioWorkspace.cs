@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio
 {
@@ -226,9 +227,8 @@ namespace KawaiiStudio
             var r = Reinstall();
             Debug.Log(r.ToString());
             EditorUtility.DisplayDialog("Kawaii Studio", r.Ok
-                ? $"Workspace ready at {KawaiiStudioPaths.Workspace}\n\n{r.Installed.Count} file(s) installed, {r.Updated.Count} updated, {r.Kept.Count} kept." +
-                  (r.Project != null ? "\n\n" + r.Project.Summary() : "")
-                : "Workspace install failed:\n\n" + string.Join("\n", r.Errors), "OK");
+                ? TF("Workspace ready at {0}\n\n{1} file(s) installed, {2} updated, {3} kept.{4}", KawaiiStudioPaths.Workspace, r.Installed.Count, r.Updated.Count, r.Kept.Count, (r.Project != null ? "\n\n" + r.Project.Summary() : ""))
+                : TF("Workspace install failed:\n\n{0}", string.Join("\n", r.Errors)), "OK");
         }
 
         [MenuItem("Kawaii Studio/Workspace/Open Folder", priority = 21)]
@@ -402,12 +402,10 @@ namespace KawaiiStudio
             if (_repairAsked) return;
             _repairAsked = true;
             string preview = string.Join("\n", scan.Findings.Where(f => f.Fixable).Take(10).Select(f => "• " + f.Path));
-            if (scan.FixableCount > 10) preview += $"\n… and {scan.FixableCount - 10} more (see the Console)";
+            if (scan.FixableCount > 10) preview += "\n… " + TF("and {0} more (see the Console)", scan.FixableCount - 10);
             bool go = EditorUtility.DisplayDialog("Kawaii Studio",
-                "Kawaii Studio looked through the project and found things an older install left behind:\n\n" +
-                scan.Summary() + "\n\n" + preview +
-                "\n\nRepair now? Old files are moved to Backups~ or into the workspace; nothing is deleted.",
-                "Repair", "Not now");
+                TF("Kawaii Studio looked through the project and found things an older install left behind:\n\n{0}\n\n{1}\n\nRepair now? Old files are moved to Backups~ or into the workspace; nothing is deleted.", scan.Summary(), preview),
+                T("Repair"), T("Not now"));
             if (go) KawaiiStudioProjectRepair.Repair(scan);
         }
 

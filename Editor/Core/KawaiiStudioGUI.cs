@@ -373,7 +373,9 @@ namespace KawaiiStudio
             float textW = Mathf.Max(40f, banner.xMax - textX - Space4);
 
             // Vertically centre the title + subtitle block within the taller banner.
-            float blockH = string.IsNullOrEmpty(subtitle) ? 30f : 54f;
+            // a subtitle that needs two lines, as some languages do, gets them
+            float subH = string.IsNullOrEmpty(subtitle) ? 0f : Mathf.Clamp(SubTitleStyle.CalcHeight(new GUIContent(subtitle), textW), 20f, 36f);
+            float blockH = 30f + (subH > 0f ? subH + 4f : 0f);
             float blockY = banner.y + (height - blockH) * 0.5f;
             // the artwork is dark in both themes: light words on it, even with Unity's light theme
             bool onArt = bannerBg != null && !Pro;
@@ -381,7 +383,7 @@ namespace KawaiiStudio
             GUIStyle subtitleStyle = onArt ? new GUIStyle(SubTitleStyle) { normal = { textColor = new Color(1f, 1f, 1f, 0.80f) } } : SubTitleStyle;
             BannerText(new Rect(textX, blockY, textW, 30f), title ?? string.Empty, titleStyle, bannerBg != null);
             if (!string.IsNullOrEmpty(subtitle))
-                BannerText(new Rect(textX, blockY + 30f, textW, 20f), subtitle, subtitleStyle, bannerBg != null);
+                BannerText(new Rect(textX, blockY + 30f, textW, subH), subtitle, subtitleStyle, bannerBg != null);
 
             if (!string.IsNullOrEmpty(version))
             {
@@ -547,7 +549,7 @@ namespace KawaiiStudio
             EditorGUILayout.EndHorizontal();
 
             GUILayout.Space(Space1);
-            GUILayout.Label("Powered by Kawaii Studio",
+            GUILayout.Label(KawaiiStudioLocalization.T("Powered by Kawaii Studio"),
                 new GUIStyle(EditorStyles.centeredGreyMiniLabel) { normal = { textColor = MutedTextColor } });
             GUILayout.Space(Space2);
         }
@@ -606,6 +608,8 @@ namespace KawaiiStudio
         {
             Initialize();
             bool hasSub = !string.IsNullOrEmpty(subtitle);
+            // white cannot be read on the light green of a good result
+            Color ink = 0.299f * accent.r + 0.587f * accent.g + 0.114f * accent.b > 0.62f ? new Color(0.063f, 0.039f, 0.125f) : Color.white;
 
             Rect r = EditorGUILayout.BeginVertical();
             if (Event.current != null && Event.current.type == EventType.Repaint)
@@ -617,7 +621,7 @@ namespace KawaiiStudio
                 {
                     fontSize = 17,
                     alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = Color.white }
+                    normal = { textColor = ink }
                 }, GUILayout.Height(26f));
 
             if (hasSub)
@@ -628,7 +632,7 @@ namespace KawaiiStudio
                         alignment = TextAnchor.MiddleCenter,
                         wordWrap = true,
                         padding = new RectOffset(10, 10, 0, 0),
-                        normal = { textColor = new Color(1f, 1f, 1f, 0.9f) }
+                        normal = { textColor = Fade(ink, 0.9f) }
                     });
             GUILayout.Space(hasSub ? 8f : 9f);
             EditorGUILayout.EndVertical();
@@ -637,6 +641,16 @@ namespace KawaiiStudio
         }
 
         private static readonly Dictionary<string, GUIStyle> TintedButtons = new Dictionary<string, GUIStyle>();
+
+        /// <summary>
+        /// For a style made from one of Unity's own: on a screen scaled to 125 % and more Unity draws the large pictures that
+        /// style came with, grey ones, in place of the background it was given.
+        /// </summary>
+        public static void OwnPictures(GUIStyle style)
+        {
+            foreach (var state in new[] { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onHover, style.onActive, style.onFocused })
+                state.scaledBackgrounds = new Texture2D[0];
+        }
 
         private static GUIStyle TintedButton(Color fill, Color text, Color border)
         {
@@ -904,6 +918,7 @@ namespace KawaiiStudio
                 style.active.background = style.focused.background = style.normal.background;
                 style.hover.textColor = style.active.textColor = style.focused.textColor = active ? OnAccent : TextColor;
 
+                OwnPictures(style);
                 if (GUILayout.Button(labels[i], style)) selected = i;
             }
             EditorGUILayout.EndHorizontal();

@@ -89,6 +89,7 @@ namespace KawaiiStudio
         private bool showAllItems, showLog, changedOnly;
         private string search = "";
         private Vector2 scroll, logScroll;
+        private float cardWidth;
         private readonly StringBuilder log = new StringBuilder();
         private string resultMessage;
         private UnityEngine.Object lastCopy;
@@ -135,6 +136,7 @@ namespace KawaiiStudio
         {
             titleContent = new GUIContent("Prefab Optimizer");
             KawaiiStudioLocalization.Reload();
+            if (prefab == null) prefab = KawaiiStudioUtil.SceneAvatar();       // looked into when asked to: a big avatar takes a while
         }
 
         private static string T(string key) => KawaiiStudioLocalization.T(key);
@@ -198,17 +200,18 @@ namespace KawaiiStudio
                 EditorGUILayout.BeginHorizontal();
                 KawaiiStudioGUI.KeyValueRow(T("Selected"), prefab.name, KawaiiStudioGUI.SuccessColor);
                 GUILayout.FlexibleSpace();
-                if (KawaiiStudioGUI.SecondaryButton(T("Scan again"), GUILayout.Width(140f))) Scan();
+                if (scanned && KawaiiStudioGUI.SecondaryButton(T("Scan again"), GUILayout.MinWidth(140f), GUILayout.ExpandWidth(false))) Scan();
                 EditorGUILayout.EndHorizontal();
+                if (!scanned && KawaiiStudioGUI.PrimaryButton(T("Scan"))) Scan();
                 if (scanned)
                 {
                     EditorGUILayout.BeginHorizontal();
-                    Pill($"{rendererCount} renderer(s)", KawaiiStudioGUI.AccentCyan);
-                    Pill($"{materialCount} material(s)", KawaiiStudioGUI.AccentCyan);
-                    Pill($"{textures.Count} texture(s)", KawaiiStudioGUI.AccentPink);
-                    Pill($"{meshes.Count} mesh(es)", KawaiiStudioGUI.AccentPurple);
-                    Pill($"{clips.Count} sound(s)", KawaiiStudioGUI.AccentOrange);
-                    Pill(shapeSourcesFound ? $"{shapeSourceCount} animation source(s)" : "no animation source", shapeSourcesFound ? KawaiiStudioGUI.AccentGreen : KawaiiStudioGUI.WarningColor);
+                    Pill(TF("{0} renderer(s)", rendererCount), KawaiiStudioGUI.AccentCyan);
+                    Pill(TF("{0} material(s)", materialCount), KawaiiStudioGUI.AccentCyan);
+                    Pill(TF("{0} texture(s)", textures.Count), KawaiiStudioGUI.AccentPink);
+                    Pill(TF("{0} mesh(es)", meshes.Count), KawaiiStudioGUI.AccentPurple);
+                    Pill(TF("{0} sound(s)", clips.Count), KawaiiStudioGUI.AccentOrange);
+                    Pill(shapeSourcesFound ? TF("{0} animation source(s)", shapeSourceCount) : T("no animation source"), shapeSourcesFound ? KawaiiStudioGUI.AccentGreen : KawaiiStudioGUI.WarningColor);
                     GUILayout.FlexibleSpace();
                     EditorGUILayout.EndHorizontal();
                 }
@@ -285,7 +288,7 @@ namespace KawaiiStudio
                 GUILayout.FlexibleSpace();
                 EditorGUILayout.EndHorizontal();
                 if (reasons.Count > 0)
-                    Sub(string.Join("  ·  ", reasons.Take(4)) + (reasons.Count > 4 ? "  ·  …" : ""));
+                    Sub(string.Join("  ·  ", reasons.Take(4).Select(T)) + (reasons.Count > 4 ? "  ·  …" : ""));
                 Sub(TF("{0} texture(s), {1} sound(s), {2} mesh(es) change; {3} unused blendshape(s) go. Everything else stays byte for byte.",
                     t.TexChanged, t.ClipChanged, t.MeshChanged, t.ShapesRemoved));
             });
@@ -391,9 +394,16 @@ namespace KawaiiStudio
         private void PresetCard(Preset p, Preset? current, string title, string subtitle, Color accent, string l1, string l2, string l3)
         {
             bool selected = current.HasValue && current.Value == p;
-            Rect r = GUILayoutUtility.GetRect(100f, 122f, GUILayout.ExpandWidth(true));
+            var ss = new GUIStyle(EditorStyles.miniBoldLabel) { wordWrap = true, normal = { textColor = accent } };
+            var ls = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { normal = { textColor = KawaiiStudioGUI.SubTextColor } };
+            // the text is longer in some languages: the card is as high as it needs, and the three stay level
+            float inside = (cardWidth > 1f ? cardWidth : (position.width - 90f) / 3f) - 24f;
+            float High(GUIStyle st, string text) => Mathf.Ceil(st.CalcHeight(new GUIContent(text), inside));
+            float hs = High(ss, subtitle), h1 = High(ls, l1), h2 = High(ls, l2), h3 = High(ls, l3);
+            Rect r = GUILayoutUtility.GetRect(100f, Mathf.Max(122f, 26f + hs + 4f + h1 + 2f + h2 + 2f + h3 + 8f), GUILayout.ExpandWidth(true), GUILayout.ExpandHeight(true));
             if (Event.current.type == EventType.Repaint)
             {
+                if (Mathf.Abs(r.width - cardWidth) > 1f) { cardWidth = r.width; Repaint(); }
                 EditorGUI.DrawRect(r, selected ? KawaiiStudioGUI.Fade(accent, 0.14f) : KawaiiStudioGUI.BoxBackground);
                 Color border = selected ? accent : KawaiiStudioGUI.BorderColor;
                 EditorGUI.DrawRect(new Rect(r.x, r.y, r.width, 1), border);
@@ -404,12 +414,9 @@ namespace KawaiiStudio
             }
             var tt = new GUIStyle(KawaiiStudioGUI.H3) { normal = { textColor = selected ? accent : KawaiiStudioGUI.TextColor } };
             GUI.Label(new Rect(r.x + 12, r.y + 8, r.width - 24, 18), title + (selected ? "   ✓" : ""), tt);
-            var ss = new GUIStyle(EditorStyles.miniBoldLabel) { normal = { textColor = accent } };
-            GUI.Label(new Rect(r.x + 12, r.y + 26, r.width - 24, 14), subtitle, ss);
-            var ls = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { normal = { textColor = KawaiiStudioGUI.SubTextColor } };
-            GUI.Label(new Rect(r.x + 12, r.y + 42, r.width - 24, 29), l1, ls);
-            GUI.Label(new Rect(r.x + 12, r.y + 71, r.width - 24, 17), l2, ls);
-            GUI.Label(new Rect(r.x + 12, r.y + 89, r.width - 24, 29), l3, ls);
+            float y = r.y + 26f;
+            void Line(string text, GUIStyle st, float h, float gap) { GUI.Label(new Rect(r.x + 12, y, r.width - 24, h), text, st); y += h + gap; }
+            Line(subtitle, ss, hs, 4f); Line(l1, ls, h1, 2f); Line(l2, ls, h2, 2f); Line(l3, ls, h3, 0f);
             EditorGUIUtility.AddCursorRect(r, MouseCursor.Link);
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { ApplyPreset(p); GUI.changed = true; }
         }
@@ -547,9 +554,9 @@ namespace KawaiiStudio
                 EditorGUILayout.BeginHorizontal();
                 search = EditorGUILayout.TextField(search, EditorStyles.toolbarSearchField, GUILayout.MinWidth(160f), GUILayout.MaxWidth(320f));
                 GUILayout.Space(6f);
-                changedOnly = GUILayout.Toggle(changedOnly, T("Changed only"), EditorStyles.miniButton, GUILayout.Width(100f));
+                changedOnly = GUILayout.Toggle(changedOnly, T("Changed only"), EditorStyles.miniButton, GUILayout.MinWidth(100f), GUILayout.ExpandWidth(false));
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button(T("All on Auto"), EditorStyles.miniButton, GUILayout.Width(110f)))
+                if (GUILayout.Button(T("All on Auto"), EditorStyles.miniButton, GUILayout.MinWidth(110f), GUILayout.ExpandWidth(false)))
                 {
                     foreach (var x in textures) x.Step = -1;
                     foreach (var x in meshes) x.Step = -1;
@@ -574,7 +581,7 @@ namespace KawaiiStudio
                         if (p != null && p.MaxSize < x.CurMax) detail += $" → {p.MaxSize}";
                         detail += $" · {(x.Tex != null ? x.Tex.format.ToString() : "?")}{(x.Crunched ? " · crunch" : p != null && p.Crunch > 0 ? $" · crunch {p.Crunch}" : "")}";
                         if (p != null && p.Compress) detail += " · " + T("will be compressed");
-                        x.Step = ItemRow(x.Tex, x.Tex != null ? x.Tex.name : x.Path, detail, RoleLabel(x), RoleColor(x.Role), e.Key, e.Value, x.Why, x.Step, TexOverrideLabels,
+                        x.Step = ItemRow(x.Tex, x.Tex != null ? x.Tex.name : x.Path, detail, RoleLabel(x), RoleColor(x.Role), e.Key, e.Value, x.Why, x.Step, TexOverrideLabels.Select(T).ToArray(),
                             T("Auto") + " · " + AutoCapLabel(x));
                     }
                     count = list.Count;
@@ -587,7 +594,7 @@ namespace KawaiiStudio
                     {
                         int after = EstimateTriangles(x);
                         string detail = TF("{0} triangles", x.Tris.ToString("N0")) + (after < x.Tris ? " → ≈ " + after.ToString("N0") : "")
-                                        + $" · {x.Verts:N0} vertices" + (x.ShapeCount > 0 ? $" · {x.ShapeCount} blendshapes" : "")
+                                        + " · " + TF("{0} vertices", x.Verts.ToString("N0")) + (x.ShapeCount > 0 ? $" · {x.ShapeCount} blendshapes" : "")
                                         + (removeShapes && x.Unused.Count > 0 && x.Why == null ? " · " + TF("{0} unused removed", x.Unused.Count) : "");
                         x.Step = ItemRow(x.Mesh, x.Mesh != null ? x.Mesh.name : x.Path, detail, x.Locked > 0 ? TF("{0} % locked by blendshapes", x.Verts > 0 ? x.Locked * 100 / x.Verts : 0) : null, KawaiiStudioGUI.AccentPurple,
                             x.Tris, after, x.Why, x.Step, MeshLabels, T("Auto") + " · " + MeshLabels[Mathf.Clamp(meshStep, 0, 3)], count: true);
@@ -608,7 +615,7 @@ namespace KawaiiStudio
                     count = list.Count;
                 }
                 if (count == 0) Sub(changedOnly || q.Length > 0 ? T("Nothing matches.") : T("Nothing of this kind on this avatar."));
-                if (!showAllItems && count > Shown && GUILayout.Button(TF("Show all {0}", count), EditorStyles.miniButton, GUILayout.Width(140f))) showAllItems = true;
+                if (!showAllItems && count > Shown && GUILayout.Button(TF("Show all {0}", count), EditorStyles.miniButton, GUILayout.MinWidth(140f), GUILayout.ExpandWidth(false))) showAllItems = true;
             });
         }
 
@@ -686,8 +693,8 @@ namespace KawaiiStudio
             EditorGUILayout.BeginHorizontal();
             GUILayout.FlexibleSpace();
             if (KawaiiStudioGUI.PrimaryButton(T("OPTIMIZE"), GUILayout.Width(260f), GUILayout.Height(36f))) Optimize();
-            if (File.Exists(BackupPath()) && KawaiiStudioGUI.SecondaryButton(T("Restore settings"), GUILayout.Width(160f), GUILayout.Height(36f))) RestoreSettings();
-            if (lastCopy != null && KawaiiStudioGUI.SecondaryButton(T("Select the copy"), GUILayout.Width(160f), GUILayout.Height(36f)))
+            if (File.Exists(BackupPath()) && KawaiiStudioGUI.SecondaryButton(T("Restore settings"), GUILayout.MinWidth(160f), GUILayout.ExpandWidth(false), GUILayout.Height(36f))) RestoreSettings();
+            if (lastCopy != null && KawaiiStudioGUI.SecondaryButton(T("Select the copy"), GUILayout.MinWidth(160f), GUILayout.ExpandWidth(false), GUILayout.Height(36f)))
             {
                 Selection.activeObject = lastCopy;
                 EditorGUIUtility.PingObject(lastCopy);
@@ -858,7 +865,7 @@ namespace KawaiiStudio
                     item.Interior = CountInterior(mesh, locked);
                 }
             }
-            catch (Exception e) { item.Why = "can't be read: " + e.Message; }
+            catch (Exception e) { item.Why = T("can't be read:") + " " + e.Message; }
             return item;
         }
 

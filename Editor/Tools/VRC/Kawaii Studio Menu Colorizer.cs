@@ -547,7 +547,7 @@ namespace KawaiiStudio
             public string Builtin;
         }
 
-        [MenuItem("Kawaii Studio/VRC/Menu Colorizer")]
+        [MenuItem("Kawaii Studio/VRC/Menu Colorizer", false, 25)]
         public static void ShowWindow() => Open(null);
 
         [MenuItem("Assets/Kawaii Studio/Colorize VRChat Menu", true)]

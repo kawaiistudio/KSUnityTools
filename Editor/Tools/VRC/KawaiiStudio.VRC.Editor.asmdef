@@ -33,6 +33,11 @@
       "define": "KS_HAS_HEAD_CHOP"
     },
     {
+      "name": "com.vrchat.base",
+      "expression": "3.10.6",
+      "define": "KS_HAS_MATERIAL_CONTACTS"
+    },
+    {
       "name": "com.vrchat.worlds",
       "expression": "0.0.1",
       "define": "KS_WORLDS_SDK"

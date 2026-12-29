@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEditor;
+using static KawaiiStudio.KawaiiStudioLocalization;
 
 namespace KawaiiStudio.Shaders.Editor
 {
@@ -30,68 +31,69 @@ namespace KawaiiStudio.Shaders.Editor
 
     private void DrawPanel(MaterialEditor materialEditor, MaterialProperty[] properties)
     {
+        ShaderHeadings.Translate(materialEditor, properties);
         // Draw banner header
         KawaiiStudioInspector.Banner("BLOOD KILLER");
         
         EditorGUILayout.Space(10);
         
         // Draw sections with custom styling
-        DrawSection("BLOOD APPEARANCE", ref showBloodAppearance, bloodRed, () => {
-            DrawProperty(materialEditor, properties, "_BloodColor", "Main Blood Color");
-            DrawProperty(materialEditor, properties, "_DeepBloodColor", "Deep/Shadow Color");
+        DrawSection(T("BLOOD APPEARANCE"), ref showBloodAppearance, bloodRed, () => {
+            DrawProperty(materialEditor, properties, "_BloodColor", T("Main Blood Color"));
+            DrawProperty(materialEditor, properties, "_DeepBloodColor", T("Deep/Shadow Color"));
         });
         
-        DrawSection("EMISSION & GLOW", ref showEmission, KawaiiStudioGUI.AccentOrange, () => {
-            DrawProperty(materialEditor, properties, "_EmissionPower", "Glow Intensity");
-            DrawProperty(materialEditor, properties, "_EmissionThreshold", "Glow Threshold");
+        DrawSection(T("EMISSION & GLOW"), ref showEmission, KawaiiStudioGUI.AccentOrange, () => {
+            DrawProperty(materialEditor, properties, "_EmissionPower", T("Glow Intensity"));
+            DrawProperty(materialEditor, properties, "_EmissionThreshold", T("Glow Threshold"));
         });
         
-        DrawSection("ROTATION & FLOW", ref showRotationFlow, KawaiiStudioGUI.AccentBlue, () => {
-            DrawProperty(materialEditor, properties, "_RotationSpeed", "Rotation Speed");
-            DrawProperty(materialEditor, properties, "_FlowSpeed", "Flow Speed");
-            DrawProperty(materialEditor, properties, "_FlowScale", "Flow Scale");
-            DrawProperty(materialEditor, properties, "_Viscosity", "Viscosity");
+        DrawSection(T("ROTATION & FLOW"), ref showRotationFlow, KawaiiStudioGUI.AccentBlue, () => {
+            DrawProperty(materialEditor, properties, "_RotationSpeed", T("Rotation Speed"));
+            DrawProperty(materialEditor, properties, "_FlowSpeed", T("Flow Speed"));
+            DrawProperty(materialEditor, properties, "_FlowScale", T("Flow Scale"));
+            DrawProperty(materialEditor, properties, "_Viscosity", T("Viscosity"));
         });
         
-        DrawSection("PHYSICAL MOVEMENT", ref showPhysicalMovement, KawaiiStudioGUI.AccentCyan, () => {
-            DrawProperty(materialEditor, properties, "_WobbleAmount", "Wobble Amount");
-            DrawProperty(materialEditor, properties, "_WobbleSpeed", "Wobble Speed");
-            DrawProperty(materialEditor, properties, "_WobbleScale", "Wobble Scale");
+        DrawSection(T("PHYSICAL MOVEMENT"), ref showPhysicalMovement, KawaiiStudioGUI.AccentCyan, () => {
+            DrawProperty(materialEditor, properties, "_WobbleAmount", T("Wobble Amount"));
+            DrawProperty(materialEditor, properties, "_WobbleSpeed", T("Wobble Speed"));
+            DrawProperty(materialEditor, properties, "_WobbleScale", T("Wobble Scale"));
         });
         
-        DrawSection("DISTORTION", ref showDistortion, KawaiiStudioGUI.AccentPurple, () => {
-            DrawProperty(materialEditor, properties, "_Distortion", "Distortion Strength");
-            DrawProperty(materialEditor, properties, "_DistortionDetail", "Distortion Detail");
-            DrawProperty(materialEditor, properties, "_ChromaticAberr", "Chromatic Aberration");
+        DrawSection(T("DISTORTION"), ref showDistortion, KawaiiStudioGUI.AccentPurple, () => {
+            DrawProperty(materialEditor, properties, "_Distortion", T("Distortion Strength"));
+            DrawProperty(materialEditor, properties, "_DistortionDetail", T("Distortion Detail"));
+            DrawProperty(materialEditor, properties, "_ChromaticAberr", T("Chromatic Aberration"));
         });
         
-        DrawSection("DOPPELGANGER NOISE", ref showDoppelganger, KawaiiStudioGUI.AccentPink, () => {
-            DrawProperty(materialEditor, properties, "_DoppelPower", "Noise Power");
-            DrawProperty(materialEditor, properties, "_DoppelScale", "Noise Scale");
-            DrawProperty(materialEditor, properties, "_DoppelSpeed", "Noise Speed");
+        DrawSection(T("DOPPELGANGER NOISE"), ref showDoppelganger, KawaiiStudioGUI.AccentPink, () => {
+            DrawProperty(materialEditor, properties, "_DoppelPower", T("Noise Power"));
+            DrawProperty(materialEditor, properties, "_DoppelScale", T("Noise Scale"));
+            DrawProperty(materialEditor, properties, "_DoppelSpeed", T("Noise Speed"));
         });
         
-        DrawSection("MICRO WAVES", ref showMicroWaves, KawaiiStudioGUI.AccentCyan, () => {
-            DrawProperty(materialEditor, properties, "_MicroWaveScale", "Wave Scale");
-            DrawProperty(materialEditor, properties, "_MicroWaveSpeed", "Wave Speed");
-            DrawProperty(materialEditor, properties, "_MicroWaveStrength", "Wave Strength");
-            DrawProperty(materialEditor, properties, "_MicroDistortion", "Wave Distortion");
+        DrawSection(T("MICRO WAVES"), ref showMicroWaves, KawaiiStudioGUI.AccentCyan, () => {
+            DrawProperty(materialEditor, properties, "_MicroWaveScale", T("Wave Scale"));
+            DrawProperty(materialEditor, properties, "_MicroWaveSpeed", T("Wave Speed"));
+            DrawProperty(materialEditor, properties, "_MicroWaveStrength", T("Wave Strength"));
+            DrawProperty(materialEditor, properties, "_MicroDistortion", T("Wave Distortion"));
         });
         
-        DrawSection("SURFACE FINISH", ref showSurfaceFinish, KawaiiStudioGUI.AccentOrange, () => {
-            DrawProperty(materialEditor, properties, "_Transparency", "Transparency");
-            DrawProperty(materialEditor, properties, "_Shininess", "Shininess");
+        DrawSection(T("SURFACE FINISH"), ref showSurfaceFinish, KawaiiStudioGUI.AccentOrange, () => {
+            DrawProperty(materialEditor, properties, "_Transparency", T("Transparency"));
+            DrawProperty(materialEditor, properties, "_Shininess", T("Shininess"));
         });
         
-        DrawSection("EDGE OPACITY", ref showEdgeOpacity, KawaiiStudioGUI.AccentPink, () => {
-            DrawProperty(materialEditor, properties, "_EdgeOpacity", "Edge Opacity");
-            DrawProperty(materialEditor, properties, "_EdgePower", "Edge Sharpness");
+        DrawSection(T("EDGE OPACITY"), ref showEdgeOpacity, KawaiiStudioGUI.AccentPink, () => {
+            DrawProperty(materialEditor, properties, "_EdgeOpacity", T("Edge Opacity"));
+            DrawProperty(materialEditor, properties, "_EdgePower", T("Edge Sharpness"));
         });
         
-        DrawSection("RENDERING QUALITY", ref showRenderingQuality, KawaiiStudioGUI.AccentPurple, () => {
-            DrawProperty(materialEditor, properties, "_EnableDetail", "Enable Details");
-            DrawProperty(materialEditor, properties, "_DetailDistance", "Detail Distance");
-            DrawProperty(materialEditor, properties, "_DetailComplexity", "Detail Complexity");
+        DrawSection(T("RENDERING QUALITY"), ref showRenderingQuality, KawaiiStudioGUI.AccentPurple, () => {
+            DrawProperty(materialEditor, properties, "_EnableDetail", T("Enable Details"));
+            DrawProperty(materialEditor, properties, "_DetailDistance", T("Detail Distance"));
+            DrawProperty(materialEditor, properties, "_DetailComplexity", T("Detail Complexity"));
         });
         
         KawaiiStudioInspector.Footer();
