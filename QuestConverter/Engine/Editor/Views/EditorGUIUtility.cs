@@ -510,7 +510,7 @@ namespace KawaiiStudio.QuestConverter.Views
         internal static void HorizontalDivider(float lineHeight)
         {
             EditorGUILayout.Space();
-            GUILayout.Box(string.Empty, GUILayout.ExpandWidth(true), GUILayout.Height(lineHeight));
+            KawaiiStudioGUI.Separator();
             EditorGUILayout.Space();
         }
 

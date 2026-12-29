@@ -45,13 +45,8 @@ namespace KawaiiStudio
         private string currentLanguage = "en";
         
         // UI Styles
-        private GUIStyle headerStyle;
-        private GUIStyle buttonStyle;
         private GUIStyle consoleStyle;
         private GUIStyle statusStyle;
-        private Texture2D purpleTexture;
-        private Texture2D redTexture;
-        private Texture2D blackTexture;
         private bool stylesInitialized = false;
 
         private const string PREFS_BLENDER_PATH = "KawaiiStudio_BlenderPath";
@@ -156,35 +151,10 @@ namespace KawaiiStudio
         {
             if (stylesInitialized) return;
 
-            // Créer les textures de couleur
-            purpleTexture = MakeTex(2, 2, new Color(0.486f, 0.227f, 0.929f, 1f));
-            redTexture = MakeTex(2, 2, new Color(1f, 0.278f, 0.341f, 1f));
-            blackTexture = MakeTex(2, 2, new Color(0.039f, 0.039f, 0.059f, 1f));
-
-            // Header Style
-            headerStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 20,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
-            };
-
-            // Button Style
-            buttonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 14,
-                fontStyle = FontStyle.Bold,
-                normal = { background = redTexture, textColor = Color.white },
-                hover = { background = MakeTex(2, 2, new Color(1f, 0.42f, 0.506f, 1f)), textColor = Color.white },
-                active = { background = redTexture, textColor = Color.white },
-                padding = new RectOffset(20, 20, 10, 10),
-                fixedHeight = 50
-            };
-
             // Console Style
-            consoleStyle = new GUIStyle(EditorStyles.textArea)
+            consoleStyle = new GUIStyle(EditorStyles.wordWrappedLabel)
             {
-                normal = { background = blackTexture, textColor = new Color(0f, 1f, 0.255f, 1f) },
+                normal = { background = null, textColor = KawaiiStudioGUI.SubTextColor },
                 fontSize = 11,
                 fontStyle = FontStyle.Normal,
                 wordWrap = true,
@@ -196,25 +166,24 @@ namespace KawaiiStudio
             {
                 fontSize = 12,
                 alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
+                normal = { textColor = KawaiiStudioGUI.SuccessColor }
             };
 
             stylesInitialized = true;
         }
 
-        // Shared cached implementation. The local copy allocated a brand new Texture2D
-        // on every style rebuild, without HideAndDontSave and without ever destroying
-        // it, so Unity reported leaked textures on each assembly reload.
-        private Texture2D MakeTex(int width, int height, Color col) => KawaiiStudioUtil.MakeTex(width, height, col);
-
         private void OnGUI()
+        {
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
         {
             InitializeStyles();
 
             // Visual shell only. Each Draw*Section below is the original field binding and
             // logic call (browse, auto-detect, convert), just re-housed in the shared
             // design system. The Blender conversion pipeline is untouched.
-            KawaiiStudioGUI.DrawWindowBackground(position);
 
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
 
@@ -243,37 +212,17 @@ namespace KawaiiStudio
             GUILayout.EndScrollView();
         }
 
-        private void DrawHeader()
-        {
-            GUILayout.Label("⚡ GLB → FBX CONVERTER ⚡", headerStyle);
-            
-            GUIStyle subtitleStyle = new GUIStyle(EditorStyles.label)
-            {
-                fontSize = 11,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.278f, 0.341f, 1f) }
-            };
-            GUILayout.Label("Material Processing & Auto-Setup", subtitleStyle);
-            
-            // Separator
-            EditorGUI.DrawRect(GUILayoutUtility.GetRect(position.width - 40, 2), new Color(0.486f, 0.227f, 0.929f, 1f));
-        }
-
         private void DrawBlenderPathSection()
         {
             GUILayout.BeginHorizontal();
             
             GUIStyle labelStyle = new GUIStyle(EditorStyles.boldLabel)
             {
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
+                normal = { textColor = KawaiiStudioGUI.TextColor }
             };
             GUILayout.Label(T("blender_path"), labelStyle, GUILayout.Width(100));
             
-            GUIStyle textFieldStyle = new GUIStyle(EditorStyles.textField)
-            {
-                normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
-            };
-            blenderPath = EditorGUILayout.TextField(blenderPath, textFieldStyle);
+            blenderPath = EditorGUILayout.TextField(blenderPath);
             
             if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
             {
@@ -312,15 +261,11 @@ namespace KawaiiStudio
             
             GUIStyle labelStyle = new GUIStyle(EditorStyles.boldLabel)
             {
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
+                normal = { textColor = KawaiiStudioGUI.TextColor }
             };
             GUILayout.Label(T("glb_file"), labelStyle, GUILayout.Width(100));
             
-            GUIStyle textFieldStyle = new GUIStyle(EditorStyles.textField)
-            {
-                normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
-            };
-            glbFilePath = EditorGUILayout.TextField(glbFilePath, textFieldStyle);
+            glbFilePath = EditorGUILayout.TextField(glbFilePath);
             
             if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
             {
@@ -341,15 +286,11 @@ namespace KawaiiStudio
             
             GUIStyle labelStyle = new GUIStyle(EditorStyles.boldLabel)
             {
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
+                normal = { textColor = KawaiiStudioGUI.TextColor }
             };
             GUILayout.Label(T("output_folder"), labelStyle, GUILayout.Width(100));
             
-            GUIStyle textFieldStyle = new GUIStyle(EditorStyles.textField)
-            {
-                normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
-            };
-            outputFolder = EditorGUILayout.TextField(outputFolder, textFieldStyle);
+            outputFolder = EditorGUILayout.TextField(outputFolder);
             
             if (GUILayout.Button(T("browse"), GUILayout.Width(80)))
             {
@@ -371,7 +312,7 @@ namespace KawaiiStudio
 
             using (new EditorGUI.DisabledGroupScope(!canConvert))
             {
-                if (KawaiiStudioGUI.ActionButton($"🚀 {T("convert_glb")}", KawaiiStudioGUI.AccentGreen))
+                if (KawaiiStudioGUI.PrimaryButton(T("convert_glb"), GUILayout.Height(40)))
                 {
                     StartConversion();
                 }
@@ -380,10 +321,8 @@ namespace KawaiiStudio
 
         private void DrawStatus()
         {
-            string statusText = isConverting ? $"⚡ {T("converting")}" : $"● {T("ready")}";
-            statusStyle.normal.textColor = isConverting ? 
-                new Color(1f, 0.278f, 0.341f, 1f) : 
-                new Color(0f, 1f, 0.255f, 1f);
+            string statusText = isConverting ? T("converting") : T("ready");
+            statusStyle.normal.textColor = isConverting ? KawaiiStudioGUI.WarningColor : KawaiiStudioGUI.SuccessColor;
             
             GUILayout.Label(statusText, statusStyle);
         }
@@ -391,22 +330,11 @@ namespace KawaiiStudio
         private void DrawConsole()
         {
             // Header now comes from the enclosing coloured section; just the body here.
-            consoleScrollPosition = GUILayout.BeginScrollView(consoleScrollPosition, consoleStyle, GUILayout.Height(250));
+            KawaiiStudioGUI.BeginWell();
+            consoleScrollPosition = GUILayout.BeginScrollView(consoleScrollPosition, GUILayout.Height(230));
             GUILayout.Label(string.IsNullOrEmpty(consoleOutput) ? "No output yet." : consoleOutput, consoleStyle);
             GUILayout.EndScrollView();
-        }
-
-        private void DrawFooter()
-        {
-            GUIStyle footerStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 10,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.278f, 0.341f, 1f) }
-            };
-            
-            EditorGUI.DrawRect(GUILayoutUtility.GetRect(position.width - 40, 1), new Color(0.486f, 0.227f, 0.929f, 1f));
-            GUILayout.Label("★ Kawaii Studio ★", footerStyle);
+            KawaiiStudioGUI.EndWell();
         }
 
         private void AddLog(string message)

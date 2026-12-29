@@ -20,10 +20,6 @@ namespace KawaiiStudio.Shaders.Editor
     /// </summary>
     public class KawaiiStudioShaderGUI : ShaderGUI
     {
-        private const string GITHUB_URL = "https://github.com/kawaiistudio/KSUnityTools";
-        private const string DISCORD_URL = "https://discord.gg/xAeJrSAgqG";
-        private const string TELEGRAM_URL = "https://t.me/kawaiistudio";
-        private const string VRCHAT_URL = "https://vrchat.com/home/group/grp_7bf987ee-2f4a-4eae-b9b5-c060b97250ab";
 
         private sealed class Profile
         {
@@ -73,11 +69,7 @@ namespace KawaiiStudio.Shaders.Editor
 
         private static readonly Profile Fallback = new Profile { Title = "KAWAII STUDIO SHADER", Accent = new Color(0.66f, 0.33f, 0.97f) };
 
-        private static readonly Color DeepBlack = new Color(0.08f, 0.07f, 0.1f);
-        private static readonly Color SectionBg = new Color(0.18f, 0.18f, 0.18f);
         private static readonly Dictionary<string, bool> Foldouts = new Dictionary<string, bool>();
-
-        private static Texture2D _logo, _banner;
 
         private sealed class Section
         {
@@ -87,13 +79,16 @@ namespace KawaiiStudio.Shaders.Editor
 
         public override void OnGUI(MaterialEditor materialEditor, MaterialProperty[] properties)
         {
+            using (KawaiiStudioSkin.Panel()) DrawPanel(materialEditor, properties);
+        }
+
+        private void DrawPanel(MaterialEditor materialEditor, MaterialProperty[] properties)
+        {
             var material = materialEditor.target as Material;
             Shader shader = material != null ? material.shader : null;
             Profile profile = shader != null && Profiles.TryGetValue(shader.name, out var p) ? p : Fallback;
-            if (_logo == null) _logo = KawaiiStudio.KawaiiStudioBranding.Logo;
-            if (_banner == null) _banner = KawaiiStudio.KawaiiStudioBranding.Banner;
 
-            DrawBanner(profile);
+            KawaiiStudioInspector.Banner(profile.Title, profile.Subtitle);
             if (!string.IsNullOrEmpty(profile.Hint))
             {
                 EditorGUILayout.Space(6);
@@ -117,15 +112,14 @@ namespace KawaiiStudio.Shaders.Editor
             if (atlas != null && atlas.Count > 0) DrawAtlas(key, materialEditor, atlas, profile);
 
             EditorGUILayout.Space(10);
-            DrawSection(key + "/__render", "RENDERING", new Color(0.5f, 0.5f, 0.5f), () =>
+            DrawSection(key + "/__render", "RENDERING", KawaiiStudioGUI.AccentPurple, () =>
             {
                 materialEditor.RenderQueueField();
                 materialEditor.EnableInstancingField();
                 materialEditor.DoubleSidedGIField();
             }, defaultOpen: false);
 
-            EditorGUILayout.Space(15);
-            DrawFooter(profile);
+            KawaiiStudioInspector.Footer();
         }
 
         // ------------------------------------------------------------------ sections from the shader
@@ -234,130 +228,13 @@ namespace KawaiiStudio.Shaders.Editor
             }, defaultOpen: used > 0);
         }
 
-        private static void DrawBanner(Profile profile)
-        {
-            Rect bannerRect = GUILayoutUtility.GetRect(0, 120, GUILayout.ExpandWidth(true));
-            Color dark = Color.Lerp(profile.Accent, Color.black, 0.72f);
-            DrawGradientRect(bannerRect, DeepBlack, dark);
-            DrawBorder(bannerRect, profile.Accent, 3);
-            Rect innerRect = new Rect(bannerRect.x + 5, bannerRect.y + 5, bannerRect.width - 10, bannerRect.height - 10);
-            DrawBorder(innerRect, new Color(profile.Accent.r, profile.Accent.g, profile.Accent.b, 0.3f), 1);
-
-            if (_banner != null)
-            {
-                float aspect = (float)_banner.width / _banner.height;
-                float w = Mathf.Min(bannerRect.width - 20, 300);
-                Rect texRect = new Rect(bannerRect.x + (bannerRect.width - w) / 2, bannerRect.y + 10, w, Mathf.Min(w / aspect, bannerRect.height - 20));
-                GUI.DrawTexture(texRect, _banner, ScaleMode.ScaleToFit);
-            }
-            if (_logo != null)
-            {
-                const float logoSize = 60;
-                Rect logoRect = new Rect(bannerRect.x + 15, bannerRect.y + (bannerRect.height - logoSize) / 2, logoSize, logoSize);
-                GUI.color = new Color(0, 0, 0, 0.5f);
-                GUI.DrawTexture(new Rect(logoRect.x + 2, logoRect.y + 2, logoRect.width, logoRect.height), _logo);
-                GUI.color = Color.white;
-                GUI.DrawTexture(logoRect, _logo, ScaleMode.ScaleToFit);
-            }
-
-            var titleStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 22, alignment = TextAnchor.MiddleRight, normal = { textColor = Color.white }, padding = new RectOffset(0, 20, 0, 0),
-            };
-            GUI.Label(new Rect(bannerRect.x, bannerRect.y + 25, bannerRect.width, 30), profile.Title, titleStyle);
-            var subtitleStyle = new GUIStyle(EditorStyles.label)
-            {
-                fontSize = 11, alignment = TextAnchor.MiddleRight, normal = { textColor = Color.Lerp(profile.Accent, Color.white, 0.5f) }, padding = new RectOffset(0, 20, 0, 0),
-            };
-            GUI.Label(new Rect(bannerRect.x, bannerRect.y + 50, bannerRect.width, 20), profile.Subtitle, subtitleStyle);
-
-            Rect versionRect = new Rect(bannerRect.x + bannerRect.width - 70, bannerRect.y + bannerRect.height - 25, 60, 18);
-            EditorGUI.DrawRect(versionRect, new Color(profile.Accent.r, profile.Accent.g, profile.Accent.b, 0.8f));
-            GUI.Label(versionRect, "v" + KawaiiStudio.KawaiiStudioVersion.Current, new GUIStyle(EditorStyles.miniLabel)
-            {
-                alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white }, fontStyle = FontStyle.Bold,
-            });
-        }
-
         private static void DrawSection(string key, string title, Color accent, Action content, bool defaultOpen = true)
         {
             if (!Foldouts.TryGetValue(key, out bool open)) open = defaultOpen;
-            EditorGUILayout.Space(3);
-            Rect headerRect = GUILayoutUtility.GetRect(0, 28, GUILayout.ExpandWidth(true));
-            EditorGUI.DrawRect(headerRect, open ? new Color(accent.r * 0.3f, accent.g * 0.3f, accent.b * 0.3f) : SectionBg);
-            EditorGUI.DrawRect(new Rect(headerRect.x, headerRect.y, 4, headerRect.height), accent);
-            GUI.Label(new Rect(headerRect.x + 10, headerRect.y, 20, headerRect.height), open ? "▼" : "▶",
-                new GUIStyle(EditorStyles.label) { normal = { textColor = accent }, fontSize = 10, alignment = TextAnchor.MiddleLeft });
-            GUI.Label(headerRect, title, new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 12, alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white }, padding = new RectOffset(30, 0, 0, 0),
-            });
-            if (GUI.Button(headerRect, "", GUIStyle.none)) { open = !open; Foldouts[key] = open; }
-            EditorGUIUtility.AddCursorRect(headerRect, MouseCursor.Link);
-
-            if (!open) return;
-            Rect contentRect = EditorGUILayout.BeginVertical();
-            EditorGUI.DrawRect(new Rect(contentRect.x, contentRect.y, 2, contentRect.height), new Color(accent.r, accent.g, accent.b, 0.3f));
-            EditorGUILayout.Space(5);
-            EditorGUI.indentLevel++;
-            content();
-            EditorGUI.indentLevel--;
-            EditorGUILayout.Space(5);
-            EditorGUILayout.EndVertical();
+            bool was = open;
+            KawaiiStudioInspector.Section(title, ref open, accent, content);
+            if (open != was) Foldouts[key] = open;
         }
 
-        private static void DrawFooter(Profile profile)
-        {
-            Rect sep = GUILayoutUtility.GetRect(0, 2, GUILayout.ExpandWidth(true));
-            DrawGradientRect(sep, Color.Lerp(profile.Accent, Color.black, 0.6f), profile.Accent);
-            EditorGUILayout.Space(10);
-
-            EditorGUILayout.BeginHorizontal();
-            GUILayout.FlexibleSpace();
-            DrawSocialButton("Discord", DISCORD_URL, new Color(0.34f, 0.4f, 0.95f));
-            GUILayout.Space(5);
-            DrawSocialButton("Telegram", TELEGRAM_URL, new Color(0.16f, 0.63f, 0.89f));
-            GUILayout.Space(5);
-            DrawSocialButton("VRChat", VRCHAT_URL, new Color(0.07f, 0.71f, 0.65f));
-            GUILayout.Space(5);
-            DrawSocialButton("GitHub", GITHUB_URL, new Color(0.9f, 0.9f, 0.9f));
-            GUILayout.FlexibleSpace();
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.Space(10);
-            var credit = new GUIStyle(EditorStyles.centeredGreyMiniLabel) { fontSize = 10, normal = { textColor = new Color(0.6f, 0.6f, 0.6f) } };
-            EditorGUILayout.LabelField("Made with ❤️ by Kawaii Studio", credit);
-            EditorGUILayout.LabelField("Join our community!", credit);
-            EditorGUILayout.Space(5);
-        }
-
-        private static void DrawSocialButton(string label, string url, Color color)
-        {
-            var style = new GUIStyle(GUI.skin.button)
-            {
-                fixedHeight = 25, fixedWidth = 70, fontSize = 10, fontStyle = FontStyle.Bold,
-                normal = { textColor = Color.white }, hover = { textColor = Color.white },
-            };
-            Color old = GUI.backgroundColor;
-            GUI.backgroundColor = color;
-            if (GUILayout.Button(label, style)) Application.OpenURL(url);
-            GUI.backgroundColor = old;
-        }
-
-        private static void DrawGradientRect(Rect rect, Color left, Color right)
-        {
-            const int steps = 20;
-            float stepWidth = rect.width / steps;
-            for (int i = 0; i < steps; i++)
-                EditorGUI.DrawRect(new Rect(rect.x + i * stepWidth, rect.y, stepWidth + 1, rect.height), Color.Lerp(left, right, (float)i / steps));
-        }
-
-        private static void DrawBorder(Rect rect, Color color, int thickness)
-        {
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, thickness), color);
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y + rect.height - thickness, rect.width, thickness), color);
-            EditorGUI.DrawRect(new Rect(rect.x, rect.y, thickness, rect.height), color);
-            EditorGUI.DrawRect(new Rect(rect.x + rect.width - thickness, rect.y, thickness, rect.height), color);
-        }
     }
 }

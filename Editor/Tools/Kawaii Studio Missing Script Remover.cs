@@ -230,8 +230,12 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             KawaiiStudioGUI.Initialize();
-            KawaiiStudioGUI.DrawWindowBackground(position);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
 

@@ -26,7 +26,11 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
 
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
 
@@ -48,12 +52,10 @@ namespace KawaiiStudio
 
             KawaiiStudioGUI.DrawSection("SCAN", () =>
             {
-                GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("🔍 SCAN SELECTED OBJECT", KawaiiStudioGUI.ButtonStyle))
+                if (KawaiiStudioGUI.PrimaryButton("SCAN SELECTED OBJECT"))
                 {
                     Scan();
                 }
-                GUI.backgroundColor = Color.white;
 
                 if (lastScannedObject != null)
                 {

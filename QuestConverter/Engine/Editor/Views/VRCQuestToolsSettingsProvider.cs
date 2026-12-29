@@ -30,6 +30,7 @@ namespace KawaiiStudio.QuestConverter.Views
                 label = "Quest Converter",
                 guiHandler = (searchContext) =>
                 {
+                    using var ksLook = KawaiiStudioSkin.Panel();
                     var originalLabelWidth = UnityEditor.EditorGUIUtility.labelWidth;
                     try
                     {

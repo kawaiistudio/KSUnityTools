@@ -28,6 +28,7 @@ namespace KawaiiStudio.QuestConverter.Inspector
         /// <inheritdoc />
         public sealed override void OnInspectorGUI()
         {
+            using var ksLook = KawaiiStudioSkin.Panel();
             var i18n = VRCQuestToolsSettings.I18nResource;
 
             Views.EditorGUIUtility.LanguageSelector();

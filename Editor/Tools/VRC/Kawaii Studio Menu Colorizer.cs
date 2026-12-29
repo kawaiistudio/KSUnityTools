@@ -569,6 +569,18 @@ namespace KawaiiStudio
             window.Show();
         }
 
+        /// <summary>Opens on one button of an avatar's menu (<paramref name="path"/>: the pages from the main menu down to its own).</summary>
+        internal static void Open(VRCAvatarDescriptor avatar, IList<VRCExpressionsMenu> path, int control)
+        {
+            Open(null);
+            var window = GetWindow<KawaiiMenuColorizer>();
+            window._avatar = avatar;
+            window.Rebuild();
+            window._path.Clear();
+            window._path.AddRange(path);
+            window._selected = control;
+        }
+
         private static string L(string key, string english)
         {
             string value = KawaiiStudioLocalization.T(key);
@@ -663,7 +675,11 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             KawaiiStudioGUI.DrawBanner(
@@ -795,7 +811,7 @@ namespace KawaiiStudio
             DrawThemeSample();
             GUILayout.Space(KawaiiStudioGUI.Space2);
 
-            if (KawaiiStudioGUI.ActionButton("✨ " + L("mc_apply_all", "COLOUR MY WHOLE MENU"), KawaiiStudioGUI.AccentPink))
+            if (KawaiiStudioGUI.PrimaryButton(L("mc_apply_all", "COLOUR MY WHOLE MENU")))
                 Defer(ApplyThemeToAll);
             if (KawaiiStudioGUI.SecondaryButton(L("mc_clear_all", "Remove all colours")))
                 Defer(ClearAll);
@@ -855,7 +871,7 @@ namespace KawaiiStudio
             Rect r = GUILayoutUtility.GetRect(0f, 34f, GUILayout.ExpandWidth(true));
             if (Event.current.type != EventType.Repaint) return;
 
-            GUI.DrawTexture(r, KawaiiStudioGUI.GetRoundedTexture(CentreColor, Color.clear, KawaiiStudioGUI.RadiusMd, 0), ScaleMode.StretchToFill, true);
+            KawaiiStudioGUI.DrawRounded(r, CentreColor, Color.clear, KawaiiStudioGUI.RadiusMd, 0);
             float w = r.width / names.Count;
             for (int i = 0; i < names.Count; i++)
             {
@@ -1066,7 +1082,7 @@ namespace KawaiiStudio
             Rect preview = GUILayoutUtility.GetRect(0f, 18f + 22f * lines, GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint)
             {
-                GUI.DrawTexture(preview, KawaiiStudioGUI.GetRoundedTexture(RingColor, Color.clear, KawaiiStudioGUI.RadiusMd, 0), ScaleMode.StretchToFill, true);
+                KawaiiStudioGUI.DrawRounded(preview, RingColor, Color.clear, KawaiiStudioGUI.RadiusMd, 0);
                 GUI.Label(preview, KawaiiMenuRichText.ToImgui(control.name, 16), BigPreview);
             }
             GUILayout.Space(KawaiiStudioGUI.Space2);

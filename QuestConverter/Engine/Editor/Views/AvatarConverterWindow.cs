@@ -61,6 +61,7 @@ namespace KawaiiStudio.QuestConverter.Views
 
         private void OnGUI()
         {
+            using var ksLook = KawaiiStudioSkin.Page(this, titleContent.text);
             var i18n = VRCQuestToolsSettings.I18nResource;
 
             EditorGUI.BeginChangeCheck();

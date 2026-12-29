@@ -37,6 +37,7 @@ namespace KawaiiStudio.QuestConverter.Views
 
         private void OnGUI()
         {
+            using var ksLook = KawaiiStudioSkin.Page(this, titleContent.text);
             using (var scrollView = new EditorGUILayout.ScrollViewScope(scrollPosition))
             {
                 scrollPosition = scrollView.scrollPosition;

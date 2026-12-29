@@ -2,6 +2,34 @@
 
 All notable changes to KS Unity Tools are documented here.
 
+## [3.23.0]
+
+**Three new tools, created by WiLLi, developer at Kawaii Studio.** They are in the Studio Manager and in the right-click menu of
+the Hierarchy, in the seven languages.
+- **Radial Menu Builder** (`Kawaii Studio > VRC`, avatar projects). Your avatar's menu as the wheel of the game. Drag an object onto
+  it: its button, its parameter and its animator layer are made. Pages, icons, dials, sticks, the 256 bits counted as you go,
+  presets to take a whole menu to another avatar, and a test on the avatar in the scene without entering Play mode. It only
+  writes to the animator layers it made itself; a layer made by hand or by another tool is read, never changed. Every action is
+  one Ctrl+Z.
+- **Mesh Bone Extractor** (`Kawaii Studio > Universal Tools`). Takes hair, a piece of clothing or a prop out of an avatar as an object of its own, with only the
+  bones it really uses, its PhysBones, Dynamic Bones, colliders and constraints. In the scene or saved as a prefab, one object
+  or one per mesh. The original is never changed. What could not come along (a collider on another bone, a PhysBone that starts
+  higher up) is named in the result.
+- **Transform Mirror** (`Kawaii Studio > Universal Tools`). Copies the pose of one side of an avatar to the other, once or live, fingers included; and places the
+  mirrored copy of an earring, a glove or a weapon on the other side. The rotation is exact even when the left and right bones
+  do not point the same way, because it is worked out from the rest pose of the model.
+
+**One look for every tool.** Unity's own controls (fields, lists, checkboxes, sliders, buttons, scroll bars, foldouts, message
+boxes) now wear the dark violet of the Kawaii Studio app in every window, in the shader panels and in the PC to Quest Converter's
+windows and components. The colours are swapped only while one of our windows draws, so the rest of the editor keeps its own.
+- **The violet buttons were grey on a screen scaled above 100 %** (125 %, 150 %: most laptops and 4K screens). Unity keeps
+  sharper copies of its own images for such screens and preferred them to ours. Fixed in KS Unity Tools and Kawaii Studio Link.
+- Rounded boxes (messages, tiles, badges, section titles) keep their corners at every size: they were stretched.
+- NSFW Detector, GLB to FBX, Video Animator, Tail to PhysBones and the five shader panels drew their own colours, titles and
+  buttons; they now use the common ones. Their work is unchanged.
+- NSFW Detector and Video Animator no longer download pictures from the internet for their title.
+- The light theme of Unity keeps its light look, and the title of a window can be read there: it was black on the dark banner.
+
 ## [3.22.0]
 
 **Missing Script Remover: a missing script no longer stops an avatar upload.** The VRChat SDK saves the avatar as a prefab

@@ -32,7 +32,11 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
 
             EditorGUILayout.BeginScrollView(Vector2.zero);
 
@@ -55,9 +59,9 @@ namespace KawaiiStudio
             KawaiiStudioGUI.DrawSection("CONSTRAINTS", () =>
             {
                 EditorGUILayout.BeginHorizontal();
-                DrawColumn("\ud83d\udce1 SOURCE", sourceObj, ref sourceList, ref scrollLeft);
+                DrawColumn("SOURCE", sourceObj, ref sourceList, ref scrollLeft);
                 GUILayout.Space(5);
-                DrawColumn("\ud83d\udee0\ufe0f DESTINATION", destObj, ref destList, ref scrollRight);
+                DrawColumn("DESTINATION", destObj, ref destList, ref scrollRight);
                 EditorGUILayout.EndHorizontal();
             });
 
@@ -65,15 +69,13 @@ namespace KawaiiStudio
             {
                 autoRemove = KawaiiStudioGUI.DrawToggle("Clean Destination before copy", autoRemove);
                 GUILayout.Space(10);
-                GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                if (GUILayout.Button("\ud83d\udee0\ufe0f REPAIR (HIERARCHY SYNC)", KawaiiStudioGUI.ButtonStyle))
+                if (KawaiiStudioGUI.PrimaryButton("REPAIR (HIERARCHY SYNC)"))
                 {
                     if (sourceObj == null || destObj == null)
                         EditorUtility.DisplayDialog("Error", "Assign Source and Destination!", "OK");
                     else
                         ExecuteFullRepair();
                 }
-                GUI.backgroundColor = Color.white;
             });
 
             KawaiiStudioGUI.DrawFooter();
@@ -238,16 +240,14 @@ namespace KawaiiStudio
         EditorGUILayout.BeginVertical(KawaiiStudioGUI.BoxStyle, GUILayout.Width(position.width / 2 - 25), GUILayout.ExpandHeight(true));
         EditorGUILayout.BeginHorizontal();
         EditorGUILayout.LabelField(title, KawaiiStudioGUI.LabelStyle);
-        GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
         if (GUILayout.Button("Scan", GUILayout.Width(50))) list = Scan(obj);
-        GUI.backgroundColor = Color.white;
         EditorGUILayout.EndHorizontal();
 
         float progress = Mathf.Clamp01(list.Count / 100f);
         EditorGUI.ProgressBar(EditorGUILayout.GetControlRect(false, 15), progress, $"{list.Count} found");
         GUILayout.Space(5);
 
-        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.ExpandHeight(true));
+        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MinHeight(180f), GUILayout.ExpandHeight(true));
         if (list.Count == 0)
         {
             EditorGUILayout.LabelField("Empty...", KawaiiStudioGUI.InfoLabelStyle);
@@ -259,9 +259,10 @@ namespace KawaiiStudio
                 var c = list[i];
                 if (c == null) continue;
                 EditorGUILayout.BeginHorizontal(EditorStyles.helpBox);
-                string icon = c.GetType().Name.StartsWith("VRC") ? "\ud83d\udfe3" : "\ud83d\udfe2";
+                bool vrc = c.GetType().Name.StartsWith("VRC");
                 string shortName = c.gameObject.name.Length > 20 ? c.gameObject.name.Substring(0, 17) + "..." : c.gameObject.name;
-                if (GUILayout.Button($"{icon} {shortName}", EditorStyles.label))
+                KawaiiStudioGUI.Badge(vrc ? "VRC" : "Unity", vrc ? KawaiiStudioGUI.AccentPurple : KawaiiStudioGUI.AccentCyan);
+                if (GUILayout.Button(shortName, EditorStyles.label))
                 {
                     EditorGUIUtility.PingObject(c.gameObject);
                     Selection.activeGameObject = c.gameObject;

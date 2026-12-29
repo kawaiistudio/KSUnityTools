@@ -242,6 +242,9 @@ namespace KawaiiStudio
                 border = new RectOffset(RadiusMd, RadiusMd, RadiusMd, RadiusMd),
                 alignment = TextAnchor.MiddleCenter
             };
+            OwnImages(_button);
+            _button.clipping = TextClipping.Overflow;          // a word too long for a narrow button uses its margins
+            _button.overflow = new RectOffset(-2, -2, 0, 0);   // two buttons side by side do not touch
             _button.normal.background = GetRoundedTexture(AccentColor, Color.clear, RadiusMd, 0);
             _button.normal.textColor = OnAccent;
             _button.hover.background = GetRoundedTexture(Lighten(AccentColor, 0.10f), Color.clear, RadiusMd, 0);
@@ -299,18 +302,22 @@ namespace KawaiiStudio
         /// which is what ships now (the 13 MB banner PNG is no longer bundled).
         /// </summary>
         public static void DrawBanner(string title, string subtitle, string version, Texture2D logo = null, Texture2D bannerBg = null)
+            => DrawBanner(title, subtitle, version, logo, bannerBg, BannerHeight);
+
+        /// <summary>The same banner, lower: for a window whose own work needs the height.</summary>
+        public static void DrawBanner(string title, string subtitle, string version, Texture2D logo, Texture2D bannerBg, float height)
         {
             Initialize();
             GUILayout.Space(Space2);
 
-            Rect banner = GUILayoutUtility.GetRect(0, BannerHeight, GUILayout.ExpandWidth(true));
+            Rect banner = GUILayoutUtility.GetRect(0, height, GUILayout.ExpandWidth(true));
             banner.x += Space2;
             banner.width -= Space2 * 2f;
 
             if (Event.current != null && Event.current.type == EventType.Repaint)
             {
                 // Rounded card underneath, so the corners stay soft even behind the art.
-                GUI.DrawTexture(banner, GetRoundedTexture(BoxBackground, BorderColor, RadiusLg, 1), ScaleMode.StretchToFill, true);
+                DrawRounded(banner, BoxBackground, BorderColor, RadiusLg, 1);
 
                 if (bannerBg != null)
                 {
@@ -328,8 +335,8 @@ namespace KawaiiStudio
                     if (Pro)
                     {
                         // the living layer on the artwork too: a hairline and the travelling lights on the lower edge
-                        EditorGUI.DrawRect(new Rect(inner.x + RadiusLg, inner.yMax - 1f, inner.width - RadiusLg * 2f, 1f), Hex(0xA84DF5, 0.55f));
-                        KawaiiStudioEffects.DrawBannerEdge(inner, RadiusLg);
+                        EditorGUI.DrawRect(new Rect(inner.x, inner.yMax - 1f, inner.width, 1f), Hex(0xA84DF5, 0.55f));
+                        KawaiiStudioEffects.DrawBannerEdge(inner, 0f);
                     }
                 }
                 else
@@ -352,12 +359,12 @@ namespace KawaiiStudio
                 EditorGUI.DrawRect(new Rect(banner.x, banner.y + RadiusLg, Pro ? 4f : 3f, banner.height - RadiusLg * 2f), AccentColor);
             }
 
-            const float LogoSize = 76f;
+            float logoSize = Mathf.Min(76f, height - 20f);
             float textX = banner.x + Space5;
 
             if (logo != null)
             {
-                Rect logoRect = new Rect(banner.x + Space5, banner.y + (BannerHeight - LogoSize) * 0.5f, LogoSize, LogoSize);
+                Rect logoRect = new Rect(banner.x + Space5, banner.y + (height - logoSize) * 0.5f, logoSize, logoSize);
                 KawaiiStudioEffects.DrawLogoGlow(logoRect);
                 GUI.DrawTexture(logoRect, logo, ScaleMode.ScaleToFit);
                 textX = logoRect.xMax + Space4;
@@ -367,10 +374,14 @@ namespace KawaiiStudio
 
             // Vertically centre the title + subtitle block within the taller banner.
             float blockH = string.IsNullOrEmpty(subtitle) ? 30f : 54f;
-            float blockY = banner.y + (BannerHeight - blockH) * 0.5f;
-            GUI.Label(new Rect(textX, blockY, textW, 30f), title ?? string.Empty, H1);
+            float blockY = banner.y + (height - blockH) * 0.5f;
+            // the artwork is dark in both themes: light words on it, even with Unity's light theme
+            bool onArt = bannerBg != null && !Pro;
+            GUIStyle titleStyle = onArt ? new GUIStyle(H1) { normal = { textColor = Color.white } } : H1;
+            GUIStyle subtitleStyle = onArt ? new GUIStyle(SubTitleStyle) { normal = { textColor = new Color(1f, 1f, 1f, 0.80f) } } : SubTitleStyle;
+            BannerText(new Rect(textX, blockY, textW, 30f), title ?? string.Empty, titleStyle, bannerBg != null);
             if (!string.IsNullOrEmpty(subtitle))
-                GUI.Label(new Rect(textX, blockY + 30f, textW, 20f), subtitle, SubTitleStyle);
+                BannerText(new Rect(textX, blockY + 30f, textW, 20f), subtitle, subtitleStyle, bannerBg != null);
 
             if (!string.IsNullOrEmpty(version))
             {
@@ -412,9 +423,7 @@ namespace KawaiiStudio
                 if (Event.current != null && Event.current.type == EventType.Repaint)
                 {
                     // Tinted header fill + a solid accent rail down the leading edge.
-                    GUI.DrawTexture(header,
-                        GetRoundedTexture(Fade(accent, Pro ? 0.20f : 0.13f), Color.clear, RadiusSm, 0),
-                        ScaleMode.StretchToFill, true);
+                    DrawRounded(header, Fade(accent, Pro ? 0.20f : 0.13f), Color.clear, RadiusSm, 0);
                     EditorGUI.DrawRect(new Rect(header.x, header.y + 3f, 4f, header.height - 6f), accent);
                 }
 
@@ -499,10 +508,11 @@ namespace KawaiiStudio
             var style = new GUIStyle(EditorStyles.label)
             {
                 normal = { textColor = value ? TextColor : SubTextColor },
-                fontSize = 11
+                fontSize = 11,
+                alignment = TextAnchor.MiddleLeft
             };
 
-            Rect labelRect = GUILayoutUtility.GetRect(new GUIContent(label), style);
+            Rect labelRect = GUILayoutUtility.GetRect(new GUIContent(label), style, GUILayout.Height(18f));
             GUI.Label(labelRect, label, style);
             EditorGUIUtility.AddCursorRect(labelRect, MouseCursor.Link);
             if (Event.current != null && Event.current.type == EventType.MouseDown &&
@@ -598,30 +608,30 @@ namespace KawaiiStudio
             bool hasSub = !string.IsNullOrEmpty(subtitle);
 
             Rect r = EditorGUILayout.BeginVertical();
-            GUILayout.Space(hasSub ? 60f : 44f);
-            EditorGUILayout.EndVertical();
-
             if (Event.current != null && Event.current.type == EventType.Repaint)
-                GUI.DrawTexture(r,
-                    GetRoundedTexture(accent, Fade(Lighten(accent, 0.25f), 0.55f), RadiusMd, 2),
-                    ScaleMode.StretchToFill, true);
+                DrawRounded(r, accent, Fade(Lighten(accent, 0.25f), 0.55f), RadiusMd, 2);
 
-            GUI.Label(new Rect(r.x, r.y + (hasSub ? 12f : 10f), r.width, 26f), title,
+            GUILayout.Space(hasSub ? 10f : 9f);
+            GUILayout.Label(title,
                 new GUIStyle(EditorStyles.boldLabel)
                 {
                     fontSize = 17,
                     alignment = TextAnchor.MiddleCenter,
                     normal = { textColor = Color.white }
-                });
+                }, GUILayout.Height(26f));
 
             if (hasSub)
-                GUI.Label(new Rect(r.x, r.y + 38f, r.width, 18f), subtitle,
+                GUILayout.Label(subtitle,
                     new GUIStyle(EditorStyles.label)
                     {
                         fontSize = 11,
                         alignment = TextAnchor.MiddleCenter,
+                        wordWrap = true,
+                        padding = new RectOffset(10, 10, 0, 0),
                         normal = { textColor = new Color(1f, 1f, 1f, 0.9f) }
                     });
+            GUILayout.Space(hasSub ? 8f : 9f);
+            EditorGUILayout.EndVertical();
 
             GUILayout.Space(Space2);
         }
@@ -669,7 +679,7 @@ namespace KawaiiStudio
         {
             Initialize();
             if (Event.current != null && Event.current.type == EventType.Repaint)
-                GUI.DrawTexture(rect, GetRoundedTexture(Fade(color, 0.20f), Fade(color, 0.55f), 6, 1), ScaleMode.StretchToFill, true);
+                DrawRounded(rect, Fade(color, 0.20f), Fade(color, 0.55f), 6, 1);
 
             GUI.Label(rect, text, new GUIStyle(PillStyle) { normal = { textColor = color } });
         }
@@ -707,6 +717,21 @@ namespace KawaiiStudio
             }
         }
 
+        /// <summary>Words over the artwork: a dark outline keeps them readable without dimming the picture.</summary>
+        private static void BannerText(Rect rect, string text, GUIStyle style, bool outline)
+        {
+            if (outline && Event.current != null && Event.current.type == EventType.Repaint)
+            {
+                var dark = new GUIStyle(style) { normal = { textColor = new Color(0.04f, 0.02f, 0.07f, 0.55f) } };
+                for (int x = -2; x <= 2; x++)
+                    for (int y = -2; y <= 2; y++)
+                        if ((x != 0 || y != 0) && Mathf.Abs(x) + Mathf.Abs(y) < 4) dark.Draw(new Rect(rect.x + x, rect.y + y, rect.width, rect.height), text, false, false, false, false);
+            }
+            GUI.Label(rect, text, style);
+        }
+
+        private static readonly GUIStyle BannerPadding = new GUIStyle { padding = new RectOffset(0, 0, 4, 4) };   // the words do not touch the rim
+
         /// <summary>
         /// Inline status banner. Prefer this over EditorUtility.DisplayDialog for
         /// validation: it does not steal focus and stays visible while the user
@@ -717,10 +742,10 @@ namespace KawaiiStudio
             Initialize();
             Color c = ColorFor(kind);
 
-            Rect r = EditorGUILayout.BeginVertical();
+            Rect r = EditorGUILayout.BeginVertical(BannerPadding);
             if (Event.current != null && Event.current.type == EventType.Repaint)
             {
-                GUI.DrawTexture(r, GetRoundedTexture(Fade(c, Pro ? 0.12f : 0.10f), Fade(c, 0.40f), RadiusMd, 1), ScaleMode.StretchToFill, true);
+                DrawRounded(r, Fade(c, Pro ? 0.12f : 0.10f), Fade(c, 0.40f), RadiusMd, 1);
                 EditorGUI.DrawRect(new Rect(r.x + 1f, r.y + RadiusSm, 3f, Mathf.Max(0f, r.height - RadiusSm * 2f)), c);
             }
 
@@ -756,7 +781,7 @@ namespace KawaiiStudio
 
             Rect r = EditorGUILayout.BeginVertical(opts);
             if (Event.current != null && Event.current.type == EventType.Repaint)
-                GUI.DrawTexture(r, GetRoundedTexture(FieldBackground, BorderColor, RadiusMd, 1), ScaleMode.StretchToFill, true);
+                DrawRounded(r, FieldBackground, BorderColor, RadiusMd, 1);
 
             GUILayout.Space(Space2);
             GUILayout.Label(value, new GUIStyle(EditorStyles.boldLabel)
@@ -785,11 +810,11 @@ namespace KawaiiStudio
             Rect r = GUILayoutUtility.GetRect(0, 6f, GUILayout.ExpandWidth(true));
             if (Event.current != null && Event.current.type == EventType.Repaint)
             {
-                GUI.DrawTexture(r, GetRoundedTexture(FieldBackground, BorderColor, 3, 1), ScaleMode.StretchToFill, true);
+                DrawRounded(r, FieldBackground, BorderColor, 3, 1);
                 if (t > 0f)
                 {
                     Rect fill = new Rect(r.x, r.y, Mathf.Max(6f, r.width * t), r.height);
-                    GUI.DrawTexture(fill, GetRoundedTexture(c, Color.clear, 3, 0), ScaleMode.StretchToFill, true);
+                    DrawRounded(fill, c, Color.clear, 3, 0);
                 }
             }
 
@@ -871,10 +896,13 @@ namespace KawaiiStudio
                     border = new RectOffset(RadiusSm, RadiusSm, RadiusSm, RadiusSm),
                     normal = { textColor = active ? OnAccent : SubTextColor }
                 };
-                style.normal.background = GetRoundedTexture(
+                OwnImages(style).normal.background = GetRoundedTexture(
                     active ? AccentColor : FieldBackground,
                     active ? Color.clear : BorderColor,
                     RadiusSm, active ? 0 : 1);
+                style.hover.background = active ? style.normal.background : GetRoundedTexture(Lighten(FieldBackground, 0.08f), BorderStrong, RadiusSm, 1);
+                style.active.background = style.focused.background = style.normal.background;
+                style.hover.textColor = style.active.textColor = style.focused.textColor = active ? OnAccent : TextColor;
 
                 if (GUILayout.Button(labels[i], style)) selected = i;
             }
@@ -898,7 +926,7 @@ namespace KawaiiStudio
         // ─────────────────────────────────────────────────────────────────
         private static readonly Dictionary<string, Texture2D> TextureCache = new Dictionary<string, Texture2D>();
 
-        private static Texture2D Cached(string key, Func<Texture2D> factory)
+        internal static Texture2D Cached(string key, Func<Texture2D> factory)
         {
             if (TextureCache.TryGetValue(key, out Texture2D tex) && tex != null) return tex;
             tex = factory();
@@ -933,6 +961,33 @@ namespace KawaiiStudio
                 t.Apply(false, false);
                 return t;
             });
+        }
+
+        private static readonly Dictionary<int, GUIStyle> RoundedStyles = new Dictionary<int, GUIStyle>();
+
+        /// <summary>Draws a rounded box at any size with its corners intact (stretching the image would stretch them too).</summary>
+        public static void DrawRounded(Rect rect, Color fill, Color rim, int radius, int thickness)
+        {
+            if (Event.current == null || Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
+            if (!RoundedStyles.TryGetValue(radius, out GUIStyle style))
+                RoundedStyles[radius] = style = new GUIStyle { border = new RectOffset(radius, radius, radius, radius) };
+            style.normal.background = GetRoundedTexture(fill, rim, radius, thickness);
+            style.Draw(rect, GUIContent.none, false, false, false, false);
+        }
+
+        /// <summary>
+        /// A style copied from one of Unity's also copies its images for displays scaled above 100 %, and Unity prefers those to
+        /// ours: on such a display our violet buttons came out grey. Called on each copy before our images go in.
+        /// </summary>
+        private static GUIStyle OwnImages(GUIStyle style)
+        {
+            foreach (GUIStyleState state in new[] { style.normal, style.hover, style.active, style.focused, style.onNormal, style.onHover, style.onActive, style.onFocused })
+            {
+                state.scaledBackgrounds = new Texture2D[0];
+                state.background = null;
+            }
+            style.overflow = new RectOffset(0, 0, 0, 0);
+            return style;
         }
 
         /// <summary>

@@ -47,6 +47,10 @@ namespace KawaiiStudio
                 "Kawaii Studio/Universal Tools/Texture Asset To PNG"),
             new Tool("Missing Script Remover", "Remove the missing scripts that stop an avatar upload",
                 "Kawaii Studio/Universal Tools/Missing Script Remover"),
+            new Tool("Mesh Bone Extractor", "Take hair, clothing or a prop out of an avatar (by WiLLi)",
+                "Kawaii Studio/Universal Tools/Mesh Bone Extractor"),
+            new Tool("Transform Mirror", "Copy a pose or an object to the other side of an avatar (by WiLLi)",
+                "Kawaii Studio/Universal Tools/Transform Mirror"),
             new Tool("GLB to FBX Converter", "Convert .glb models to .fbx through Blender",
                 "Kawaii Studio/GLB to FBX Converter"),
             new Tool("Kawaii Exporter", "Export a prefab and its dependencies to a .unitypackage",
@@ -56,6 +60,8 @@ namespace KawaiiStudio
         // These live in the VRChat-gated assembly; their menu items only exist when the SDK is.
         private static readonly Tool[] VrcTools =
         {
+            new Tool("Radial Menu Builder", "Build and test your avatar's menu on the wheel of the game (by WiLLi)",
+                "Kawaii Studio/VRC/Radial Menu Builder"),
             new Tool("Menu Colorizer", "Gradient, rainbow and bold labels for your VRChat menu",
                 "Kawaii Studio/VRC/Menu Colorizer"),
             new Tool("Ultimate Constraint Tool", "Batch-manage VRC constraints across a hierarchy",
@@ -115,7 +121,11 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             KawaiiStudioGUI.DrawBanner(

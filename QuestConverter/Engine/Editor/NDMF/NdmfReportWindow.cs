@@ -38,11 +38,12 @@ namespace KawaiiStudio.QuestConverter.Ndmf
 
         private void OnEnable()
         {
-            titleContent.text = "VQT NDMF Report";
+            titleContent.text = "Quest Converter Report";
         }
 
         private void OnGUI()
         {
+            using var ksLook = KawaiiStudioSkin.Page(this, titleContent.text);
             using (var scrollView = new EditorGUILayout.ScrollViewScope(scrollPosition))
             {
                 scrollPosition = scrollView.scrollPosition;

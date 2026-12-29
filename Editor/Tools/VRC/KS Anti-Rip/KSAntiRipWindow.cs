@@ -24,9 +24,13 @@ namespace KawaiiStudio.VRC.AntiRip
 
         void OnEnable() => KawaiiStudioGUI.Initialize();
 
-        void OnGUI()
+        private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             KawaiiStudioGUI.DrawBanner(
                 "KS ANTI-RIP",
                 "Controlled from the Kawaii Studio app",

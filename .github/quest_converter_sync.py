@@ -200,6 +200,22 @@ KS_PATCHES = [
      '                        Logger.LogWarning($"{material.name}: lilToon is older than 1.10, converted as a generic material.");\n'
      '                        return new StandardMaterial(material);\n'
      '                    }', 1),
+    # the Kawaii Studio look on every window and inspector of the engine (KawaiiStudioSkin, Editor/Core)
+    *[(f"Editor/{rel}", r"(private void OnGUI\(\)\r?\n        \{)(\r?\n)",
+       lambda m: f"{m.group(1)}{m.group(2)}            using var ksLook = KawaiiStudioSkin.Page(this, titleContent.text);{m.group(2)}", 1)
+      for rel in ("Views/AvatarConverterWindow.cs", "Views/AvatarDynamicsMigrationWindow.cs", "Views/AvatarDynamicsSelectorWindow.cs",
+                  "Views/AvatarMaterialSelectorWindow.cs", "Views/BlendShapesCopyWindow.cs", "Views/MSMapGenWindow.cs",
+                  "Views/PhysBonesRemoveWindow.cs", "Views/UnityQuestSettingsWindow.cs", "Views/UnsupportedComponentRemoverWindow.cs",
+                  "NDMF/NdmfReportWindow.cs")],
+    ("Editor/Views/EditorGUIUtility.cs", r"GUILayout\.Box\(string\.Empty, GUILayout\.ExpandWidth\(true\), GUILayout\.Height\(lineHeight\)\);",
+     "KawaiiStudioGUI.Separator();", 1),
+    ("Editor/NDMF/NdmfReportWindow.cs", r'titleContent\.text = "VQT NDMF Report";', 'titleContent.text = "Quest Converter Report";', 1),
+    ("Editor/Inspector/VRCQuestToolsEditorOnlyEditorBase.cs", r"(public sealed override void OnInspectorGUI\(\)\r?\n        \{)(\r?\n)",
+     lambda m: f"{m.group(1)}{m.group(2)}            using var ksLook = KawaiiStudioSkin.Panel();{m.group(2)}", 1),
+    ("Editor/Views/VRCQuestToolsSettingsProvider.cs", r"(guiHandler = \(searchContext\) =>\r?\n                \{)(\r?\n)",
+     lambda m: f"{m.group(1)}{m.group(2)}                    using var ksLook = KawaiiStudioSkin.Panel();{m.group(2)}", 1),
+    ("Editor/Views/NotificationWindow.cs", r"(private void OnWindow\(int windowId\)\r?\n        \{)(\r?\n)",
+     lambda m: f"{m.group(1)}{m.group(2)}            using var ksLook = KawaiiStudioSkin.Panel();{m.group(2)}", 1),
 ]
 
 
@@ -235,6 +251,8 @@ def rewrite_asmdef(text: str) -> str:
     if data.get("rootNamespace", "").startswith(NS_OLD):
         data["rootNamespace"] = NS_NEW + data["rootNamespace"][len(NS_OLD):]
     data["references"] = [map_asm(r) for r in data.get("references", []) if r not in DROP_REFS]
+    if data["name"] in ("KawaiiStudio.QuestConverter.Editor", "KawaiiStudio.QuestConverter.Editor.Ndmf"):
+        data["references"].insert(0, "KawaiiStudio.Editor")   # KawaiiStudioSkin, the look of the windows
     vds = data.get("versionDefines", [])
     for vd in vds:
         vd["define"] = re.sub(r"\bVQT_", "KSQ_", vd["define"])

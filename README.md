@@ -95,6 +95,43 @@
 
 ---
 
+### Radial Menu Builder `NEW in 3.23`
+> Your avatar's menu, built and tested on the wheel of the game.
+
+**Created by WiLLi**, developer at Kawaii Studio.
+
+- **Drag an object onto the wheel**: its button, its parameter and its animator layer are made for you. Drop it on an existing toggle to add it there, shown or hidden when the toggle is on
+- **Pages, icons, buttons, dials and sticks**: move them, rename them, send them to another page. The 256 bits of parameter memory are counted as you go
+- **Test on the avatar**: click the wheel as in the game and watch your avatar in the Scene view, without entering Play mode. Everything goes back as it was afterwards
+- **Presets**: save a whole menu in one small file, put it on another avatar, as its menu or as a submenu
+- **Your own animator layers are safe**: the tool only writes to the layers it made. Every action is one Ctrl+Z
+- Right-click an object in the Hierarchy: **Kawaii Studio > Add a Toggle to the Radial Menu**
+
+---
+
+### Mesh Bone Extractor `NEW in 3.23`
+> Take hair, a piece of clothing or a prop out of an avatar, with only the bones it uses.
+
+**Created by WiLLi**, developer at Kawaii Studio.
+
+- Choose the avatar (or right-click it in the Hierarchy: **Kawaii Studio > Extract Mesh and Bones**), tick the meshes, **EXTRACT TO THE SCENE** or **EXTRACT AND SAVE A PREFAB**. The original is never changed
+- Its PhysBones, Dynamic Bones, colliders and constraints come along, with what they need from the rest of the avatar if you ask for it
+- One object that shares its bones, or one object for each mesh. The kept bones are shown in the Scene view
+- What had to stay on the original is named in the result, never dropped in silence
+
+---
+
+### Transform Mirror `NEW in 3.23`
+> Copy a pose or an object to the other side of an avatar.
+
+**Created by WiLLi**, developer at Kawaii Studio.
+
+- **Mirror a pose**: pose the left hand, the right one follows, fingers included. Once, or live while you move it. Exact even when the two bones do not point the same way
+- **Mirrored copy of an object**: an earring, a glove or a weapon placed on one side is copied to the other, under the matching bone, with its name changed from left to right
+- Right-click an object in the Hierarchy: **Kawaii Studio > Mirror to the Other Side**
+
+---
+
 ### Menu Colorizer `NEW in 3.2`
 > Colourful VRChat Expressions Menus in one click: gradients, rainbow text, bold and size, with a live preview of the radial menu.
 
@@ -405,7 +442,10 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 | Tail to PhysBones | `Kawaii Studio > Universal Tools > Tail to PhysBones Converter` |
 | Texture Asset To PNG | `Kawaii Studio > Universal Tools > Texture Asset To PNG` (or right-click a texture) |
 | Missing Script Remover | `Kawaii Studio > Universal Tools > Missing Script Remover` |
+| Mesh Bone Extractor | `Kawaii Studio > Universal Tools > Mesh Bone Extractor` (or right-click an object in the Hierarchy) |
+| Transform Mirror | `Kawaii Studio > Universal Tools > Transform Mirror` (or right-click an object in the Hierarchy) |
 | PC to Quest Converter | `Kawaii Studio > VRC > PC to Quest Converter` |
+| Radial Menu Builder | `Kawaii Studio > VRC > Radial Menu Builder` (or right-click an object in the Hierarchy) |
 | Menu Colorizer | `Kawaii Studio > VRC > Menu Colorizer` (or right-click an Expressions Menu) |
 | NSFW Detector | `Kawaii Studio > VRC > NSFW Detector` |
 | KS Anti-Rip | `Kawaii Studio > VRC > KS Anti-Rip` |
@@ -445,7 +485,7 @@ Every tool lives in Unity's **Kawaii Studio** menu (the VRChat ones appear when 
 
 ## Changelog
 
-The current version is **3.22.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
+The current version is **3.23.0**. Every release, with what changed, is in [CHANGELOG.md](CHANGELOG.md) and on the
 [Releases](https://github.com/kawaiistudio/KSUnityTools/releases) page.
 
 ---
@@ -456,6 +496,12 @@ The current version is **3.22.0**. Every release, with what changed, is in [CHAN
 - Suggest features via Issues
 - Submit pull requests
 - Star the repo if you find it useful!
+
+---
+
+## Credits
+
+- **WiLLi**, developer at Kawaii Studio: Radial Menu Builder, Mesh Bone Extractor and Transform Mirror
 
 ---
 

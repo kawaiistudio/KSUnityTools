@@ -66,8 +66,12 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             KawaiiStudioGUI.Initialize();
-            KawaiiStudioGUI.DrawWindowBackground(position);
 
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
 
@@ -98,7 +102,7 @@ namespace KawaiiStudio
                 {
                     exportTarget = EditorGUILayout.ObjectField(exportTarget, typeof(UnityEngine.Object), true, GUILayout.Height(28));
 
-                    if (GUILayout.Button(T("use_selection"), GUILayout.Width(120), GUILayout.Height(28)))
+                    if (GUILayout.Button(T("use_selection"), GUILayout.MinWidth(120), GUILayout.ExpandWidth(false), GUILayout.Height(28)))
                     {
                         exportTarget = Selection.activeObject;
                     }
@@ -182,38 +186,13 @@ namespace KawaiiStudio
                                      && !string.IsNullOrEmpty(exportFileName);
 
             EditorGUILayout.BeginHorizontal();
-            GUILayout.FlexibleSpace();
-
-            GUIStyle bigButtonStyle = new GUIStyle(KawaiiStudioGUI.ButtonStyle)
-            {
-                fontSize = 13,
-                fixedHeight = 45,
-                fixedWidth = 260
-            };
-
-            // Standard button
             using (new EditorGUI.DisabledScope(!canExportStandard))
-            {
-                Color oldBg = GUI.backgroundColor;
-                GUI.backgroundColor = canExportStandard ? KawaiiStudioGUI.SuccessColor : Color.gray;
-                if (GUILayout.Button(T("export_btn"), bigButtonStyle))
+                if (KawaiiStudioGUI.PrimaryButton(T("export_btn"), GUILayout.Height(40)))
                     ExportStandard(assetPath);
-                GUI.backgroundColor = oldBg;
-            }
-
-            GUILayout.Space(10);
-
-            // Smart button
+            GUILayout.Space(8);
             using (new EditorGUI.DisabledScope(!canExportSmart))
-            {
-                Color oldBg = GUI.backgroundColor;
-                GUI.backgroundColor = canExportSmart ? KawaiiStudioGUI.SuccessColor : Color.gray;
-                if (GUILayout.Button(T("smart_export_btn"), bigButtonStyle))
+                if (KawaiiStudioGUI.PrimaryButton(T("smart_export_btn"), GUILayout.Height(40)))
                     ExportSmart(assetPath);
-                GUI.backgroundColor = oldBg;
-            }
-
-            GUILayout.FlexibleSpace();
             EditorGUILayout.EndHorizontal();
         }
 

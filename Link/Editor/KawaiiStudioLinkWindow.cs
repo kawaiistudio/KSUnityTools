@@ -101,6 +101,11 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
+            using (KawaiiStudioLinkGUI.Controls()) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             Capture();
             KawaiiStudioLinkGUI.Initialize();
             KawaiiStudioLinkGUI.DrawWindowBackground(position);

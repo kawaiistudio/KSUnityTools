@@ -53,8 +53,12 @@ namespace KawaiiStudio
 
         private void OnGUI()
         {
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             KawaiiStudioGUI.Initialize();
-            KawaiiStudioGUI.DrawWindowBackground(position);
 
             scrollPosition = EditorGUILayout.BeginScrollView(scrollPosition);
             EditorGUILayout.BeginVertical(new GUIStyle { padding = new RectOffset(12, 12, 12, 12) });
@@ -149,21 +153,17 @@ namespace KawaiiStudio
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    GUI.backgroundColor = KawaiiStudioGUI.AccentColor;
-                    if (GUILayout.Button("REFRESH ANALYSIS", KawaiiStudioGUI.ButtonStyle))
+                    if (KawaiiStudioGUI.PrimaryButton("REFRESH ANALYSIS"))
                     {
                         RefreshControllerData();
                     }
-                    GUI.backgroundColor = Color.white;
 
                     using (new EditorGUI.DisabledScope(!CanAnalyzeCurrentLayer()))
                     {
-                        GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                        if (GUILayout.Button("AUTO-FILL FROM DEFAULT PATH", KawaiiStudioGUI.ButtonStyle))
+                        if (KawaiiStudioGUI.SecondaryButton("AUTO-FILL FROM DEFAULT PATH"))
                         {
                             AutoFillSequenceFromDefaultPath();
                         }
-                        GUI.backgroundColor = Color.white;
                     }
                 }
             });
@@ -329,12 +329,10 @@ namespace KawaiiStudio
             {
                 using (new EditorGUI.DisabledScope(!CanGenerateClip()))
                 {
-                    GUI.backgroundColor = KawaiiStudioGUI.SuccessColor;
-                    if (GUILayout.Button("CREATE BAKED .ANIM", KawaiiStudioGUI.ButtonStyle))
+                    if (KawaiiStudioGUI.PrimaryButton("CREATE BAKED .ANIM"))
                     {
                         GenerateAnimationClip();
                     }
-                    GUI.backgroundColor = Color.white;
                 }
 
                 EditorGUILayout.HelpBox(

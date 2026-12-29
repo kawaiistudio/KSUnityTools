@@ -2,6 +2,7 @@
     "name": "KawaiiStudio.QuestConverter.Editor",
     "rootNamespace": "KawaiiStudio.QuestConverter",
     "references": [
+        "KawaiiStudio.Editor",
         "KawaiiStudio.QuestConverter",
         "VRC.SDK3A.Editor",
         "VRC.SDKBase",

@@ -67,7 +67,11 @@ namespace KawaiiStudio.QuestConverter.KS
 
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.BeginVertical();
             KawaiiStudioGUI.DrawBanner("PC to Quest", T("A Quest version of your avatar in one click"), KawaiiStudioVersion.Current,

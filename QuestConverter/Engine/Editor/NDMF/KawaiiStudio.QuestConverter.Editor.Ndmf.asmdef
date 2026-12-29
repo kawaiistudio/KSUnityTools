@@ -2,6 +2,7 @@
     "name": "KawaiiStudio.QuestConverter.Editor.Ndmf",
     "rootNamespace": "KawaiiStudio.QuestConverter.Ndmf",
     "references": [
+        "KawaiiStudio.Editor",
         "KawaiiStudio.QuestConverter",
         "KawaiiStudio.QuestConverter.Editor",
         "nadena.dev.ndmf",

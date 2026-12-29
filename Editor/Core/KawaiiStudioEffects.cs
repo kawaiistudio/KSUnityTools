@@ -67,6 +67,9 @@ namespace KawaiiStudio
             if (w != null && IsOurs(w)) Animated.Add(w.GetInstanceID());
         }
 
+        /// <summary>For a window that says who it is (every one that draws through KawaiiStudioSkin.Window).</summary>
+        internal static void Register(EditorWindow window) => Animated.Add(window.GetInstanceID());
+
         private static bool IsOurs(EditorWindow w)
         {
             string ns = w.GetType().Namespace;

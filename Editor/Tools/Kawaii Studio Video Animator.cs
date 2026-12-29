@@ -12,7 +12,6 @@ using System.Text;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
-using UnityEngine.Networking;
 using Debug = UnityEngine.Debug;
 
 namespace KawaiiStudio
@@ -93,8 +92,6 @@ namespace KawaiiStudio
         // ========== CONFIGURATION ==========
         const int MAX_TEXTURE_SIZE = 8192;
         const int MAX_ATLAS_COUNT = 64;
-        const string DISCORD_URL = "https://discord.gg/xAeJrSAgqG";
-        const string LOGO_URL = "https://github.com/kawaiistudio/KSUnityTools/blob/main/logo_v2.png?raw=true";
         // 3.4.0: the decoder shader, the overlay material and the output folder all live in the
         // Kawaii Studio workspace (Assets/Kawaii Studio), installed by the package -- never in the
         // package folder itself, which VCC keeps under Packages/ where no shader is imported.
@@ -163,20 +160,9 @@ namespace KawaiiStudio
         private string logOutput = "";
         private bool showAdvancedSettings = false;
         private string lastOpenedDirectory = "";
-        private Texture2D logoTexture;
-        private bool isDownloadingLogo = false;
         
         // UI Styles
-        private GUIStyle headerStyle;
-        private GUIStyle subHeaderStyle;
-        private GUIStyle buttonStyle;
         private GUIStyle logStyle;
-        private GUIStyle discordButtonStyle;
-        private Texture2D purpleTexture;
-        private Texture2D redTexture;
-        private Texture2D blackTexture;
-        private Texture2D greenTexture;
-        private Texture2D discordTexture;
         private bool stylesInitialized = false;
         
         // ========== MENU UNITY ==========
@@ -193,7 +179,6 @@ namespace KawaiiStudio
         {
             FindFFMPEG();
             LoadPreferences();
-            DownloadLogo();
             AutoPickCustomMaterial();
         }
         
@@ -210,79 +195,13 @@ namespace KawaiiStudio
                 StopEncoding();
         }
 
-        private void DownloadLogo()
-        {
-            if (isDownloadingLogo || logoTexture != null) return;
-            
-            isDownloadingLogo = true;
-            
-            UnityWebRequest request = UnityWebRequestTexture.GetTexture(LOGO_URL);
-            var operation = request.SendWebRequest();
-            
-            operation.completed += (op) =>
-            {
-                if (request.result == UnityWebRequest.Result.Success)
-                {
-                    logoTexture = DownloadHandlerTexture.GetContent(request);
-                    Repaint();
-                }
-                else
-                {
-                    Debug.LogWarning("Failed to download logo: " + request.error);
-                }
-                isDownloadingLogo = false;
-                request.Dispose();
-            };
-        }
-        
         private void InitializeStyles()
         {
             if (stylesInitialized) return;
 
-            purpleTexture = MakeTex(2, 2, new Color(0.486f, 0.227f, 0.929f, 1f));
-            redTexture = MakeTex(2, 2, new Color(1f, 0.278f, 0.341f, 1f));
-            blackTexture = MakeTex(2, 2, new Color(0.039f, 0.039f, 0.059f, 1f));
-            greenTexture = MakeTex(2, 2, new Color(0f, 1f, 0.255f, 1f));
-            discordTexture = MakeTex(2, 2, new Color(0.345f, 0.396f, 0.949f, 1f));
-
-            headerStyle = new GUIStyle(EditorStyles.boldLabel)
+            logStyle = new GUIStyle(EditorStyles.wordWrappedLabel)
             {
-                fontSize = 20,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
-            };
-
-            subHeaderStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 12,
-                normal = { textColor = new Color(0.486f, 0.227f, 0.929f, 1f) }
-            };
-
-            buttonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 14,
-                fontStyle = FontStyle.Bold,
-                normal = { background = redTexture, textColor = Color.white },
-                hover = { background = MakeTex(2, 2, new Color(1f, 0.42f, 0.506f, 1f)), textColor = Color.white },
-                active = { background = redTexture, textColor = Color.white },
-                padding = new RectOffset(20, 20, 10, 10),
-                fixedHeight = 40
-            };
-
-            discordButtonStyle = new GUIStyle(GUI.skin.button)
-            {
-                fontSize = 12,
-                fontStyle = FontStyle.Bold,
-                normal = { background = discordTexture, textColor = Color.white },
-                hover = { background = MakeTex(2, 2, new Color(0.4f, 0.45f, 1f, 1f)), textColor = Color.white },
-                active = { background = discordTexture, textColor = Color.white },
-                padding = new RectOffset(15, 15, 8, 8),
-                alignment = TextAnchor.MiddleCenter
-            };
-
-            logStyle = new GUIStyle(EditorStyles.textArea)
-            {
-                normal = { background = blackTexture, textColor = new Color(0f, 1f, 0.255f, 1f) },
+                normal = { background = null, textColor = KawaiiStudioGUI.SubTextColor },
                 fontSize = 10,
                 wordWrap = true
             };
@@ -290,8 +209,6 @@ namespace KawaiiStudio
             stylesInitialized = true;
         }
         
-        // Shared cached implementation; the local copy leaked a Texture2D per style rebuild.
-        private Texture2D MakeTex(int width, int height, Color col) => KawaiiStudioUtil.MakeTex(width, height, col);
         
         private void FindFFMPEG()
         {
@@ -379,12 +296,16 @@ namespace KawaiiStudio
         // ========== INTERFACE GRAPHIQUE ==========
         private void OnGUI()
         {
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             InitializeStyles();
 
             // Visual shell only -- every field binding and logic call below is the
             // original code, just re-housed in the shared design system's colour-coded
             // sections. The conversion pipeline is untouched.
-            KawaiiStudioGUI.DrawWindowBackground(position);
 
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
 
@@ -442,37 +363,6 @@ namespace KawaiiStudio
             GUILayout.EndScrollView();
         }
 
-        private void DrawLogo()
-        {
-            if (logoTexture != null)
-            {
-                Rect logoRect = new Rect(10, 10, 60, 60);
-                GUI.DrawTexture(logoRect, logoTexture, ScaleMode.ScaleToFit);
-                
-                Rect discordRect = new Rect(80, 20, 120, 40);
-                if (GUI.Button(discordRect, "💬 Discord", discordButtonStyle))
-                {
-                    Application.OpenURL(DISCORD_URL);
-                }
-            }
-        }
-        
-        private void DrawHeader()
-        {
-            GUILayout.Space(logoTexture != null ? 50 : 0);
-            GUILayout.Label("⚡ VIDEO ANIMATOR v2.0 ⚡", headerStyle);
-            
-            GUIStyle subtitleStyle = new GUIStyle(EditorStyles.label)
-            {
-                fontSize = 11,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.278f, 0.341f, 1f) }
-            };
-            GUILayout.Label("Convert Videos to Unity Texture Animations", subtitleStyle);
-            
-            EditorGUI.DrawRect(GUILayoutUtility.GetRect(position.width - 40, 2), new Color(0.486f, 0.227f, 0.929f, 1f));
-        }
-        
         private void DrawVideoInputSection()
         {
             GUILayout.BeginHorizontal();
@@ -493,9 +383,9 @@ namespace KawaiiStudio
             {
                 GUIStyle infoStyle = new GUIStyle(EditorStyles.miniLabel)
                 {
-                    normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
+                    normal = { textColor = KawaiiStudioGUI.SubTextColor }
                 };
-                GUILayout.Label($"✓ Duration: {videoInfo.Duration:F1}s | {videoInfo.FrameRate:F1} fps | {videoInfo.FrameSize.x}x{videoInfo.FrameSize.y}", infoStyle);
+                GUILayout.Label($"Duration: {videoInfo.Duration:F1}s | {videoInfo.FrameRate:F1} fps | {videoInfo.FrameSize.x}x{videoInfo.FrameSize.y}", infoStyle);
                 if (!string.IsNullOrEmpty(videoInfo.Format))
                     GUILayout.Label($"Format: {videoInfo.Format}", infoStyle);
                 if (videoInfo.Bitrate > 0)
@@ -627,7 +517,7 @@ namespace KawaiiStudio
         {
             GUIStyle statsStyle = new GUIStyle(EditorStyles.label)
             {
-                normal = { textColor = new Color(0f, 1f, 0.255f, 1f) }
+                normal = { textColor = KawaiiStudioGUI.SubTextColor }
             };
             
             EditorGUILayout.LabelField($"Total frames = {totalFrames}", statsStyle);
@@ -680,7 +570,7 @@ namespace KawaiiStudio
                     PreviewVideo();
                 }
 
-                if (KawaiiStudioGUI.ActionButton("▶  Create Animation", KawaiiStudioGUI.AccentPink))
+                if (KawaiiStudioGUI.PrimaryButton("CREATE ANIMATION", GUILayout.Height(40)))
                 {
                     StartConversion();
                 }
@@ -700,22 +590,11 @@ namespace KawaiiStudio
         private void DrawLog()
         {
             // Header now comes from the enclosing coloured section; just the log body here.
+            KawaiiStudioGUI.BeginWell();
             logScrollPosition = GUILayout.BeginScrollView(logScrollPosition, GUILayout.Height(120));
             GUILayout.Label(string.IsNullOrEmpty(logOutput) ? "No output yet." : logOutput, logStyle);
             GUILayout.EndScrollView();
-        }
-        
-        private void DrawFooter()
-        {
-            GUIStyle footerStyle = new GUIStyle(EditorStyles.boldLabel)
-            {
-                fontSize = 10,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.278f, 0.341f, 1f) }
-            };
-            
-            EditorGUI.DrawRect(GUILayoutUtility.GetRect(position.width - 40, 1), new Color(0.486f, 0.227f, 0.929f, 1f));
-            GUILayout.Label("★ Kawaii Studio ★", footerStyle);
+            KawaiiStudioGUI.EndWell();
         }
         
         // ========== LOGIQUE ==========

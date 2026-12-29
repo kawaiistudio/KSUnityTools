@@ -89,6 +89,7 @@ namespace KawaiiStudio.QuestConverter.Views
 
         private void OnWindow(int windowId)
         {
+            using var ksLook = KawaiiStudioSkin.Panel();
             scrollPosition = GUILayout.BeginScrollView(scrollPosition);
             {
                 var results = model.Notifications.Select((n, i) =>

@@ -147,7 +147,11 @@ namespace KawaiiStudio
         // ================================================================== GUI
         private void OnGUI()
         {
-            KawaiiStudioGUI.DrawWindowBackground(position);
+            using (KawaiiStudioSkin.Window(this)) DrawWindow();
+        }
+
+        private void DrawWindow()
+        {
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.BeginVertical();
             KawaiiStudioGUI.DrawBanner("Prefab Optimizer", T("Make your avatar lighter without breaking it"), VERSION, KawaiiStudioBranding.Logo, KawaiiStudioBranding.Banner);
@@ -387,7 +391,7 @@ namespace KawaiiStudio
         private void PresetCard(Preset p, Preset? current, string title, string subtitle, Color accent, string l1, string l2, string l3)
         {
             bool selected = current.HasValue && current.Value == p;
-            Rect r = GUILayoutUtility.GetRect(100f, 118f, GUILayout.ExpandWidth(true));
+            Rect r = GUILayoutUtility.GetRect(100f, 122f, GUILayout.ExpandWidth(true));
             if (Event.current.type == EventType.Repaint)
             {
                 EditorGUI.DrawRect(r, selected ? KawaiiStudioGUI.Fade(accent, 0.14f) : KawaiiStudioGUI.BoxBackground);
@@ -403,9 +407,9 @@ namespace KawaiiStudio
             var ss = new GUIStyle(EditorStyles.miniBoldLabel) { normal = { textColor = accent } };
             GUI.Label(new Rect(r.x + 12, r.y + 26, r.width - 24, 14), subtitle, ss);
             var ls = new GUIStyle(EditorStyles.wordWrappedMiniLabel) { normal = { textColor = KawaiiStudioGUI.SubTextColor } };
-            GUI.Label(new Rect(r.x + 12, r.y + 44, r.width - 24, 24), l1, ls);
-            GUI.Label(new Rect(r.x + 12, r.y + 70, r.width - 24, 16), l2, ls);
-            GUI.Label(new Rect(r.x + 12, r.y + 88, r.width - 24, 24), l3, ls);
+            GUI.Label(new Rect(r.x + 12, r.y + 42, r.width - 24, 29), l1, ls);
+            GUI.Label(new Rect(r.x + 12, r.y + 71, r.width - 24, 17), l2, ls);
+            GUI.Label(new Rect(r.x + 12, r.y + 89, r.width - 24, 29), l3, ls);
             EditorGUIUtility.AddCursorRect(r, MouseCursor.Link);
             if (GUI.Button(r, GUIContent.none, GUIStyle.none)) { ApplyPreset(p); GUI.changed = true; }
         }
@@ -480,12 +484,12 @@ namespace KawaiiStudio
             Color accent = KawaiiStudioGUI.AccentColor;
             if (Event.current.type == EventType.Repaint)
             {
-                EditorGUI.DrawRect(track, new Color(0.5f, 0.5f, 0.55f, 0.25f));
+                EditorGUI.DrawRect(track, KawaiiStudioGUI.BorderColor);
                 EditorGUI.DrawRect(new Rect(track.x, track.y, track.width * f, track.height), accent);
                 for (int i = 0; i < n; i++)
                 {
                     float x = track.x + track.width * i / Mathf.Max(1, n - 1);
-                    EditorGUI.DrawRect(new Rect(x - 3f, track.y - 2f, 6f, 8f), i <= value ? accent : new Color(0.45f, 0.45f, 0.5f, 0.8f));
+                    EditorGUI.DrawRect(new Rect(x - 3f, track.y - 2f, 6f, 8f), i <= value ? accent : KawaiiStudioGUI.BorderStrong);
                 }
                 float kx = track.x + track.width * f;
                 EditorGUI.DrawRect(new Rect(kx - 7f, track.y - 6f, 14f, 16f), Color.white);
